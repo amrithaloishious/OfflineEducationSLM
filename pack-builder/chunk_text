@@ -1,0 +1,64 @@
+
+from pathlib import Path
+import json
+
+BASE_DIR = Path(__file__).parent
+OUTPUT_DIR = BASE_DIR / "output"
+
+CHUNK_SIZE = 1200
+CHUNK_OVERLAP = 200
+
+
+def split_into_chunks(text):
+    paragraphs = [
+        p.strip()
+        for p in text.split("\n\n")
+        if p.strip()
+    ]
+
+    chunks = []
+    current_chunk = ""
+
+    for paragraph in paragraphs:
+        if len(current_chunk) + len(paragraph) > CHUNK_SIZE:
+            if current_chunk:
+                chunks.append(current_chunk.strip())
+
+            overlap = current_chunk[-CHUNK_OVERLAP:] if current_chunk else ""
+            current_chunk = overlap + "\n" + paragraph
+        else:
+            current_chunk += "\n\n" + paragraph
+
+    if current_chunk.strip():
+        chunks.append(current_chunk.strip())
+
+    return chunks
+
+
+def main():
+    text_files = list(OUTPUT_DIR.glob("*.txt"))
+    all_chunks = []
+
+    for file_path in text_files:
+        text = file_path.read_text(encoding="utf-8")
+        chunks = split_into_chunks(text)
+
+        for index, chunk in enumerate(chunks):
+            all_chunks.append({
+                "chunk_id": f"{file_path.stem}_{index}",
+                "source": file_path.name,
+                "text": chunk
+            })
+
+    output_path = OUTPUT_DIR / "chunks.jsonl"
+
+    with output_path.open("w", encoding="utf-8") as file:
+        for chunk in all_chunks:
+            file.write(json.dumps(chunk, ensure_ascii=False) + "\n")
+
+    print(f"Created {len(all_chunks)} text chunks.")
+    print(f"Saved to: {output_path}")
+
+
+if __name__ == "__main__":
+    main()

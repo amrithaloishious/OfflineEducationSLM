@@ -1,0 +1,11 @@
+{
+  "models": [
+    {
+      "id": "qwen3-0.6b",
+      "file": "qwen3-0.6b-q5.gguf",
+      "sha256": "",
+      "chat_template": "",
+      "context_size": 4096
+    }
+  ]
+}

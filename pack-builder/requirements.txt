@@ -1,0 +1,4 @@
+PyMuPDF
+numpy
+onnxruntime
+tokenizers

@@ -1,0 +1,122 @@
+
+package com.offlineeducationslm
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+data class ChatMessage(
+    val text: String,
+    val isUser: Boolean
+)
+
+@Composable
+fun ChatScreen(modifier: Modifier = Modifier) {
+
+    var question by remember { mutableStateOf("") }
+
+    val messages = remember {
+        mutableStateListOf<ChatMessage>()
+    }
+
+    Scaffold { paddingValues ->
+
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp)
+        )
+        {
+
+            Text(
+                text = "Offline Education SLM",
+                style = MaterialTheme.typography.headlineSmall
+            )
+
+            Text(
+                text = "Your offline learning assistant",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                items(messages) { message ->
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            if (message.isUser) Arrangement.End
+                            else Arrangement.Start
+                    ) {
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color =
+                                if (message.isUser)
+                                    MaterialTheme.colorScheme.primaryContainer
+                                else
+                                    MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+
+                            Text(
+                                text = message.text,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                OutlinedTextField(
+                    value = question,
+                    onValueChange = { question = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = {
+                        Text("Ask your question...")
+                    },
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Button(
+                    onClick = {
+                        if (question.isNotBlank()) {
+
+                            messages.add(
+                                ChatMessage(question, true)
+                            )
+
+                            messages.add(
+                                ChatMessage(
+                                    "This is a demo response. The offline AI model will be connected later.",
+                                    false
+                                )
+                            )
+
+                            question = ""
+                        }
+                    }
+                ) {
+                    Text("Send")
+                }
+            }
+        }
+    }
+}
