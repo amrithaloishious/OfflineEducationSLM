@@ -1,16 +1,7 @@
-
 package com.education.offlineslm.contracts
 
-data class VectorSearchResult(
-    val chunkId: String,
-    val text: String,
-    val score: Float
-)
-
 interface VectorIndex {
-
-    suspend fun search(
-        embedding: FloatArray,
-        limit: Int
-    ): List<VectorSearchResult>
+    suspend fun load(vectors: Map<String, FloatArray>)
+    suspend fun search(queryVector: FloatArray, limit: Int = 20): List<RankedHit>
+    fun size(): Int
 }

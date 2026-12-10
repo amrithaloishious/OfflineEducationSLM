@@ -1,14 +1,11 @@
-
 package com.education.offlineslm.contracts
 
-data class LanguageResult(
-    val detectedLanguage: String,
-    val normalizedText: String
+data class NormalizedQuery(
+    val original: String,
+    val normalized: String,
+    val detectedLanguage: String // "en", "ta", "hi", "mixed"
 )
 
 interface LanguageProcessor {
-
-    suspend fun detectAndNormalize(
-        input: String
-    ): LanguageResult
+    fun process(input: String): NormalizedQuery
 }

@@ -1,16 +1,11 @@
-
 package com.education.offlineslm.contracts
 
-data class ToolResult(
-    val success: Boolean,
-    val output: String
+data class ToolOutput(
+    val expression: String,
+    val result: String
 )
 
 interface Tool {
-
-    val name: String
-
-    suspend fun execute(
-        input: String
-    ): ToolResult
+    fun canHandle(query: String): Boolean
+    fun execute(query: String): ToolOutput?
 }

@@ -18,3 +18,7 @@ Thumbs.db
 # Generated model and pack files
 *.gguf
 *.onnx
+models/
+adapter-llm/llama.cpp/
+**/.cxx/
+**/bin/

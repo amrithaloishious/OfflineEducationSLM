@@ -1,18 +1,14 @@
-
 package com.education.offlineslm.contracts
 
-data class GuardResult(
-    val allowed: Boolean,
-    val reason: String? = null
-)
+sealed interface GuardDecision {
+    object Allow : GuardDecision
+    data class Reject(val reason: String) : GuardDecision
+}
 
-interface Guard {
+interface InputGuard {
+    fun check(query: NormalizedQuery): GuardDecision
+}
 
-    suspend fun checkInput(
-        input: String
-    ): GuardResult
-
-    suspend fun checkOutput(
-        output: String
-    ): GuardResult
+interface OutputGuard {
+    fun isSupported(answer: String, chunks: List<TextbookChunk>): Boolean
 }

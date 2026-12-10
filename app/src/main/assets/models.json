@@ -3,8 +3,8 @@
     {
       "id": "qwen3-0.6b",
       "file": "qwen3-0.6b-q5.gguf",
-      "sha256": "",
-      "chat_template": "",
+      "sha256": "03c6e2127d155b89c21a512954010486b1e00e1a9eebdfad650d03b53ab4c74a",
+      "chat_template": "<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "context_size": 4096
     }
   ]
