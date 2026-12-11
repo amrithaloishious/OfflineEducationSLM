@@ -3,11 +3,11 @@ package com.education.offlineslm.rag
 import com.education.offlineslm.contracts.ConfidenceLevel
 import com.education.offlineslm.contracts.Embedder
 import com.education.offlineslm.contracts.KeywordIndex
-import com.education.offlineslm.contracts.KeywordSearchResult
 import com.education.offlineslm.contracts.LoadedPack
 import com.education.offlineslm.contracts.PackMetadata
 import com.education.offlineslm.contracts.PackProvider
 import com.education.offlineslm.contracts.PackStore
+import com.education.offlineslm.contracts.RankedHit
 import com.education.offlineslm.contracts.TextbookChunk
 import com.education.offlineslm.contracts.VectorIndex
 import com.education.offlineslm.contracts.VectorSearchResult
@@ -29,7 +29,7 @@ class HybridRetrieverTest {
         packId: String,
         embedderId: String = "granite-97m-r2-int8-cls-384",
         chunks: List<TextbookChunk>,
-        keywordHits: List<KeywordSearchResult>,
+        keywordHits: List<RankedHit>,
         vectorHits: List<VectorSearchResult>
     ): LoadedPack {
         val chunkMap = chunks.associateBy { it.chunkId }
@@ -63,7 +63,7 @@ class HybridRetrieverTest {
                     contentLanguage = "en"
                 )
             ),
-            keywordHits = listOf(KeywordSearchResult("math10_c01_s01", "", 9.2f)),
+            keywordHits = listOf(RankedHit("math10_c01_s01", 9.2f)),
             vectorHits = listOf(VectorSearchResult("math10_c01_s01", "", 0.82f))
         )
 

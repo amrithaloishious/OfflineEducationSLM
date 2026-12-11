@@ -1,6 +1,6 @@
 package com.education.offlineslm.rag
 
-import com.education.offlineslm.contracts.KeywordSearchResult
+import com.education.offlineslm.contracts.RankedHit
 import com.education.offlineslm.contracts.VectorSearchResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,8 +12,8 @@ class RrfTest {
     @Test
     fun fuse_boostsChunkAppearingInBothLists() {
         val keyword = listOf(
-            KeywordSearchResult("c1", "Chunk 1", 10.0f),
-            KeywordSearchResult("c2", "Chunk 2", 8.0f)
+            RankedHit("c1", 10.0f),
+            RankedHit("c2", 8.0f)
         )
         val vector = listOf(
             VectorSearchResult("c3", "Chunk 3", 0.90f),
@@ -39,9 +39,9 @@ class RrfTest {
     @Test
     fun fuse_respectsLimitAndDeduplicatesWithinSingleList() {
         val keyword = listOf(
-            KeywordSearchResult("c1", "First", 5.0f),
-            KeywordSearchResult("c1", "Duplicate", 1.0f),
-            KeywordSearchResult("c2", "Second", 4.0f)
+            RankedHit("c1", 5.0f),
+            RankedHit("c1", 1.0f),
+            RankedHit("c2", 4.0f)
         )
 
         val fused = RRF.fuse(keyword, emptyList(), k = 60, limit = 1)

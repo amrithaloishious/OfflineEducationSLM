@@ -1,6 +1,6 @@
 package com.education.offlineslm.rag
 
-import com.education.offlineslm.contracts.KeywordSearchResult
+import com.education.offlineslm.contracts.RankedHit
 import com.education.offlineslm.contracts.ScoredChunk
 import com.education.offlineslm.contracts.VectorSearchResult
 
@@ -31,7 +31,7 @@ object RRF {
      * @param limit Maximum number of fused chunks to return.
      */
     fun fuse(
-        keywordResults: List<KeywordSearchResult>,
+        keywordResults: List<RankedHit>,
         vectorResults: List<VectorSearchResult>,
         k: Int = DEFAULT_K,
         limit: Int = 4
@@ -46,9 +46,6 @@ object RRF {
             if (!seenInKeyword.add(hit.chunkId)) return@forEachIndexed
             val rank = index + 1
             val candidate = candidates.getOrPut(hit.chunkId) { MutableCandidate(hit.chunkId) }
-            if (candidate.text.isEmpty() && hit.text.isNotEmpty()) {
-                candidate.text = hit.text
-            }
             candidate.keywordScore = hit.score
             candidate.rrfScore += 1.0f / (k + rank)
         }
