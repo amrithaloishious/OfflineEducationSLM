@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 data class ChatMessage(
     val text: String,
@@ -25,6 +27,8 @@ fun ChatScreen(modifier: Modifier = Modifier) {
         mutableStateListOf<ChatMessage>()
     }
 
+    val scope = rememberCoroutineScope()
+
     Scaffold { paddingValues ->
 
         Column(
@@ -32,8 +36,7 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(16.dp)
-        )
-        {
+        ) {
 
             Text(
                 text = "Offline Education SLM",
@@ -97,20 +100,43 @@ fun ChatScreen(modifier: Modifier = Modifier) {
 
                 Button(
                     onClick = {
+
                         if (question.isNotBlank()) {
 
+                            val userQuestion = question.trim()
+
                             messages.add(
-                                ChatMessage(question, true)
+                                ChatMessage(userQuestion, true)
                             )
 
                             messages.add(
-                                ChatMessage(
-                                    "This is a demo response. The offline AI model will be connected later.",
-                                    false
-                                )
+                                ChatMessage("", false)
                             )
+
+                            val responseIndex = messages.lastIndex
 
                             question = ""
+
+                            scope.launch {
+
+                                val demoResponse =
+                                    "This is a demo response. The offline AI model will be connected later."
+
+                                val words = demoResponse.split(" ")
+                                var currentText = ""
+
+                                for (word in words) {
+
+                                    currentText +=
+                                        if (currentText.isEmpty()) word
+                                        else " $word"
+
+                                    messages[responseIndex] =
+                                        ChatMessage(currentText, false)
+
+                                    delay(150)
+                                }
+                            }
                         }
                     }
                 ) {

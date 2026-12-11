@@ -3,6 +3,7 @@ package com.education.offlineslm.adapters.sqlite
 import androidx.sqlite.SQLiteConnection
 import com.education.offlineslm.contracts.PackMetadata
 import com.education.offlineslm.contracts.PackStore
+import com.education.offlineslm.contracts.RankedHit
 import com.education.offlineslm.contracts.TextbookChunk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex

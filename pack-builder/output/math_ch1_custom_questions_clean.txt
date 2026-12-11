@@ -1,0 +1,39 @@
+# Custom Question Bank — math ch1.pdf (Questions Only)
+# Class 10 Mathematics (Chapters 1, 2 & 5) | Total Questions: 28
+
+## Chapter 1: Real Numbers (Exercises 1.1 & 1.2 Variants)
+
+Q1. Express each number as a product of its prime factors: (i) 180   (ii) 210   (iii) 4225   (iv) 3003
+Q2. Find the LCM and HCF of the following pairs of integers and verify that LCM × HCF = product of the two numbers: (i) 39 and 65   (ii) 144 and 180   (iii) 252 and 105
+Q3. Find the LCM and HCF of the following integers by applying the prime factorisation method: (i) 18, 24 and 30   (ii) 13, 19 and 31   (iii) 16, 27 and 25
+Q4. Given that HCF(408, 1032) = 24, find LCM(408, 1032).
+Q5. Check whether 12^n can end with the digit 0 for any natural number n.
+Q6. Explain why 5 × 7 × 11 + 11 and 9 × 8 × 7 × 6 × 5 × 4 × 3 × 2 × 1 + 7 are composite numbers.
+Q7. There is a circular path around a sports field. Ananya takes 15 minutes to drive one round of the field, while Karthik takes 20 minutes for the same. Suppose they both start at the same point and at the same time, and go in the same direction. After how many minutes will they meet again at the starting point?
+Q8. Prove that √3 is irrational.
+Q9. Prove that 4 + 3√2 is irrational.
+Q10. Prove that the following are irrationals: (i) 1/√5   (ii) 6√3   (iii) 9 - √2
+
+## Chapter 2: Polynomials (Exercise 2.2 Variants)
+
+Q11. Find the zeroes of x² - 5x - 14 and verify the relationship between the zeroes and the coefficients.
+Q12. Find the zeroes of 9s² - 6s + 1 and verify the relationship between the zeroes and the coefficients.
+Q13. Find the zeroes of 2x² - 6 - 11x and verify the relationship between the zeroes and the coefficients.
+Q14. Find the zeroes of 5u² + 15u and verify the relationship between the zeroes and the coefficients.
+Q15. Find the zeroes of t² - 21 and verify the relationship between the zeroes and the coefficients.
+Q16. Find a quadratic polynomial each with the given numbers as the sum and product of its zeroes respectively: (i) 1/5, -2   (ii) √3, 1/4   (iii) 0, √7   (iv) -1/3, 1/3
+
+## Chapter 5: Arithmetic Progressions (Exercises 5.1 – 5.4 Variants)
+
+Q17. Write the first four terms of the AP when the first term a and common difference d are given: (i) a = 12, d = 7   (ii) a = -5, d = 3   (iii) a = 6, d = -4   (iv) a = -2, d = 1/2
+Q18. Find the 25th term of the AP: 7, 13, 19, 25, ...
+Q19. Which term of the AP: 4, 9, 14, 19, ... is 109?
+Q20. Check whether -120 is a term of the AP: 15, 11, 7, 3, ...
+Q21. How many two-digit numbers are divisible by 4?
+Q22. Find the sum of the first 16 terms of the AP: 5, 11, 17, ...
+Q23. Find the sum: 12 + 16 + 20 + ... + 100.
+Q24. In an AP, given a = 6, d = 4, a_n = 66, find n and S_n.
+Q25. In an AP, given a_10 = 41, d = 4, find a and S_10.
+Q26. In an AP, given a = 4, d = 6, S_n = 180, find n and a_n.
+Q27. Which term of the AP: 145, 139, 133, ... is its first negative term?
+Q28. The cost of digging a well after every metre of digging is ₹200 for the first metre and rises by ₹75 for each subsequent metre. Find the cost of digging a 12-metre-deep well.
