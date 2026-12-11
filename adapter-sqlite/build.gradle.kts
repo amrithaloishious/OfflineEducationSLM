@@ -21,10 +21,16 @@ android {
 }
 
 dependencies {
+    implementation(project(":contracts"))
+    implementation(project(":adapter-vector"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+    implementation("androidx.sqlite:sqlite-bundled:2.5.0")
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
     testImplementation(libs.junit)
+    testImplementation(project(":rag"))
+    testImplementation("org.xerial:sqlite-jdbc:3.47.1.0")
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }
