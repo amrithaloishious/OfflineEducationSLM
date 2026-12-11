@@ -1,6 +1,8 @@
 
 package com.offlineeducationslm
 
+import androidx.compose.ui.platform.LocalContext
+import com.offlineeducationslm.pack.PackLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +22,20 @@ data class ChatMessage(
 
 @Composable
 fun ChatScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val packLoader = remember { PackLoader(context) }
+
+    val availablePacks = remember {
+        packLoader.getAvailablePacks()
+    }
+
+    var selectedPack by remember {
+        mutableStateOf(availablePacks.firstOrNull() ?: "")
+    }
+
+    var packMenuExpanded by remember {
+        mutableStateOf(false)
+    }
 
     var question by remember { mutableStateOf("") }
 
@@ -47,7 +63,37 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                 text = "Your offline learning assistant",
                 style = MaterialTheme.typography.bodyMedium
             )
+            Spacer(modifier = Modifier.height(12.dp))
 
+            Box {
+                OutlinedButton(
+                    onClick = { packMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (selectedPack.isBlank()) {
+                            "Select a textbook pack"
+                        } else {
+                            "Selected pack: $selectedPack"
+                        }
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = packMenuExpanded,
+                    onDismissRequest = { packMenuExpanded = false }
+                ) {
+                    availablePacks.forEach { pack ->
+                        DropdownMenuItem(
+                            text = { Text(pack) },
+                            onClick = {
+                                selectedPack = pack
+                                packMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(
