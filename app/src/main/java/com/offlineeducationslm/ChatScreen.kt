@@ -17,7 +17,8 @@ import kotlinx.coroutines.launch
 
 data class ChatMessage(
     val text: String,
-    val isUser: Boolean
+    val isUser: Boolean,
+    val citations: List<String> = emptyList()
 )
 
 @Composable
@@ -123,6 +124,21 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                                 text = message.text,
                                 modifier = Modifier.padding(12.dp)
                             )
+                        }
+                        if (!message.isUser && message.citations.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.padding(top = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                message.citations.forEach { citation ->
+                                    AssistChip(
+                                        onClick = { },
+                                        label = {
+                                            Text(citation)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
