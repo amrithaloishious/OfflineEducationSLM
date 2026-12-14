@@ -37,4 +37,20 @@ class CalculatorToolTest {
         assertFalse(res.success)
         assertTrue(res.output.isNotBlank())
     }
+
+    @Test
+    fun execute_structuredDomainOperations_returnsTrace() = runBlocking {
+        val nt = tool.execute("number_theory", mapOf("operation" to "gcd_hcf_calculator", "numbers" to "48, 18"))
+        assertTrue(nt.success)
+        assertTrue(nt.output.endsWith("= 6"))
+        assertTrue(nt.trace != null && nt.trace!!.steps.isNotEmpty())
+
+        val poly = tool.execute("polynomial_engine", mapOf("operation" to "quadratic_equation_solver", "a" to "1", "b" to "-5", "c" to "6"))
+        assertTrue(poly.success)
+        assertTrue(poly.output.contains("x1 = 3, x2 = 2"))
+
+        val seq = tool.execute("sequence_engine", mapOf("operation" to "ap_sum", "a" to "2", "d" to "3", "n" to "10"))
+        assertTrue(seq.success)
+        assertTrue(seq.output.endsWith("= 155"))
+    }
 }

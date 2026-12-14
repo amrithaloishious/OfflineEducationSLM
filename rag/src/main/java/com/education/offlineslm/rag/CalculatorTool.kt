@@ -34,7 +34,48 @@ class CalculatorTool(
         return when (val calc = calculator.evaluate(route.expression)) {
             is CalcResult.Success -> ToolResult(
                 success = true,
-                output = "${calc.expression} = ${calc.result}"
+                output = "${calc.expression} = ${calc.result}",
+                trace = calc.trace
+            )
+            is CalcResult.Failure -> ToolResult(
+                success = false,
+                output = calc.message
+            )
+        }
+    }
+
+    override suspend fun execute(
+        operation: String,
+        parameters: Map<String, String>
+    ): ToolResult {
+        if (calculator !is ParserCalculator) {
+            return execute(operation)
+        }
+        val op = operation.trim().lowercase()
+        val calc = when (op) {
+            "number_theory" -> {
+                val subOp = parameters["operation"] ?: ""
+                calculator.numberTheory(subOp, parameters)
+            }
+            "polynomial_engine" -> {
+                val subOp = parameters["operation"] ?: ""
+                calculator.polynomialEngine(subOp, parameters)
+            }
+            "sequence_engine" -> {
+                val subOp = parameters["operation"] ?: ""
+                calculator.sequenceEngine(subOp, parameters)
+            }
+            "finance_and_geometry" -> {
+                val subOp = parameters["operation"] ?: ""
+                calculator.financeAndGeometry(subOp, parameters)
+            }
+            else -> calculator.executeOperation(op, parameters)
+        }
+        return when (calc) {
+            is CalcResult.Success -> ToolResult(
+                success = true,
+                output = "${calc.expression} = ${calc.result}",
+                trace = calc.trace
             )
             is CalcResult.Failure -> ToolResult(
                 success = false,
