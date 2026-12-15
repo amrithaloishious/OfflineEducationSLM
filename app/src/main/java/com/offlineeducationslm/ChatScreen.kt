@@ -1,5 +1,6 @@
 package com.offlineeducationslm
 
+import com.education.offlineslm.contracts.AnswerCitation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.collect
 data class ChatMessage(
     val text: String,
     val isUser: Boolean = false,
-    val citations: List<String> = emptyList()
+    val citations: List<AnswerCitation> = emptyList()
 )
 
 @Composable
@@ -72,7 +73,7 @@ fun ChatScreen(
         }
     }
     var selectedCitation by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<AnswerCitation?>(null)
     }
 
     Scaffold { paddingValues ->
@@ -194,7 +195,7 @@ fun ChatScreen(
                                         selectedCitation = citation
                                     },
                                     label = {
-                                        Text(citation)
+                                        Text("${citation.source} - Page ${citation.page}")
                                     }
                                 )
                             }
@@ -348,10 +349,7 @@ fun ChatScreen(
 
                                             is AnswerEvent.Done -> {
 
-                                                val citations =
-                                                    event.citations.map {
-                                                        "${it.source} - Page ${it.page}"
-                                                    }
+                                                val citations = event.citations
 
                                                 messages[responseIndex] =
                                                     ChatMessage(
@@ -410,7 +408,11 @@ selectedCitation?.let { citation ->
             Text("Source Details")
         },
         text = {
-            Text(citation)
+            Text(
+                "Source: ${citation.source}\n" +
+                        "Page: ${citation.page}\n" +
+                        "Chunk ID: ${citation.chunkId}"
+            )
         },
         confirmButton = {
             TextButton(
