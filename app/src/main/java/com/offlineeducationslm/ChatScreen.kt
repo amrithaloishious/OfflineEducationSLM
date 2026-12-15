@@ -1,30 +1,41 @@
-
 package com.offlineeducationslm
 
-import androidx.compose.ui.platform.LocalContext
-import com.offlineeducationslm.pack.PackLoader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+
+import com.offlineeducationslm.pack.PackLoader
+import com.education.offlineslm.contracts.AnswerService
+import com.education.offlineslm.contracts.AnswerEvent
+
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 
 data class ChatMessage(
     val text: String,
-    val isUser: Boolean,
+    val isUser: Boolean = false,
     val citations: List<String> = emptyList()
 )
 
 @Composable
-fun ChatScreen(modifier: Modifier = Modifier) {
+fun ChatScreen(
+    modifier: Modifier = Modifier,
+    answerService: AnswerService? = null
+) {
+
     val context = LocalContext.current
-    val packLoader = remember { PackLoader(context) }
+
+    val packLoader = remember {
+        PackLoader(context)
+    }
 
     val availablePacks = remember {
         packLoader.getAvailablePacks()
@@ -38,13 +49,27 @@ fun ChatScreen(modifier: Modifier = Modifier) {
         mutableStateOf(false)
     }
 
-    var question by remember { mutableStateOf("") }
+    var question by remember {
+        mutableStateOf("")
+    }
+
+    var isLoading by remember {
+        mutableStateOf(false)
+    }
 
     val messages = remember {
         mutableStateListOf<ChatMessage>()
     }
 
     val scope = rememberCoroutineScope()
+
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.lastOrNull()?.text) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
 
     Scaffold { paddingValues ->
 
@@ -64,13 +89,20 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                 text = "Your offline learning assistant",
                 style = MaterialTheme.typography.bodyMedium
             )
+
             Spacer(modifier = Modifier.height(12.dp))
 
+            // Textbook pack selection
+
             Box {
+
                 OutlinedButton(
-                    onClick = { packMenuExpanded = true },
+                    onClick = {
+                        packMenuExpanded = true
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
+
                     Text(
                         text = if (selectedPack.isBlank()) {
                             "Select a textbook pack"
@@ -82,42 +114,56 @@ fun ChatScreen(modifier: Modifier = Modifier) {
 
                 DropdownMenu(
                     expanded = packMenuExpanded,
-                    onDismissRequest = { packMenuExpanded = false }
+                    onDismissRequest = {
+                        packMenuExpanded = false
+                    }
                 ) {
+
                     availablePacks.forEach { pack ->
+
                         DropdownMenuItem(
-                            text = { Text(pack) },
+                            text = {
+                                Text(pack)
+                            },
                             onClick = {
+
                                 selectedPack = pack
                                 packMenuExpanded = false
+
                             }
                         )
                     }
                 }
             }
+
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Chat messages
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
+                state = listState,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
                 items(messages) { message ->
 
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement =
-                            if (message.isUser) Arrangement.End
-                            else Arrangement.Start
+                        horizontalAlignment = if (message.isUser) {
+                            Alignment.End
+                        } else {
+                            Alignment.Start
+                        }
                     ) {
 
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color =
-                                if (message.isUser)
-                                    MaterialTheme.colorScheme.primaryContainer
-                                else
-                                    MaterialTheme.colorScheme.secondaryContainer
+                            color = if (message.isUser) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            }
                         ) {
 
                             Text(
@@ -125,24 +171,45 @@ fun ChatScreen(modifier: Modifier = Modifier) {
                                 modifier = Modifier.padding(12.dp)
                             )
                         }
-                        if (!message.isUser && message.citations.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.padding(top = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                message.citations.forEach { citation ->
-                                    AssistChip(
-                                        onClick = { },
-                                        label = {
-                                            Text(citation)
-                                        }
-                                    )
-                                }
+
+                        // Source citations
+
+                        if (
+                            !message.isUser &&
+                            message.citations.isNotEmpty()
+                        ) {
+
+                            Spacer(
+                                modifier = Modifier.height(6.dp)
+                            )
+
+                            message.citations.forEach { citation ->
+
+                                AssistChip(
+                                    onClick = {},
+                                    label = {
+                                        Text(citation)
+                                    }
+                                )
                             }
                         }
                     }
                 }
+
+                if (isLoading) {
+
+                    item {
+
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Question input
 
             Row(
                 verticalAlignment = Alignment.CenterVertically
@@ -150,58 +217,179 @@ fun ChatScreen(modifier: Modifier = Modifier) {
 
                 OutlinedTextField(
                     value = question,
-                    onValueChange = { question = it },
+
+                    onValueChange = {
+                        question = it
+                    },
+
                     modifier = Modifier.weight(1f),
+
                     placeholder = {
                         Text("Ask your question...")
                     },
-                    singleLine = true
+
+                    singleLine = true,
+
+                    enabled = !isLoading
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(
+                    modifier = Modifier.width(8.dp)
+                )
 
                 Button(
+
+                    enabled = question.isNotBlank() && !isLoading,
+
                     onClick = {
 
-                        if (question.isNotBlank()) {
+                        val userQuestion = question.trim()
 
-                            val userQuestion = question.trim()
-
-                            messages.add(
-                                ChatMessage(userQuestion, true)
-                            )
+                        if (selectedPack.isBlank()) {
 
                             messages.add(
-                                ChatMessage("", false)
+                                ChatMessage(
+                                    "Please select a textbook pack first.",
+                                    false
+                                )
                             )
 
-                            val responseIndex = messages.lastIndex
+                            return@Button
+                        }
 
-                            question = ""
+                        messages.add(
+                            ChatMessage(
+                                userQuestion,
+                                true
+                            )
+                        )
 
-                            scope.launch {
+                        val responseIndex = messages.size
 
-                                val demoResponse =
-                                    "This is a demo response. The offline AI model will be connected later."
+                        messages.add(
+                            ChatMessage(
+                                "Starting retrieval...",
+                                false
+                            )
+                        )
 
-                                val words = demoResponse.split(" ")
-                                var currentText = ""
+                        question = ""
 
-                                for (word in words) {
+                        isLoading = true
 
-                                    currentText +=
-                                        if (currentText.isEmpty()) word
-                                        else " $word"
+                        scope.launch {
+
+                            try {
+
+                                if (answerService == null) {
 
                                     messages[responseIndex] =
-                                        ChatMessage(currentText, false)
+                                        ChatMessage(
+                                            "AnswerService is not connected yet. The retrieval interface is ready for integration."
+                                        )
 
-                                    delay(150)
+                                } else {
+
+                                    val generatedText =
+                                        StringBuilder()
+
+                                    answerService.answer(
+                                        question = userQuestion,
+                                        packId = selectedPack
+                                    ).collect { event ->
+
+                                        when (event) {
+
+                                            AnswerEvent.Retrieving -> {
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        "Retrieving relevant textbook passages..."
+                                                    )
+                                            }
+
+                                            is AnswerEvent.Passages -> {
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        "Relevant textbook passages retrieved. Generating answer..."
+                                                    )
+                                            }
+
+                                            is AnswerEvent.Token -> {
+
+                                                generatedText.append(
+                                                    event.text
+                                                )
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        generatedText.toString()
+                                                    )
+                                            }
+
+                                            is AnswerEvent.CalculatorResult -> {
+
+                                                generatedText.append(
+                                                    "\n\n${event.expression} = ${event.result}"
+                                                )
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        generatedText.toString()
+                                                    )
+                                            }
+
+                                            is AnswerEvent.Done -> {
+
+                                                val citations =
+                                                    event.citations.map {
+                                                        "${it.source} - Page ${it.page}"
+                                                    }
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        generatedText.toString(),
+                                                        false,
+                                                        citations
+                                                    )
+                                            }
+
+                                            is AnswerEvent.Fallback -> {
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        event.reason
+                                                    )
+                                            }
+
+                                            is AnswerEvent.Refused -> {
+
+                                                messages[responseIndex] =
+                                                    ChatMessage(
+                                                        event.reason
+                                                    )
+                                            }
+                                        }
+                                    }
                                 }
+
+                            } catch (e: Exception) {
+
+                                messages[responseIndex] =
+                                    ChatMessage(
+                                        "Unable to generate an answer: ${e.message}"
+                                    )
+
+                            } finally {
+
+                                isLoading = false
                             }
                         }
                     }
+
                 ) {
+
                     Text("Send")
                 }
             }
