@@ -11,7 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.offlineeducationslm.pack.PackLoader
 import com.education.offlineslm.contracts.AnswerService
 import com.education.offlineslm.contracts.AnswerEvent
@@ -69,6 +70,9 @@ fun ChatScreen(
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
         }
+    }
+    var selectedCitation by remember {
+        mutableStateOf<String?>(null)
     }
 
     Scaffold { paddingValues ->
@@ -186,7 +190,9 @@ fun ChatScreen(
                             message.citations.forEach { citation ->
 
                                 AssistChip(
-                                    onClick = {},
+                                    onClick = {
+                                        selectedCitation = citation
+                                    },
                                     label = {
                                         Text(citation)
                                     }
@@ -394,5 +400,27 @@ fun ChatScreen(
                 }
             }
         }
-    }
+} // Scaffold closes here
+selectedCitation?.let { citation ->
+    AlertDialog(
+        onDismissRequest = {
+            selectedCitation = null
+        },
+        title = {
+            Text("Source Details")
+        },
+        text = {
+            Text(citation)
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    selectedCitation = null
+                }
+            ) {
+                Text("Close")
+            }
+        }
+    )
 }
+} // ChatScreen closes here}
