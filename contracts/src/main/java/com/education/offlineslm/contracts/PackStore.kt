@@ -1,5 +1,8 @@
 package com.education.offlineslm.contracts
 
+/**
+ * A textbook chunk stored in a subject pack (aligned with SQLite C1 schema).
+ */
 data class TextbookChunk(
     val chunkId: String,
     val chapter: String,
@@ -10,24 +13,29 @@ data class TextbookChunk(
     val contentLanguage: String = "en"
 )
 
-data class ScoredChunk(
-    val chunk: TextbookChunk,
-    val rrfScore: Float,
-    val keywordRank: Int? = null,
-    val vectorRank: Int? = null,
-    val vectorScore: Float = 0f
+/**
+ * Pack-level metadata stored in the SQLite `meta` table.
+ */
+data class PackMetadata(
+    val packId: String,
+    val version: String,
+    val embedderId: String,
+    val chunkingVersion: String = "1",
+    val schemaVersion: String = "1"
 )
 
-data class GlossaryEntry(
-    val term: String,
-    val language: String,
-    val meaningEn: String,
-    val chunkId: String
-)
-
+/**
+ * Contract for reading textbook chunks and metadata from a subject pack.
+ */
 interface PackStore {
-    suspend fun getChunk(chunkId: String): TextbookChunk?
-    suspend fun getChunks(chunkIds: List<String>): List<TextbookChunk>
-    suspend fun getMeta(): Map<String, String> = emptyMap()
-    suspend fun searchGlossary(query: String, limit: Int = 3): List<GlossaryEntry> = emptyList()
+
+    suspend fun getMetadata(): PackMetadata?
+
+    suspend fun getChunk(
+        chunkId: String
+    ): TextbookChunk?
+
+    suspend fun getChunks(
+        chunkIds: List<String>
+    ): List<TextbookChunk>
 }

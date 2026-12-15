@@ -1,37 +1,83 @@
 package com.education.offlineslm.rag
 
+import com.education.offlineslm.contracts.RankedHit
+import com.education.offlineslm.contracts.ScoredChunk
+import com.education.offlineslm.contracts.VectorSearchResult
+
+/**
+ * Reciprocal Rank Fusion (RRF) for combining BM25 keyword and vector search results.
+ *
+ * Uses rank positions rather than raw scores, since BM25 and cosine similarity
+ * operate on incompatible scales.
+ */
 object RRF {
 
+    const val DEFAULT_K = 60
+
+    private class MutableCandidate(
+        val chunkId: String,
+        var text: String = "",
+        var keywordScore: Float? = null,
+        var vectorScore: Float? = null,
+        var rrfScore: Float = 0f
+    )
+
+    /**
+     * Merges [keywordResults] and [vectorResults] using `1 / (k + rank)` (1-based rank).
+     *
+     * @param keywordResults Keyword hits sorted best-first.
+     * @param vectorResults Vector hits sorted best-first.
+     * @param k Smoothing constant (default 60).
+     * @param limit Maximum number of fused chunks to return.
+     */
     fun fuse(
-        vectorResults: List<RetrievedChunk>,
-        keywordResults: List<RetrievedChunk>,
-        topK: Int = 5,
-        k: Int = 60
-    ): List<RetrievedChunk> {
+        keywordResults: List<RankedHit>,
+        vectorResults: List<VectorSearchResult>,
+        k: Int = DEFAULT_K,
+        limit: Int = 4
+    ): List<ScoredChunk> {
+        require(k > 0) { "RRF constant k must be positive, got $k" }
+        if (limit <= 0) return emptyList()
 
-        val scores = mutableMapOf<String, Float>()
-        val chunks = mutableMapOf<String, RetrievedChunk>()
+        val candidates = LinkedHashMap<String, MutableCandidate>()
+        val seenInKeyword = HashSet<String>()
 
-        fun addResults(results: List<RetrievedChunk>) {
-            results.forEachIndexed { index, chunk ->
-                val rank = index + 1
-
-                scores[chunk.id] =
-                    (scores[chunk.id] ?: 0f) +
-                            1f / (k + rank)
-
-                chunks[chunk.id] = chunk
-            }
+        keywordResults.forEachIndexed { index, hit ->
+            if (!seenInKeyword.add(hit.chunkId)) return@forEachIndexed
+            val rank = index + 1
+            val candidate = candidates.getOrPut(hit.chunkId) { MutableCandidate(hit.chunkId) }
+            candidate.keywordScore = hit.score
+            candidate.rrfScore += 1.0f / (k + rank)
         }
 
-        addResults(vectorResults)
-        addResults(keywordResults)
+        val seenInVector = HashSet<String>()
+        vectorResults.forEachIndexed { index, hit ->
+            if (!seenInVector.add(hit.chunkId)) return@forEachIndexed
+            val rank = index + 1
+            val candidate = candidates.getOrPut(hit.chunkId) { MutableCandidate(hit.chunkId) }
+            if (candidate.text.isEmpty() && hit.text.isNotEmpty()) {
+                candidate.text = hit.text
+            }
+            candidate.vectorScore = hit.score
+            candidate.rrfScore += 1.0f / (k + rank)
+        }
 
-        return scores.entries
-            .sortedByDescending { it.value }
-            .take(topK)
-            .mapNotNull { (id, score) ->
-                chunks[id]?.copy(score = score)
+        return candidates.values
+            .sortedWith(
+                compareByDescending<MutableCandidate> { it.rrfScore }
+                    .thenByDescending { it.vectorScore ?: Float.NEGATIVE_INFINITY }
+                    .thenByDescending { it.keywordScore ?: Float.NEGATIVE_INFINITY }
+                    .thenBy { it.chunkId }
+            )
+            .take(limit)
+            .map {
+                ScoredChunk(
+                    chunkId = it.chunkId,
+                    text = it.text,
+                    keywordScore = it.keywordScore,
+                    vectorScore = it.vectorScore,
+                    rrfScore = it.rrfScore
+                )
             }
     }
 }

@@ -1,0 +1,53 @@
+package contracts
+
+import kotlinx.coroutines.flow.Flow
+
+// C1/C2 side: what retrieval hands you (agree exact fields with RAG A today)
+data class ScoredChunk(
+    val chunkId: String,
+    val text: String,
+    val headingPath: String,
+    val page: Int?,
+    val keywordScore: Double,
+    val vectorScore: Double,
+)
+
+// C3: Generator (Inference produces, you consume)
+data class GenParams(
+    val maxTokens: Int = 200,
+    val temperature: Float = 0.2f,
+    val stop: List<String> = emptyList(),
+)
+
+/** Typed out-of-memory error surfaced by Inference's Generator when model memory is exhausted. */
+open class GeneratorOutOfMemoryException(
+    message: String = "Model ran out of memory",
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)
+
+interface Generator {
+    fun generate(prompt: String, params: GenParams): Flow<String> // streams tokens; cancelling the collector cancels it
+    fun countTokens(text: String): Int
+}
+
+// RAG A produces, you consume. An empty list means "nothing matched well enough".
+interface Retriever {
+    fun search(question: String, packId: String, k: Int): List<ScoredChunk>
+}
+
+// C4: Answer service (YOU produce, App consumes)
+sealed interface AnswerEvent {
+    object Retrieving : AnswerEvent
+    data class Passages(val chunks: List<ScoredChunk>) : AnswerEvent
+    data class Token(val text: String) : AnswerEvent
+    data class CalculatorResult(val expression: String, val result: String) : AnswerEvent
+    data class Done(val citations: List<String>) : AnswerEvent
+    data class Fallback(val reason: String, val passages: List<ScoredChunk>) : AnswerEvent
+    data class Refused(val reason: String) : AnswerEvent
+}
+
+interface AnswerService {
+    fun answer(question: String, packId: String): Flow<AnswerEvent>
+    fun answer(question: String, packId: String, liteMode: Boolean): Flow<AnswerEvent> =
+        answer(question, packId)
+}
