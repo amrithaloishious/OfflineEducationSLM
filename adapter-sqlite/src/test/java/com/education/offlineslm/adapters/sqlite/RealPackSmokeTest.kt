@@ -36,7 +36,7 @@ class RealPackSmokeTest {
         val packFile = File(packsDir, "textbook_pack.sqlite")
         assumeTrue("Skipping: ${packFile.absolutePath} not found", packFile.exists())
 
-        val packEmbedderId = "pending:granite-97m-r2-onnx (CLS, normalized, no_prefix, 384d)"
+        val packEmbedderId = "granite-97m-r2-onnx (CLS, normalized, no_prefix, 384d)"
         val dummyEmbedder = object : Embedder {
             override val embedderId = packEmbedderId
             override val dimensions = 384
@@ -44,7 +44,8 @@ class RealPackSmokeTest {
                 texts.map { FloatArray(384) }
         }
 
-        // Lower minVectorScore to 0f here because textbook_pack.sqlite still has zero-vector placeholders.
+        // Keep minVectorScore = 0f here because this JVM test uses a zero dummy query vector,
+        // while verifying that textbook_pack.sqlite now stores real non-zero Granite embeddings.
         val gate = ConfidenceGate(
             ConfidenceGateConfig(
                 minVectorScoreSameLang = 0f,
