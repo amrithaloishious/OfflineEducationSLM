@@ -20,21 +20,17 @@ const MATH_COMBINED_OUT = path.join(
   WORKSPACE,
   'math_ch1_perfect_unicode.txt'
 );
-const CUSTOM_Q_TXT = path.join(
+const TAMIL_EVAL_TXT = path.join(
   WORKSPACE,
-  'modified_book_custom_questions_clean.txt'
+  'tamil_eval_110_questions_and_answers.txt'
 );
-const CUSTOM_A_TXT = path.join(
+const MATH_EVAL_TXT = path.join(
   WORKSPACE,
-  'modified_book_custom_answers_clean.txt'
+  'math_eval_100_questions_and_answers.txt'
 );
-const MATH_CUSTOM_Q_TXT = path.join(
+const TAMIL_SYN_TXT = path.join(
   WORKSPACE,
-  'math_ch1_custom_questions_clean.txt'
-);
-const MATH_CUSTOM_A_TXT = path.join(
-  WORKSPACE,
-  'math_ch1_custom_answers_clean.txt'
+  'tamil_200_synonyms_and_meanings.txt'
 );
 
 const EXTRACTED_DIR = path.join(WORKSPACE, 'extracted_text');
@@ -303,24 +299,31 @@ function extractTamilChapters() {
   return chunks;
 }
 
-function extractCustomQAChunks(filePath, idPrefix, subjectLabel, kindLabel, lang) {
+function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
   if (!fs.existsSync(filePath)) return [];
   const raw = fs.readFileSync(filePath, 'utf8').normalize('NFC');
-  const sections = raw.split(/^##\s+/m).slice(1);
+  // Load Part 1 (Custom Q&A) and Part 2 (Book-Back Q&A); exclude Part 3 (Out-of-scope questions)
+  const inScope = raw.split('PART 3:')[0];
+  const sections = inScope.split(/^##\s+/m).slice(1);
   const chunks = [];
 
   sections.forEach((sec, sIdx) => {
     const lines = sec.split(/\r?\n/);
-    const chapterTitle = (lines[0] || kindLabel).trim();
-    const body = normalizeText(lines.slice(1).join(' '));
+    const chapterTitle = (lines[0] || 'Q&A').trim();
+    const body = normalizeText(
+      lines
+        .slice(1)
+        .filter((l) => !/^=+$/.test(l.trim()) && !/^PART\s+\d+:/i.test(l.trim()))
+        .join(' ')
+    );
     const parts = chunkTextBySize(body, MAX_CHUNK_SIZE);
     parts.forEach((part, pIdx) => {
       const partSuffix = parts.length > 1 ? `_p${pIdx + 1}` : '';
       chunks.push({
         chunk_id: `${idPrefix}_s${String(sIdx + 1).padStart(2, '0')}${partSuffix}`,
         chapter: chapterTitle,
-        section: kindLabel,
-        heading_path: `${subjectLabel} > ${kindLabel} > ${chapterTitle}`,
+        section: 'Custom & Book-Back Q&A',
+        heading_path: `${subjectLabel} > Q&A > ${chapterTitle}`,
         page: sIdx + 1,
         content_language: lang,
         text: part,
@@ -330,7 +333,53 @@ function extractCustomQAChunks(filePath, idPrefix, subjectLabel, kindLabel, lang
   return chunks;
 }
 
-function buildSqlitePack(allChunks) {
+function extractTamilSynonyms(filePath) {
+  if (!fs.existsSync(filePath)) return { chunks: [], entries: [] };
+  const raw = fs.readFileSync(filePath, 'utf8').normalize('NFC');
+  const blocks = raw.split(/\r?\n\r?\n/).filter((b) => /^\d+\.\s+/.test(b.trim()));
+  const entries = [];
+  const lines = [];
+
+  for (const b of blocks) {
+    const bLines = b.trim().split(/\r?\n/);
+    const term = bLines[0].replace(/^\d+\.\s+/, '').trim();
+    const synLine = (bLines[1] || '').replace(/^\s*இணைச்சொற்கள்\s*\(Synonyms\):\s*/, '').trim();
+    const meanLine = (bLines[2] || '').replace(/^\s*பொருள்\s*\(Meaning\):\s*/, '').trim();
+    const formatted = `${term}: இணைச்சொற்கள் — ${synLine}. பொருள் — ${meanLine}.`;
+    lines.push(formatted);
+    entries.push({ term, synLine, meanLine, formatted });
+  }
+
+  const chunks = [];
+  let buf = '';
+  let idx = 1;
+  const flush = () => {
+    if (!buf.trim()) return;
+    chunks.push({
+      chunk_id: `tamil10_syn_s${String(idx).padStart(2, '0')}`,
+      chapter: 'தமிழ் இணைச்சொற்கள் மற்றும் பொருள் (200 சொற்கள்)',
+      section: 'Synonyms & Meanings',
+      heading_path: 'Tamil Vocabulary > Synonyms & Meanings (200 Words)',
+      page: idx,
+      content_language: 'ta',
+      text: normalizeText(buf),
+    });
+    idx++;
+    buf = '';
+  };
+
+  for (const l of lines) {
+    if (buf.length + l.length + 1 > MAX_CHUNK_SIZE && buf.length > 0) {
+      flush();
+    }
+    buf += (buf ? ' ' : '') + l;
+  }
+  flush();
+
+  return { chunks, entries };
+}
+
+function buildSqlitePack(allChunks, synEntries = []) {
   if (fs.existsSync(SQLITE_OUT)) fs.unlinkSync(SQLITE_OUT);
   const db = new DatabaseSync(SQLITE_OUT);
 
@@ -415,9 +464,16 @@ function buildSqlitePack(allChunks) {
     ['HCF', 'en', 'Highest Common Factor of positive integers', findChunk('HCF', 'en')],
     ['Polynomial', 'en', 'Algebraic expression of variables and coefficients', findChunk('polynomial', 'en')],
     ['Arithmetic Progression', 'en', 'Sequence of numbers with constant common difference', findChunk('arithmetic progression', 'en')],
-    ['கழனி', 'ta', 'Paddy field / agricultural field', findChunk('கழனி', 'ta')],
-    ['விருந்தோம்பல்', 'ta', 'Hospitality toward guests', findChunk('விருந்து', 'ta')],
   ];
+
+  for (const e of synEntries) {
+    glossaryTerms.push([
+      e.term,
+      'ta',
+      `${e.meanLine} | இணைச்சொற்கள்: ${e.synLine}`,
+      findChunk(e.term, 'ta'),
+    ]);
+  }
 
   const insertGloss = db.prepare(
     'INSERT INTO glossary (term, language, meaning_en, chunk_id) VALUES (?, ?, ?, ?)'
@@ -467,15 +523,14 @@ async function main() {
   const mathPages = await extractMathPages();
   const mathChunks = buildMathChunks(mathPages);
   const tamilChunks = extractTamilChapters();
-  const customQChunks = extractCustomQAChunks(CUSTOM_Q_TXT, 'tamil10_cq', 'Class 10 Tamil', 'Custom Questions', 'ta');
-  const customAChunks = extractCustomQAChunks(CUSTOM_A_TXT, 'tamil10_ca', 'Class 10 Tamil', 'Custom Answers', 'ta');
-  const mathQChunks = extractCustomQAChunks(MATH_CUSTOM_Q_TXT, 'math10_cq', 'Class 10 Maths', 'Custom Questions', 'en');
-  const mathAChunks = extractCustomQAChunks(MATH_CUSTOM_A_TXT, 'math10_ca', 'Class 10 Maths', 'Custom Answers', 'en');
-  const allChunks = [...mathChunks, ...mathQChunks, ...mathAChunks, ...tamilChunks, ...customQChunks, ...customAChunks];
+  const tamilEvalChunks = extractEvalChunks(TAMIL_EVAL_TXT, 'tamil10_eval', 'Class 10 Tamil', 'ta');
+  const mathEvalChunks = extractEvalChunks(MATH_EVAL_TXT, 'math10_eval', 'Class 10 Maths', 'en');
+  const { chunks: synChunks, entries: synEntries } = extractTamilSynonyms(TAMIL_SYN_TXT);
+  const allChunks = [...mathChunks, ...mathEvalChunks, ...tamilChunks, ...tamilEvalChunks, ...synChunks];
   console.log(
-    `Extracted ${mathPages.length} Math pages -> ${mathChunks.length} chunks; Math Q -> ${mathQChunks.length}; Math A -> ${mathAChunks.length}; Tamil -> ${tamilChunks.length}; Tamil Q -> ${customQChunks.length}; Tamil A -> ${customAChunks.length}.`
+    `Extracted ${mathPages.length} Math pages -> ${mathChunks.length} chunks; Math Eval Q&A -> ${mathEvalChunks.length}; Tamil -> ${tamilChunks.length}; Tamil Eval Q&A -> ${tamilEvalChunks.length}; Tamil Synonyms (200 words) -> ${synChunks.length} chunks.`
   );
-  buildSqlitePack(allChunks);
+  buildSqlitePack(allChunks, synEntries);
   console.log(`Saved SQLite pack to ${SQLITE_OUT}`);
 }
 
