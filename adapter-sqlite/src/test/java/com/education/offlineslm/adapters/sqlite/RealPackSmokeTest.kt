@@ -77,6 +77,14 @@ class RealPackSmokeTest {
             assertNotNull("Expected Tamil FTS5 hits in top 4: ${tamilResult.chunks}", tamilHit)
             assertEquals("ta", tamilResult.queryLanguage)
             println("Tamil top hit: ${tamilHit!!.chunkId} | ${tamilHit.headingPath}")
+
+            val kazhaniEn = retriever.retrieve("What is meant by கழனி?", "textbook_pack", limit = 4)
+            assertTrue("Expected glossary hit for கழனி", kazhaniEn.chunks.any { it.text.contains("Paddy field", ignoreCase = true) })
+            println("Glossary EN->TA hit: ${kazhaniEn.chunks.first().text}")
+
+            val kazhaniTa = retriever.retrieve("கழனி என்றால் என்ன?", "textbook_pack", limit = 4)
+            assertTrue("Expected glossary hit for கழனி in Tamil query", kazhaniTa.chunks.any { it.text.contains("Paddy field", ignoreCase = true) })
+            println("Glossary TA->TA hit: ${kazhaniTa.chunks.first().text}")
         }
     }
 }

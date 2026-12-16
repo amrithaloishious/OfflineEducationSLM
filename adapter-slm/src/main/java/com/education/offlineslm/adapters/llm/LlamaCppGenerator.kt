@@ -123,7 +123,7 @@ class LlamaCppGenerator(
 
     companion object {
         const val DEFAULT_MODEL_FILENAME = "Qwen3-0.6B-Q5_K_M.gguf"
-        const val DEFAULT_CONTEXT_SIZE = 2048
+        const val DEFAULT_CONTEXT_SIZE = 1024
         val DEFAULT_THREADS: Int
             get() = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
 

@@ -254,7 +254,7 @@ fun ChatScreen(
                                             is AnswerEvent.Token -> {
                                                 tokenBuffer.append(event.text)
                                                 messages[botIndex] = messages[botIndex].copy(
-                                                    text = tokenBuffer.toString(),
+                                                    text = formatAnswerForDisplay(tokenBuffer.toString()),
                                                     passages = latestPassages
                                                 )
                                             }
@@ -267,7 +267,7 @@ fun ChatScreen(
                                             }
                                             is AnswerEvent.Done -> {
                                                 messages[botIndex] = messages[botIndex].copy(
-                                                    text = tokenBuffer.toString().ifBlank { "Done." },
+                                                    text = formatAnswerForDisplay(tokenBuffer.toString()).ifBlank { "Done." },
                                                     passages = latestPassages,
                                                     citations = event.citations
                                                 )
@@ -306,4 +306,14 @@ fun ChatScreen(
             }
         }
     }
+}
+
+private fun formatAnswerForDisplay(raw: String): String {
+    return raw
+        .replace("\\ldots", "...")
+        .replace("\\times", "×")
+        .replace("\\div", "÷")
+        .replace(Regex("""\$\s*([^$]+?)\s*\$"""), "$1")
+        .replace("$$", "")
+        .replace("$", "")
 }
