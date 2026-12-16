@@ -1,5 +1,5 @@
 package com.offlineeducationslm
-
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,7 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
+import androidx.compose.foundation.text.selection.SelectionContainer
 data class ChatMessage(
     val text: String,
     val isUser: Boolean,
@@ -259,6 +259,7 @@ fun ChatScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .padding(16.dp)
     ) {
         Row(
@@ -318,7 +319,9 @@ fun ChatScreen(
                         }
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(text = message.text)
+                            SelectionContainer {
+                                Text(text = message.text)
+                            }
                             if (message.passages.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 FlowRow(
