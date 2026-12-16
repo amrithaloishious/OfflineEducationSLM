@@ -15,11 +15,19 @@ interface Generator {
     ): Flow<Token>
 }
 
+data class ChatMessage(
+    val role: String,
+    val content: String
+)
+
 data class GenerationParams(
-    val maxNewTokens: Int = 512,
+    val maxNewTokens: Int = 180,
     val temperature: Float = 0.7f,
-    val topP: Float = 0.9f,
-    val stopTokens: List<String> = emptyList()
+    val topP: Float = 0.8f,
+    val topK: Int = 20,
+    val stopTokens: List<String> = emptyList(),
+    val chatMessages: List<ChatMessage> = emptyList(),
+    val enableThinking: Boolean = false
 )
 
 data class Token(
@@ -29,5 +37,10 @@ data class Token(
 class GenerationOutOfMemoryException(
     message: String = "Not enough memory to run the language model"
 ) : Exception(message)
+
+class ModelInitializationException(
+    message: String,
+    cause: Throwable? = null
+) : Exception(message, cause)
 
 

@@ -1,4 +1,5 @@
 import answer.AnswerServiceV2
+import answer.CalculationContext
 import answer.ConfidenceConfig
 import answer.ConfidenceGate
 import contracts.AnswerEvent
@@ -141,10 +142,47 @@ class OutputGuardTest {
             OutputGuardResult.Passed(listOf(tamilChunk.chunkId)),
             guard.check("ஒளிச்சேர்க்கை மூலம் தாவரங்கள் தமக்கான உணவைத் தயாரிக்கின்றன.", listOf(tamilChunk), requireTamil = true),
         )
-        // Cross-lingual: English chunk translated into a full Tamil reply
+        // Cross-lingual: English chunk explained in Tamil preserving grounded numbers
         assertEquals(
             OutputGuardResult.Passed(listOf(chunk.chunkId)),
             guard.check("12 மற்றும் 18 ஆகியவற்றின் மீப்பெரு பொது வகுத்தி 6 ஆகும்.", listOf(chunk), requireTamil = true),
+        )
+        // Cross-lingual hallucination with fabricated numbers or ungrounded claims must fail
+        assertEquals(
+            OutputGuardResult.Failed("ungrounded_numbers"),
+            guard.check("பூமியின் விட்டம் 12742 கிலோமீட்டர் ஆகும்.", listOf(chunk), requireTamil = true),
+        )
+        assertEquals(
+            OutputGuardResult.Failed("low_cross_script_grounding"),
+            guard.check("சூரிய ஒளி மூலம் தாவரங்கள் வளர்கின்றன.", listOf(chunk), requireTamil = true),
+        )
+    }
+
+    @Test
+    fun `output guard requires both minimum overlap count and ratio, blocks ID leaks, and validates calculation tool results`() {
+        val guard = OutputGuard(minOverlapTokens = 2, minOverlapRatio = 0.15)
+        // 2 overlapping words ("HCF", "numbers") out of 25 content words -> ratio 0.08 < 0.15 -> fails
+        val bloated = "HCF numbers appear here alongside astronomy planets rockets galaxies oceans rivers mountains forests deserts volcanos clouds rainbows comets meteors asteroids satellites orbits moons stars"
+        assertEquals(
+            OutputGuardResult.Failed("low_grounding_overlap"),
+            guard.check(bloated, listOf(chunk)),
+        )
+
+        // Internal chunk ID leakage must be rejected
+        assertEquals(
+            OutputGuardResult.Failed("internal_id_leaked"),
+            guard.check("According to math10_c01_s03, the HCF of 12 and 18 is 6.", listOf(chunk)),
+        )
+
+        // Calculation tool grounding: altering or omitting result fails; preserving passes
+        val calc = CalculationContext(expression = "15% of 240", result = "36", steps = listOf("0.15 * 240 = 36"))
+        assertEquals(
+            OutputGuardResult.Failed("missing_calculation_result"),
+            guard.check("15% of 240 equals 42.", emptyList(), calculation = calc),
+        )
+        assertEquals(
+            OutputGuardResult.Passed(emptyList()),
+            guard.check("15% of 240 is 36.", emptyList(), calculation = calc),
         )
     }
 }

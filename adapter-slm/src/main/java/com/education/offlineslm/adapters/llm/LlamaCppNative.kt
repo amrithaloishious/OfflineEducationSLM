@@ -24,7 +24,11 @@ interface LlamaNativeBackend {
         maxNewTokens: Int,
         temperature: Float,
         topP: Float,
+        topK: Int,
         stopTokens: Array<String>,
+        messageRoles: Array<String>,
+        messageContents: Array<String>,
+        enableThinking: Boolean,
         callback: TokenCallback
     ): Int
 
@@ -54,9 +58,25 @@ object LlamaCppNative : LlamaNativeBackend {
         maxNewTokens: Int,
         temperature: Float,
         topP: Float,
+        topK: Int,
         stopTokens: Array<String>,
+        messageRoles: Array<String>,
+        messageContents: Array<String>,
+        enableThinking: Boolean,
         callback: TokenCallback
-    ): Int = nativeGenerate(handle, prompt, maxNewTokens, temperature, topP, stopTokens, callback)
+    ): Int = nativeGenerate(
+        handle = handle,
+        prompt = prompt,
+        maxNewTokens = maxNewTokens,
+        temperature = temperature,
+        topP = topP,
+        topK = topK,
+        stopTokens = stopTokens,
+        messageRoles = messageRoles,
+        messageContents = messageContents,
+        enableThinking = enableThinking,
+        callback = callback
+    )
 
     override fun cancel(handle: Long) = nativeCancel(handle)
 
@@ -69,7 +89,11 @@ object LlamaCppNative : LlamaNativeBackend {
         maxNewTokens: Int,
         temperature: Float,
         topP: Float,
+        topK: Int,
         stopTokens: Array<String>,
+        messageRoles: Array<String>,
+        messageContents: Array<String>,
+        enableThinking: Boolean,
         callback: TokenCallback
     ): Int
 

@@ -1,5 +1,6 @@
 package guard
 
+import answer.CalculationContext
 import contracts.ScoredChunk
 
 sealed interface OutputGuardResult {
@@ -8,12 +9,14 @@ sealed interface OutputGuardResult {
 }
 
 /**
- * Day 6 rule-based output guard (Decision 9):
- *   1. Citation must be present (at least one supplied chunk).
- *   2. Answer must not be empty or a model "cannot find it in the textbook" refusal.
- *   3. Answer content words must overlap with the cited chunks.
- *
- * On failure, AnswerServiceV2 retries generation once, then falls back to Passages.
+ * Rule-based output guard:
+ *   1. Supporting source must be present (at least one supplied chunk or CalculationContext).
+ *   2. Answer must not be empty, expose internal chunk IDs, or emit a refusal.
+ *   3. When Tamil is requested, Tamil script must be present and predominant.
+ *   4. Answer content words/numbers must be grounded in the supplied chunks / CalculationContext
+ *      (requiring BOTH minOverlapTokens and minOverlapRatio for same-script grounding, and
+ *      enforcing numeric + key-token grounding even across scripts).
+ *   5. When a CalculationContext is supplied, the authoritative result must be preserved.
  */
 class OutputGuard(
     private val minOverlapTokens: Int = 2,
@@ -23,11 +26,18 @@ class OutputGuard(
         answerText: String,
         citedChunks: List<ScoredChunk>,
         requireTamil: Boolean = false,
+        calculation: CalculationContext? = null,
     ): OutputGuardResult {
-        if (citedChunks.isEmpty()) return OutputGuardResult.Failed("no_citations")
+        if (citedChunks.isEmpty() && calculation == null) {
+            return OutputGuardResult.Failed("no_citations")
+        }
 
         val trimmed = answerText.trim()
         if (trimmed.isEmpty()) return OutputGuardResult.Failed("empty_answer")
+
+        if (CHUNK_ID_LEAK_REGEX.containsMatchIn(trimmed)) {
+            return OutputGuardResult.Failed("internal_id_leaked")
+        }
 
         val lower = trimmed.lowercase()
         if (DECLINE_PATTERNS.any { it.containsMatchIn(lower) }) {
@@ -41,22 +51,69 @@ class OutputGuard(
         val answerTokens = tokenize(trimmed)
         if (answerTokens.isEmpty()) return OutputGuardResult.Failed("no_content_tokens")
 
-        val contextText = citedChunks.joinToString(" ") { "${it.headingPath} ${it.text}" }
-        // Cross-lingual Tamil answers translated from English-only chunks won't share exact lexical tokens.
-        val isCrossScriptTamil = containsTamil(trimmed) && !containsTamil(contextText)
-        if (!isCrossScriptTamil) {
-            val contextTokens = tokenize(contextText).toSet()
-            val overlap = answerTokens.count { it in contextTokens }
+        val sourceText = buildString {
+            append(citedChunks.joinToString(" ") { "${it.headingPath} ${it.text}" })
+            if (calculation != null) {
+                append(" ")
+                append(calculation.expression)
+                append(" ")
+                append(calculation.result)
+                if (calculation.formula.isNotBlank()) {
+                    append(" ")
+                    append(calculation.formula)
+                }
+                if (calculation.steps.isNotEmpty()) {
+                    append(" ")
+                    append(calculation.steps.joinToString(" "))
+                }
+            }
+        }
+
+        if (calculation != null && !containsAuthoritativeResult(trimmed, calculation.result)) {
+            return OutputGuardResult.Failed("missing_calculation_result")
+        }
+
+        val sourceTokens = tokenize(sourceText).toSet()
+        val answerNumbers = extractNumbers(trimmed)
+        val sourceNumbers = extractNumbers(sourceText)
+        val hasUngroundedNumbers = answerNumbers.any { it !in sourceNumbers }
+        if (hasUngroundedNumbers) {
+            return OutputGuardResult.Failed("ungrounded_numbers")
+        }
+
+        val isCrossScriptTamil = containsTamil(trimmed) && !containsTamil(sourceText)
+        if (isCrossScriptTamil) {
+            // Do not bypass grounding across scripts: enforce numeric/symbolic overlap when
+            // numbers or shared tokens exist in the source, and reject empty/generic claims.
+            val sharedOverlap = answerTokens.count { it in sourceTokens }
+            if ((sourceNumbers.isNotEmpty() || calculation != null) && sharedOverlap == 0) {
+                return OutputGuardResult.Failed("low_cross_script_grounding")
+            }
+        } else {
+            val overlap = answerTokens.count { it in sourceTokens }
             val ratio = overlap.toDouble() / answerTokens.size
             val requiredOverlap = if (answerTokens.size <= 3) 1 else minOverlapTokens
 
-            if (overlap < requiredOverlap && ratio < minOverlapRatio) {
+            if (overlap < requiredOverlap || ratio < minOverlapRatio) {
                 return OutputGuardResult.Failed("low_grounding_overlap")
             }
         }
 
         return OutputGuardResult.Passed(citedChunks.map { it.chunkId })
     }
+
+    private fun containsAuthoritativeResult(answer: String, result: String): Boolean {
+        val normResult = result.trim()
+        if (normResult.isEmpty()) return true
+        if (answer.contains(normResult, ignoreCase = true)) return true
+        val resultNums = extractNumbers(normResult)
+        if (resultNums.isEmpty()) return false
+        val answerNums = extractNumbers(answer)
+        return resultNums.all { it in answerNums }
+    }
+
+    private fun extractNumbers(text: String): Set<String> =
+        NUMBER_REGEX.findAll(text).map { it.value }.toSet()
 
     private fun containsTamil(text: String): Boolean =
         text.any { it in '\u0B80'..'\u0BFF' }
@@ -86,14 +143,16 @@ class OutputGuard(
 
     private companion object {
         val WORD_SPLIT = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+        val NUMBER_REGEX = Regex("\\d+(?:\\.\\d+)?")
+        val CHUNK_ID_LEAK_REGEX = Regex("\\b(?:math|tamil|tam)\\d+_(?:c\\d+_s\\d+|cq_s\\d+|ca_s\\d+)(?:_p\\d+)?\\b")
 
         val DECLINE_PATTERNS = listOf(
-            Regex("\\bcannot find (?:it|the answer|this) in the textbook\\b"),
+            Regex("\\bcannot find (?:it|the answer|this|enough information) in the textbook\\b"),
             Regex("\\bnot (?:found|mentioned|present|available) in (?:the )?(?:textbook|context|passages?)\\b"),
             Regex("\\bcontext does not contain\\b"),
             Regex("\\bdo not have enough information\\b"),
             Regex("\\bno information (?:is )?provided\\b"),
-            Regex("பாடப்புத்தகத்தில்\\s+.*?(?:விடை\\s+)?கிடைக்கவில்லை"),
+            Regex("பாடப்புத்தகத்தில்\\s+.*?(?:விடை|தகவல்)\\s+கிடைக்கவில்லை"),
             Regex("(?:கொடுக்கப்பட்ட|மேற்கண்ட)\\s+பகுதியில்\\s+.*?(?:தகவல்|விடை)\\s+இல்லை"),
         )
 
