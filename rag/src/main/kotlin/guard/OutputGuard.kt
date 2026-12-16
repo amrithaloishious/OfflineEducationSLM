@@ -51,6 +51,7 @@ class OutputGuard(
         val answerTokens = tokenize(trimmed)
         if (answerTokens.isEmpty()) return OutputGuardResult.Failed("no_content_tokens")
 
+        val chunksBodyText = citedChunks.joinToString(" ") { it.text }
         val sourceText = buildString {
             append(citedChunks.joinToString(" ") { "${it.headingPath} ${it.text}" })
             if (calculation != null) {
@@ -81,10 +82,13 @@ class OutputGuard(
             return OutputGuardResult.Failed("ungrounded_numbers")
         }
 
-        val isCrossScriptTamil = containsTamil(trimmed) && !containsTamil(sourceText)
-        if (isCrossScriptTamil) {
-            // Do not bypass grounding across scripts: enforce numeric/symbolic overlap when
-            // numbers or shared tokens exist in the source, and reject empty/generic claims.
+        // Cross-lingual answers (Tamil answer on English chunks, or English answer on Tamil chunks)
+        // won't share exact lexical tokens across scripts.
+        val isCrossScript =
+            (containsTamil(trimmed) && !containsTamil(chunksBodyText) && calculation == null) ||
+                (containsTamil(trimmed) && !containsTamil(sourceText)) ||
+                (!containsTamil(trimmed) && isPredominantlyTamil(chunksBodyText))
+        if (isCrossScript) {
             val sharedOverlap = answerTokens.count { it in sourceTokens }
             if ((sourceNumbers.isNotEmpty() || calculation != null) && sharedOverlap == 0) {
                 return OutputGuardResult.Failed("low_cross_script_grounding")

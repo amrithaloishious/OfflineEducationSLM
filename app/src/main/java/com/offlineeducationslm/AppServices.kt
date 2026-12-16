@@ -68,7 +68,8 @@ data class ModelRuntimeConfig(
  * - Copies bundled Granite `tokenizer.json` from `:adapter-embedder` assets to `filesDir` automatically.
  * - Reads Qwen3 runtime configuration from `assets/models.json` (`Qwen3-0.6B-Q5_K_M.gguf`, `n_ctx=2048`,
  *   `temp=0.7`, `top_p=0.8`, `top_k=20`, `max_output_tokens=180`).
- * - Surfaces explicit initialization errors instead of silently falling back to zero embeddings.
+ * - Surfaces explicit initialization errors instead of silently falling back to zero embeddings,
+ *   while degrading to passage fallback / stub retrieval if model files aren't on device yet.
  */
 class AppServices(context: Context) {
 

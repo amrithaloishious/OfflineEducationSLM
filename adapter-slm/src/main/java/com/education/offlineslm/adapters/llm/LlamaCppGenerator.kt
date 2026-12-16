@@ -74,8 +74,14 @@ class LlamaCppGenerator(
         return if (handle != 0L) {
             backendProvider().countTokens(handle, text)
         } else {
-            // Fast fallback estimate (~4 chars/token) before model is loaded.
-            maxOf(1, (text.length + 3) / 4)
+            // Fast fallback estimate before model is loaded:
+            // ASCII averages ~4 chars/token; non-ASCII scripts (e.g. Tamil) average ~1.5-2 tokens/char.
+            var asciiChars = 0
+            var nonAsciiChars = 0
+            for (ch in text) {
+                if (ch.code < 128) asciiChars++ else nonAsciiChars++
+            }
+            maxOf(1, (asciiChars + 3) / 4 + nonAsciiChars * 2)
         }
     }
 
@@ -133,7 +139,7 @@ class LlamaCppGenerator(
         -1 -> "llama.cpp native context is not initialized"
         -2 -> "llama.cpp prompt tokenization or parameter validation failed"
         -3 -> "llama.cpp prompt evaluation failed (context window exceeded or decode error)"
-        -4 -> "llama.cpp token generation decode failed"
+        -4 -> "llama.cpp token generation decode failed or prompt exceeded context limit"
         -5 -> "llama.cpp JNI callback or UTF-8 conversion failed"
         else -> "llama.cpp generation failed with native status code $status"
     }

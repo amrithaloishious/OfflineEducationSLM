@@ -55,7 +55,6 @@ class EvalCliTest {
             packVersion = "v1",
             chunkSize = "300",
             commit = "abc1234",
-            liteMode = false,
         )
         val report = EvalRunner(service).run(questions, metadata)
 
@@ -72,23 +71,5 @@ class EvalCliTest {
         assertTrue("pack         : math10 (version=v1, chunkSize=300)" in formatted)
         assertTrue("commit       : abc1234" in formatted)
         assertTrue("math10_c01_s03" in formatted)
-    }
-
-    @Test
-    fun `eval runner passes concept check in Lite mode when passages are returned`() {
-        val tmp = Files.createTempFile("golden-lite", ".jsonl")
-        Files.writeString(
-            tmp,
-            """{"id": "t-1", "question": "அம்மா என்பது என்ன?", "language": "ta", "expected_chunks": ["tam_c01_s01"], "reference": "mother", "type": "concept"}""",
-        )
-        val chunk = ScoredChunk("tam_c01_s01", "அம்மா என்பது தாய்.", "இயல் 1", 1, 1.0, 0.9)
-        val service = AnswerServiceV2(FakeRetriever(listOf(chunk)), FakeGenerator(delayMs = 0))
-        val report = EvalRunner(service).run(
-            GoldenSet.load(tmp),
-            EvalMetadata("stub", "none", "tamil10", "v1", "300", "abc", liteMode = true),
-        )
-        assertEquals(CheckStatus.PASS, report.results.single().chunkStatus)
-        assertEquals(CheckStatus.PASS, report.results.single().outcomeStatus)
-        assertTrue(report.results.single().events.last() is AnswerEvent.Fallback)
     }
 }

@@ -13,7 +13,6 @@ data class EvalMetadata(
     val packVersion: String,
     val chunkSize: String,
     val commit: String,
-    val liteMode: Boolean = false,
     val timestamp: String = Instant.now().toString(),
 )
 
@@ -50,7 +49,7 @@ class EvalRunner(private val service: AnswerService) {
     }
 
     private fun evaluateOne(q: GoldenQuestion, metadata: EvalMetadata): EvalResult = runBlocking {
-        val events = service.answer(q.question, metadata.packId, metadata.liteMode).toList()
+        val events = service.answer(q.question, metadata.packId).toList()
         val retrieved = events.filterIsInstance<AnswerEvent.Passages>()
             .firstOrNull()?.chunks?.map { it.chunkId }
             ?: events.filterIsInstance<AnswerEvent.Fallback>()
@@ -69,7 +68,7 @@ class EvalRunner(private val service: AnswerService) {
             else -> CheckStatus.FAIL
         }
 
-        val outcomeStatus = evaluateOutcome(q, events, chunkStatus, citations, metadata.liteMode)
+        val outcomeStatus = evaluateOutcome(q, events, chunkStatus, citations)
 
         EvalResult(
             question = q,
@@ -88,7 +87,6 @@ class EvalRunner(private val service: AnswerService) {
         events: List<AnswerEvent>,
         chunkStatus: CheckStatus,
         citations: List<String>,
-        liteMode: Boolean,
     ): CheckStatus {
         val terminal = events.lastOrNull()
         return when (q.type.lowercase()) {
@@ -105,11 +103,7 @@ class EvalRunner(private val service: AnswerService) {
             }
             "concept" -> {
                 val chunkOk = chunkStatus != CheckStatus.FAIL
-                val terminalOk = if (liteMode) {
-                    terminal is AnswerEvent.Fallback && terminal.passages.isNotEmpty()
-                } else {
-                    terminal is AnswerEvent.Done && citations.isNotEmpty()
-                }
+                val terminalOk = terminal is AnswerEvent.Done && citations.isNotEmpty()
                 if (chunkOk && terminalOk) CheckStatus.PASS else CheckStatus.FAIL
             }
             else -> if (chunkStatus == CheckStatus.FAIL) CheckStatus.FAIL else CheckStatus.PASS
@@ -161,7 +155,6 @@ class EvalRunner(private val service: AnswerService) {
             appendLine("quantisation : ${m.quantisation}")
             appendLine("pack         : ${m.packId} (version=${m.packVersion}, chunkSize=${m.chunkSize})")
             appendLine("commit       : ${m.commit}")
-            appendLine("lite_mode    : ${m.liteMode}")
             appendLine("questions    : ${report.total}")
             appendLine()
 

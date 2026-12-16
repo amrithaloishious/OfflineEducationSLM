@@ -47,6 +47,7 @@ object PromptBuilder {
             hasContext = context.isNotEmpty(),
             hasCalculation = calculation != null,
             isRetry = isRetry,
+            isContinuation = false,
         )
         val user = buildUserPrompt(
             question = question,
@@ -60,6 +61,38 @@ object PromptBuilder {
         return BuiltPrompt(
             messages = messages,
             fallbackPrompt = formatChatMlFallback(system, user),
+            enableThinking = false,
+        )
+    }
+
+    fun buildContinuationStructured(
+        question: String,
+        context: List<ScoredChunk>,
+        partialAnswer: String,
+        responseLanguage: ResponseLanguage = ResponseLanguage.ENGLISH,
+        calculation: CalculationContext? = null,
+        isRetry: Boolean = false,
+    ): BuiltPrompt {
+        val system = buildSystemPrompt(
+            responseLanguage = responseLanguage,
+            hasContext = context.isNotEmpty(),
+            hasCalculation = calculation != null,
+            isRetry = isRetry,
+            isContinuation = true,
+        )
+        val user = buildUserPrompt(
+            question = question,
+            context = context,
+            calculation = calculation,
+        )
+        val messages = listOf(
+            ChatTurn(role = "system", content = system),
+            ChatTurn(role = "user", content = user),
+            ChatTurn(role = "assistant", content = partialAnswer),
+        )
+        return BuiltPrompt(
+            messages = messages,
+            fallbackPrompt = formatChatMlFallback(system, user) + partialAnswer,
             enableThinking = false,
         )
     }
@@ -94,11 +127,45 @@ object PromptBuilder {
         isRetry = true,
     ).fallbackPrompt
 
+    /** Continuation prompt that pre-fills the assistant's partial answer so Qwen3 continues seamlessly within context. */
+    fun buildContinuation(
+        question: String,
+        context: List<ScoredChunk>,
+        partialAnswer: String,
+        replyInTamil: Boolean = false,
+        responseLanguage: ResponseLanguage = if (replyInTamil) ResponseLanguage.TAMIL else ResponseLanguage.ENGLISH,
+        calculation: CalculationContext? = null,
+    ): String = buildContinuationStructured(
+        question = question,
+        context = context,
+        partialAnswer = partialAnswer,
+        responseLanguage = responseLanguage,
+        calculation = calculation,
+        isRetry = false,
+    ).fallbackPrompt
+
+    fun buildContinuationRetry(
+        question: String,
+        context: List<ScoredChunk>,
+        partialAnswer: String,
+        replyInTamil: Boolean = false,
+        responseLanguage: ResponseLanguage = if (replyInTamil) ResponseLanguage.TAMIL else ResponseLanguage.ENGLISH,
+        calculation: CalculationContext? = null,
+    ): String = buildContinuationStructured(
+        question = question,
+        context = context,
+        partialAnswer = partialAnswer,
+        responseLanguage = responseLanguage,
+        calculation = calculation,
+        isRetry = true,
+    ).fallbackPrompt
+
     private fun buildSystemPrompt(
         responseLanguage: ResponseLanguage,
         hasContext: Boolean,
         hasCalculation: Boolean,
         isRetry: Boolean,
+        isContinuation: Boolean,
     ): String = buildString {
         append("You are an offline educational study assistant for school students. ")
         when {
@@ -135,6 +202,9 @@ object PromptBuilder {
                     "If retrieved passages or tool outputs are in English or another language, use their facts to explain the answer in Tamil without unnecessarily translating every word of the source passage. " +
                     "If the supplied material does not contain enough information, clearly say so in Tamil (\"பாடப்புத்தகத்தில் இதற்கான போதிய தகவல் கிடைக்கவில்லை\")."
             )
+        }
+        if (isContinuation) {
+            append(" Continue the incomplete answer below using only the context. Do not repeat what is already written.")
         }
         if (isRetry) {
             append(

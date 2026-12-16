@@ -2,6 +2,7 @@ package com.education.offlineslm.rag
 
 import com.education.offlineslm.contracts.ConfidenceLevel
 import com.education.offlineslm.contracts.Embedder
+import com.education.offlineslm.contracts.GlossaryEntry
 import com.education.offlineslm.contracts.KeywordIndex
 import com.education.offlineslm.contracts.LoadedPack
 import com.education.offlineslm.contracts.PackMetadata
@@ -133,6 +134,43 @@ class HybridRetrieverTest {
 
         assertTrue(result.isCrossLanguage)
         assertFalse(result.passedGate)
+    }
+
+    @Test
+    fun retrieve_glossaryMatch_worksForAnyLanguage() = runBlocking {
+        val frenchPack = LoadedPack(
+            packId = "french10",
+            packStore = object : PackStore {
+                override suspend fun getMetadata() = PackMetadata("french10", "1.0", fakeEmbedder.embedderId)
+                override suspend fun getChunk(chunkId: String) = null
+                override suspend fun getChunks(chunkIds: List<String>) = emptyList<TextbookChunk>()
+                override suspend fun searchGlossary(query: String, limit: Int): List<GlossaryEntry> {
+                    return if (query.contains("bonjour", ignoreCase = true)) {
+                        listOf(GlossaryEntry("bonjour", "fr", "Hello / Good day", "fr_c01_s01"))
+                    } else {
+                        emptyList()
+                    }
+                }
+            },
+            keywordIndex = object : KeywordIndex {
+                override suspend fun search(query: String, limit: Int) = emptyList<RankedHit>()
+            },
+            vectorIndex = object : VectorIndex {
+                override suspend fun search(embedding: FloatArray, limit: Int) = emptyList<VectorSearchResult>()
+            }
+        )
+
+        val retriever = HybridRetriever(
+            embedder = fakeEmbedder,
+            packProvider = object : PackProvider {
+                override suspend fun getPack(packId: String) = frenchPack
+            }
+        )
+
+        val result = retriever.retrieve("What does bonjour mean?", "french10", limit = 4)
+        assertTrue(result.passedGate)
+        assertEquals(ConfidenceLevel.HIGH, result.confidenceLevel)
+        assertTrue(result.chunks.first().text.contains("Hello / Good day"))
     }
 
     @Test(expected = IllegalStateException::class)

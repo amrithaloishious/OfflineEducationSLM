@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <exception>
 #include <memory>
@@ -60,16 +61,14 @@ size_t utf8SafePrefixLength(const std::string& s, size_t maxLen) {
     while (start > 0 && (limit - start) < 4) {
         unsigned char b = static_cast<unsigned char>(s[start - 1]);
         if ((b & 0x80) == 0) {
-            // Single-byte ASCII ends cleanly at limit.
             return limit;
         }
         if ((b & 0xC0) == 0xC0) {
-            // Found UTF-8 leading byte at index (start - 1).
             size_t seqLen = 1;
             if ((b & 0xE0) == 0xC0) seqLen = 2;
             else if ((b & 0xF0) == 0xE0) seqLen = 3;
             else if ((b & 0xF8) == 0xF0) seqLen = 4;
-            else return start - 1; // Invalid leading byte; drop before it.
+            else return start - 1;
 
             size_t avail = limit - (start - 1);
             return (avail >= seqLen) ? limit : (start - 1);
@@ -239,28 +238,43 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         const jsize nRoles = env->GetArrayLength(jMsgRoles);
         const jsize nContents = env->GetArrayLength(jMsgContents);
         if (nRoles > 0 && nRoles == nContents) {
-            common_chat_templates_inputs inputs;
-            inputs.use_jinja = true;
-            inputs.add_generation_prompt = true;
-            inputs.enable_thinking = (enableThinking == JNI_TRUE);
+            std::vector<common_chat_msg> allMsgs;
+            allMsgs.reserve(static_cast<size_t>(nRoles));
             for (jsize i = 0; i < nRoles; ++i) {
                 auto jRole = static_cast<jstring>(env->GetObjectArrayElement(jMsgRoles, i));
                 auto jContent = static_cast<jstring>(env->GetObjectArrayElement(jMsgContents, i));
                 common_chat_msg msg;
                 msg.role = jstringToStdString(env, jRole);
                 msg.content = jstringToStdString(env, jContent);
-                inputs.messages.push_back(std::move(msg));
+                allMsgs.push_back(std::move(msg));
                 env->DeleteLocalRef(jRole);
                 env->DeleteLocalRef(jContent);
             }
-            try {
-                common_chat_params chatParams = common_chat_templates_apply(instance->chatTemplates.get(), inputs);
-                prompt = std::move(chatParams.prompt);
-                for (const auto& stop : chatParams.additional_stops) {
-                    appendUniqueStop(stopTokens, stop);
+
+            // If the final turn is an incomplete assistant continuation prefix, format preceding
+            // system/user turns with Jinja (add_generation_prompt = true) and append the prefix.
+            std::string assistantPrefix;
+            if (!allMsgs.empty() && allMsgs.back().role == "assistant") {
+                assistantPrefix = std::move(allMsgs.back().content);
+                allMsgs.pop_back();
+            }
+
+            if (!allMsgs.empty()) {
+                common_chat_templates_inputs inputs;
+                inputs.messages = std::move(allMsgs);
+                inputs.use_jinja = true;
+                inputs.add_generation_prompt = true;
+                inputs.enable_thinking = (enableThinking == JNI_TRUE);
+                try {
+                    common_chat_params chatParams = common_chat_templates_apply(instance->chatTemplates.get(), inputs);
+                    prompt = std::move(chatParams.prompt);
+                    prompt += assistantPrefix;
+                    for (const auto& stop : chatParams.additional_stops) {
+                        appendUniqueStop(stopTokens, stop);
+                    }
+                } catch (const std::exception& e) {
+                    LOGW("Jinja chat template apply failed (%s); using fallback prompt.", e.what());
                 }
-            } catch (const std::exception& e) {
-                LOGW("Jinja chat template apply failed (%s); using fallback prompt.", e.what());
             }
         }
     }
@@ -280,6 +294,13 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     if (llama_tokenize(instance->vocab, prompt.c_str(), static_cast<int32_t>(prompt.size()), tokens.data(), nPrompt, true, true) < 0) {
         LOGE("Prompt tokenization buffer fill failed");
         return -2;
+    }
+
+    const int nCtx = static_cast<int>(llama_n_ctx(instance->ctx));
+    const int nBatch = std::max(1, static_cast<int>(llama_n_batch(instance->ctx)));
+    if (nPrompt >= nCtx) {
+        LOGE("Prompt too long for context: nPrompt=%d, n_ctx=%d", nPrompt, nCtx);
+        return -4;
     }
 
     llama_sampler* sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
@@ -309,18 +330,36 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         return -5;
     }
 
-    llama_batch batch = llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()));
-    if (llama_decode(instance->ctx, batch) != 0) {
-        LOGE("llama_decode failed during prompt evaluation (nPrompt=%d)", nPrompt);
-        llama_sampler_free(sampler);
-        env->DeleteLocalRef(utf8Name);
-        env->DeleteLocalRef(stringClass);
-        env->DeleteLocalRef(cbClass);
-        return -3;
+    const auto tPrefillStart = std::chrono::steady_clock::now();
+    for (int pos = 0; pos < nPrompt; pos += nBatch) {
+        if (instance->cancelRequested.load()) {
+            llama_sampler_free(sampler);
+            env->DeleteLocalRef(utf8Name);
+            env->DeleteLocalRef(stringClass);
+            env->DeleteLocalRef(cbClass);
+            return 0;
+        }
+        const int chunk = std::min(nBatch, nPrompt - pos);
+        llama_batch batch = llama_batch_get_one(tokens.data() + pos, chunk);
+        if (llama_decode(instance->ctx, batch) != 0) {
+            LOGE("llama_decode failed at prompt pos=%d/%d (n_ctx=%d, n_batch=%d)", pos, nPrompt, nCtx, nBatch);
+            llama_sampler_free(sampler);
+            env->DeleteLocalRef(utf8Name);
+            env->DeleteLocalRef(stringClass);
+            env->DeleteLocalRef(cbClass);
+            return -3;
+        }
     }
+    const auto tPrefillEnd = std::chrono::steady_clock::now();
+    const auto prefillMs = std::chrono::duration_cast<std::chrono::milliseconds>(tPrefillEnd - tPrefillStart).count();
+    LOGI("Prefill done (%d prompt tokens in %lld ms)", nPrompt, static_cast<long long>(prefillMs));
+
+    const int remainingCtx = std::max(0, nCtx - nPrompt - 1);
+    const int effectiveMaxNewTokens = std::min(static_cast<int>(maxNewTokens), remainingCtx);
 
     std::string pending;
     char pieceBuf[512];
+    int generatedCount = 0;
     int status = 0;
 
     auto emitChunk = [&](const std::string& chunk) -> bool {
@@ -340,7 +379,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         return keepGoing == JNI_TRUE;
     };
 
-    for (int i = 0; i < maxNewTokens; ++i) {
+    for (int i = 0; i < effectiveMaxNewTokens; ++i) {
         if (instance->cancelRequested.load()) break;
 
         llama_token nextToken = llama_sampler_sample(sampler, instance->ctx, -1);
@@ -349,6 +388,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         int n = llama_token_to_piece(instance->vocab, nextToken, pieceBuf, sizeof(pieceBuf), 0, true);
         if (n > 0) {
             pending.append(pieceBuf, static_cast<size_t>(n));
+            ++generatedCount;
 
             size_t stopPos = findEarliestStop(pending, stopTokens);
             if (stopPos != std::string::npos) {
@@ -365,7 +405,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             }
         }
 
-        batch = llama_batch_get_one(&nextToken, 1);
+        llama_batch batch = llama_batch_get_one(&nextToken, 1);
         if (llama_decode(instance->ctx, batch) != 0) {
             LOGE("llama_decode failed during token generation at step %d", i);
             status = -4;
@@ -383,6 +423,10 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             emitChunk(pending.substr(0, safeLen));
         }
     }
+
+    const auto tGenEnd = std::chrono::steady_clock::now();
+    const auto genMs = std::chrono::duration_cast<std::chrono::milliseconds>(tGenEnd - tPrefillEnd).count();
+    LOGI("Generation done (%d tokens in %lld ms)", generatedCount, static_cast<long long>(genMs));
 
     llama_sampler_free(sampler);
     env->DeleteLocalRef(utf8Name);

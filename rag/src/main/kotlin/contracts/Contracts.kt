@@ -74,6 +74,11 @@ sealed interface AnswerEvent {
 
 interface AnswerService {
     fun answer(question: String, packId: String): Flow<AnswerEvent>
-    fun answer(question: String, packId: String, liteMode: Boolean): Flow<AnswerEvent> =
-        answer(question, packId)
+
+    fun continueAnswer(
+        previousQuestion: String,
+        partialAnswer: String,
+        passages: List<ScoredChunk>,
+        packId: String,
+    ): Flow<AnswerEvent> = answer(previousQuestion, packId)
 }
