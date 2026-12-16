@@ -7,15 +7,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import com.offlineeducationslm.ui.theme.OfflineEducationSLMTheme
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var appServices: AppServices
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appServices = AppServices(this)
         enableEdgeToEdge()
         setContent {
             OfflineEducationSLMTheme {
@@ -23,24 +24,18 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
                     ChatScreen(
+                        appServices = appServices,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
             }
+        }
     }
-}
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    OfflineEducationSLMTheme {
-        Greeting("Android")
-    } }
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::appServices.isInitialized) {
+            appServices.release()
+        }
+    }
 }

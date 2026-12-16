@@ -1,6 +1,7 @@
 # Android / Gradle
 .gradle/
 **/build/
+**/.cxx/
 local.properties
 
 # Python
@@ -18,3 +19,17 @@ Thumbs.db
 # Generated model and pack files
 *.gguf
 *.onnx
+
+# Third-party native sources (e.g. llama.cpp)
+third_party/
+
+# Secrets, keys, and local credentials
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+google-services.json
+service-account*.json
