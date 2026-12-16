@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class AnswerServiceV2Test {
     private val neverGenerate = object : Generator {
         override fun generate(prompt: String, params: GenParams): Flow<String> =
-            error("generator must not be called in Lite mode or calculator path")
+            error("generator must not be called in calculator path")
 
         override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
     }
@@ -56,41 +56,6 @@ class AnswerServiceV2Test {
         val fallback = service.answer("What is photosynthesis?", "math10").toList()
         assertIs<AnswerEvent.Retrieving>(fallback[0])
         assertIs<AnswerEvent.Fallback>(fallback[1])
-    }
-
-    @Test
-    fun `lite mode emits Passages then Fallback without calling Generator`() = runBlocking<Unit> {
-        val service = AnswerServiceV2(FakeRetriever(), neverGenerate)
-        val events = service.answer("What is the HCF of 12 and 18?", "math10", liteMode = true).toList()
-
-        assertEquals(3, events.size)
-        assertIs<AnswerEvent.Retrieving>(events[0])
-        val passages = assertIs<AnswerEvent.Passages>(events[1])
-        val fallback = assertIs<AnswerEvent.Fallback>(events[2])
-        assertEquals("lite_mode", fallback.reason)
-        assertEquals(passages.chunks, fallback.passages)
-    }
-
-    @Test
-    fun `tamil questions route through Lite mode when tamilLiteModeOnly is enabled`() = runBlocking<Unit> {
-        val tamilChunk = ScoredChunk(
-            chunkId = "tam10_c01_s01",
-            text = "அம்மா என்பது தாயைக் குறிக்கும் தமிழ் சொல் ஆகும்.",
-            headingPath = "இயல் 1 > சொல்",
-            page = 3,
-            keywordScore = 1.0,
-            vectorScore = 0.9,
-        )
-        val retriever = FakeRetriever(listOf(tamilChunk))
-        val service = AnswerServiceV2(retriever, neverGenerate, tamilLiteModeOnly = true)
-
-        val events = service.answer("அம்மா என்ற சொல் எதைக் குறிக்கும்?", "tamil10").toList()
-        assertIs<AnswerEvent.Retrieving>(events[0])
-        val passages = assertIs<AnswerEvent.Passages>(events[1])
-        val fallback = assertIs<AnswerEvent.Fallback>(events[2])
-        assertEquals("tamil_lite_mode", fallback.reason)
-        assertEquals(listOf(tamilChunk), passages.chunks)
-        assertEquals(passages.chunks, fallback.passages)
     }
 
     @Test
@@ -278,5 +243,97 @@ class AnswerServiceV2Test {
         assertEquals(180, ContextBudget.fromPromptSpeed(promptTokensPerSec = 150.0, targetPrefillSeconds = 2.0))
         assertEquals(150, ContextBudget.fromPromptSpeed(promptTokensPerSec = 50.0, targetPrefillSeconds = 1.0))
         assertEquals(1200, ContextBudget.fromPromptSpeed(promptTokensPerSec = 1000.0, targetPrefillSeconds = 2.0))
+    }
+
+    @Test
+    fun `continueAnswer reuses previous passages and question without calling Retriever`() = runBlocking<Unit> {
+        var capturedPrompt = ""
+        val recordingGen = object : Generator {
+            override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
+                capturedPrompt = prompt
+                emit("factors of 12 and 18 is 6.")
+            }
+
+            override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+        val chunks = listOf(
+            ScoredChunk(
+                chunkId = "math10_c01_s03",
+                text = "The Highest Common Factor (HCF) of 12 and 18 is 6.",
+                headingPath = "Chapter 1 > HCF",
+                page = 4,
+                keywordScore = 1.0,
+                vectorScore = 0.9,
+            ),
+        )
+        val service = AnswerServiceV2(neverRetrieve, recordingGen)
+        val events = service.continueAnswer(
+            previousQuestion = "What is the HCF of 12 and 18?",
+            partialAnswer = "The highest common",
+            passages = chunks,
+            packId = "math10",
+        ).toList()
+
+        assertIs<AnswerEvent.Passages>(events[0])
+        assertTrue(events.any { it is AnswerEvent.Token })
+        val done = assertIs<AnswerEvent.Done>(events.last())
+        assertEquals(listOf("math10_c01_s03"), done.citations)
+        assertTrue("Question: What is the HCF of 12 and 18?" in capturedPrompt)
+        assertTrue(capturedPrompt.endsWith("<|im_start|>assistant\n<think>\n\n</think>\n\nThe highest common"))
+    }
+
+    @Test
+    fun `continueAnswer trims long partial answer to stay within 1k context budget`() = runBlocking<Unit> {
+        var capturedPrompt = ""
+        val recordingGen = object : Generator {
+            override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
+                capturedPrompt = prompt
+                emit("HCF is 6.")
+            }
+
+            override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+        val chunks = listOf(
+            ScoredChunk(
+                chunkId = "math10_c01_s03",
+                text = "The Highest Common Factor (HCF) of 12 and 18 is 6.",
+                headingPath = "Chapter 1 > HCF",
+                page = 4,
+                keywordScore = 1.0,
+                vectorScore = 0.9,
+            ),
+        )
+        val longPartial = (1..300).joinToString(" ") { "word$it" }
+        val service = AnswerServiceV2(
+            retriever = neverRetrieve,
+            generator = recordingGen,
+            maxPromptTokens = 780,
+            maxContinuationTailTokens = 50,
+        )
+        val events = service.continueAnswer(
+            previousQuestion = "What is the HCF of 12 and 18?",
+            partialAnswer = longPartial,
+            passages = chunks,
+            packId = "math10",
+        ).toList()
+
+        assertIs<AnswerEvent.Done>(events.last())
+        assertTrue("word300" in capturedPrompt)
+        assertTrue("word1 " !in capturedPrompt)
+        assertTrue(recordingGen.countTokens(capturedPrompt) <= 780)
+    }
+
+    @Test
+    fun `continueAnswer with empty passages emits Fallback without calling Generator`() = runBlocking<Unit> {
+        val service = AnswerServiceV2(neverRetrieve, neverGenerate)
+        val events = service.continueAnswer(
+            previousQuestion = "What is the HCF of 12 and 18?",
+            partialAnswer = "The HCF",
+            passages = emptyList(),
+            packId = "math10",
+        ).toList()
+
+        val fallback = assertIs<AnswerEvent.Fallback>(events.single())
+        assertEquals("no_previous_context", fallback.reason)
     }
 }

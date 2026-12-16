@@ -61,8 +61,14 @@ class LlamaCppGenerator(
         return if (handle != 0L) {
             backendProvider().countTokens(handle, text)
         } else {
-            // Fast fallback estimate (~4 chars/token) before model is loaded.
-            maxOf(1, (text.length + 3) / 4)
+            // Fast fallback estimate before model is loaded:
+            // ASCII averages ~4 chars/token; non-ASCII scripts (e.g. Tamil) average ~1.5-2 tokens/char.
+            var asciiChars = 0
+            var nonAsciiChars = 0
+            for (ch in text) {
+                if (ch.code < 128) asciiChars++ else nonAsciiChars++
+            }
+            maxOf(1, (asciiChars + 3) / 4 + nonAsciiChars * 2)
         }
     }
 
@@ -77,7 +83,7 @@ class LlamaCppGenerator(
             var handle = 0L
             try {
                 handle = ensureLoaded()
-                backendProvider().generate(
+                val status = backendProvider().generate(
                     handle = handle,
                     prompt = prompt,
                     maxNewTokens = params.maxNewTokens,
@@ -92,7 +98,11 @@ class LlamaCppGenerator(
                         !cancelled.get()
                     }
                 )
-                close()
+                if (status < 0 && !cancelled.get()) {
+                    close(IllegalStateException("Native generation failed with status $status"))
+                } else {
+                    close()
+                }
             } catch (t: Throwable) {
                 close(t)
             }

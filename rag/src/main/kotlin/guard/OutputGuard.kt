@@ -41,10 +41,14 @@ class OutputGuard(
         val answerTokens = tokenize(trimmed)
         if (answerTokens.isEmpty()) return OutputGuardResult.Failed("no_content_tokens")
 
+        val chunksBodyText = citedChunks.joinToString(" ") { it.text }
         val contextText = citedChunks.joinToString(" ") { "${it.headingPath} ${it.text}" }
-        // Cross-lingual Tamil answers translated from English-only chunks won't share exact lexical tokens.
-        val isCrossScriptTamil = containsTamil(trimmed) && !containsTamil(contextText)
-        if (!isCrossScriptTamil) {
+        // Cross-lingual answers (Tamil answer on English chunks, or English answer on Tamil chunks)
+        // won't share exact lexical tokens across scripts.
+        val isCrossScript =
+            (containsTamil(trimmed) && !containsTamil(chunksBodyText)) ||
+                (!containsTamil(trimmed) && isPredominantlyTamil(chunksBodyText))
+        if (!isCrossScript) {
             val contextTokens = tokenize(contextText).toSet()
             val overlap = answerTokens.count { it in contextTokens }
             val ratio = overlap.toDouble() / answerTokens.size

@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import answer.ConversationContext
 import contracts.AnswerEvent
 import contracts.AnswerService
 import contracts.ScoredChunk
@@ -50,7 +50,10 @@ data class ChatMessage(
     val isUser: Boolean,
     val passages: List<ScoredChunk> = emptyList(),
     val citations: List<String> = emptyList(),
-    val isCalculator: Boolean = false
+    val isCalculator: Boolean = false,
+    val originalQuestion: String? = null,
+    val isFallback: Boolean = false,
+    val fullAnswerSoFar: String = text,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,7 +63,6 @@ fun ChatScreen(
     modifier: Modifier = Modifier
 ) {
     var question by remember { mutableStateOf("") }
-    var liteMode by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Initializing offline services...") }
     var answerService by remember { mutableStateOf<AnswerService?>(null) }
     var availablePacks by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -69,7 +71,149 @@ fun ChatScreen(
     var selectedPassage by remember { mutableStateOf<ScoredChunk?>(null) }
 
     val messages = remember { mutableStateListOf<ChatMessage>() }
-    val scope = rememberCoroutineScope()
+        val scope = rememberCoroutineScope()
+
+        fun submitQuery(rawQuery: String) {
+            val asked = rawQuery.trim()
+            if (asked.isEmpty()) return
+            val service = answerService ?: return
+
+            messages.add(ChatMessage(text = asked, isUser = true))
+
+            val prevMsg = messages.lastOrNull {
+                !it.isUser && !it.isCalculator && it.passages.isNotEmpty() && it.originalQuestion != null
+            }
+            val lastTurn = prevMsg?.let {
+                ConversationContext.Turn(
+                    question = it.originalQuestion!!,
+                    answer = if (it.isFallback) "" else it.fullAnswerSoFar,
+                    passages = it.passages,
+                )
+            }
+
+            val resolution = ConversationContext.resolve(asked, lastTurn)
+            if (resolution is ConversationContext.Resolution.MissingPreviousTurn) {
+                messages.add(
+                    ChatMessage(
+                        text = "There is no previous answer to continue. Please ask a question from your textbook.",
+                        isUser = false
+                    )
+                )
+                return
+            }
+
+            val isContinue = resolution is ConversationContext.Resolution.Continue
+            val effectiveQuestion = when (resolution) {
+                is ConversationContext.Resolution.Continue -> resolution.turn.question
+                is ConversationContext.Resolution.RewrittenQuery -> resolution.query
+                is ConversationContext.Resolution.DirectQuery -> resolution.query
+                ConversationContext.Resolution.MissingPreviousTurn -> asked
+            }
+            val priorPartial = if (resolution is ConversationContext.Resolution.Continue) {
+                resolution.turn.answer
+            } else {
+                ""
+            }
+            val eventFlow = when (resolution) {
+                is ConversationContext.Resolution.Continue -> service.continueAnswer(
+                    resolution.turn.question,
+                    resolution.turn.answer,
+                    resolution.turn.passages,
+                    selectedPack,
+                )
+                is ConversationContext.Resolution.RewrittenQuery -> service.answer(resolution.query, selectedPack)
+                is ConversationContext.Resolution.DirectQuery -> service.answer(resolution.query, selectedPack)
+                ConversationContext.Resolution.MissingPreviousTurn -> return
+            }
+
+            val botIndex = messages.size
+            messages.add(
+                ChatMessage(
+                    text = if (isContinue) "Continuing answer..." else "Searching textbook...",
+                    isUser = false,
+                    originalQuestion = effectiveQuestion
+                )
+            )
+            var latestPassages: List<ScoredChunk> = if (isContinue) lastTurn!!.passages else emptyList()
+            val tokenBuffer = StringBuilder()
+
+            activeJob = scope.launch {
+                try {
+                    eventFlow
+                        .flowOn(Dispatchers.IO)
+                        .collect { event ->
+                            when (event) {
+                                AnswerEvent.Retrieving -> {
+                                    messages[botIndex] = messages[botIndex].copy(
+                                        text = "Searching textbook..."
+                                    )
+                                }
+                                is AnswerEvent.Passages -> {
+                                    latestPassages = event.chunks
+                                    messages[botIndex] = messages[botIndex].copy(
+                                        passages = latestPassages
+                                    )
+                                }
+                                is AnswerEvent.Token -> {
+                                    tokenBuffer.append(event.text)
+                                    val chunkText = tokenBuffer.toString()
+                                    val combined = if (priorPartial.isBlank()) chunkText else "$priorPartial $chunkText"
+                                    messages[botIndex] = messages[botIndex].copy(
+                                        text = chunkText,
+                                        passages = latestPassages,
+                                        fullAnswerSoFar = combined
+                                    )
+                                }
+                                is AnswerEvent.CalculatorResult -> {
+                                    messages[botIndex] = ChatMessage(
+                                        text = "${event.expression} = ${event.result}",
+                                        isUser = false,
+                                        isCalculator = true
+                                    )
+                                }
+                                is AnswerEvent.Done -> {
+                                    val chunkText = tokenBuffer.toString().ifBlank { "Done." }
+                                    val combined = if (priorPartial.isBlank()) chunkText else "$priorPartial $chunkText"
+                                    messages[botIndex] = messages[botIndex].copy(
+                                        text = chunkText,
+                                        passages = latestPassages,
+                                        citations = event.citations,
+                                        originalQuestion = effectiveQuestion,
+                                        isFallback = false,
+                                        fullAnswerSoFar = combined
+                                    )
+                                }
+                                is AnswerEvent.Fallback -> {
+                                    val fallbackText = if (event.passages.isNotEmpty()) {
+                                        "Retrieved passages (${event.reason}):\n\n" +
+                                            event.passages.joinToString("\n\n") {
+                                                "• [${it.headingPath.ifBlank { it.chunkId }}]\n${it.text}"
+                                            }
+                                    } else {
+                                        "Not found in your textbook (${event.reason})."
+                                    }
+                                    messages[botIndex] = ChatMessage(
+                                        text = fallbackText,
+                                        isUser = false,
+                                        passages = event.passages,
+                                        originalQuestion = effectiveQuestion,
+                                        isFallback = true,
+                                        fullAnswerSoFar = priorPartial
+                                    )
+                                }
+                                is AnswerEvent.Refused -> {
+                                    messages[botIndex] = ChatMessage(
+                                        text = event.reason,
+                                        isUser = false
+                                    )
+                                }
+                            }
+                        }
+                } finally {
+                    activeJob = null
+                }
+            }
+        }
 
     LaunchedEffect(appServices) {
         withContext(Dispatchers.IO) {
@@ -82,7 +226,7 @@ fun ChatScreen(
                 statusText = buildString {
                     append("Pack: $selectedPack")
                     if (!appServices.hasOnnxEmbedderFiles) append(" • FTS5-only (no model.onnx)")
-                    if (!appServices.hasSlmModelFile) append(" • Lite mode (no GGUF)")
+                    if (!appServices.hasSlmModelFile) append(" • No GGUF model")
                 }
             }
         }
@@ -132,11 +276,6 @@ fun ChatScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Lite", style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.width(6.dp))
-                Switch(checked = liteMode, onCheckedChange = { liteMode = it })
-            }
         }
 
         if (availablePacks.isNotEmpty()) {
@@ -158,7 +297,14 @@ fun ChatScreen(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(messages) { message ->
+            items(messages.size) { index ->
+                val message = messages[index]
+                val canContinue = index == messages.lastIndex &&
+                    !message.isUser &&
+                    !message.isCalculator &&
+                    message.passages.isNotEmpty() &&
+                    message.originalQuestion != null &&
+                    activeJob == null
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start
@@ -188,6 +334,12 @@ fun ChatScreen(
                                                         ?: chunk.chunkId
                                                 )
                                             }
+                                        )
+                                    }
+                                    if (canContinue) {
+                                        AssistChip(
+                                            onClick = { submitQuery("Continue") },
+                                            label = { Text("Continue") }
                                         )
                                     }
                                 }
@@ -224,81 +376,9 @@ fun ChatScreen(
                 Button(
                     enabled = answerService != null && question.isNotBlank(),
                     onClick = {
-                        val asked = question.trim()
-                        val service = answerService ?: return@Button
+                        val asked = question
                         question = ""
-                        messages.add(ChatMessage(text = asked, isUser = true))
-
-                        val botIndex = messages.size
-                        messages.add(ChatMessage(text = "Searching textbook...", isUser = false))
-                        var latestPassages: List<ScoredChunk> = emptyList()
-                        val tokenBuffer = StringBuilder()
-
-                        activeJob = scope.launch {
-                            try {
-                                service.answer(asked, selectedPack, liteMode)
-                                    .flowOn(Dispatchers.IO)
-                                    .collect { event ->
-                                        when (event) {
-                                            AnswerEvent.Retrieving -> {
-                                                messages[botIndex] = messages[botIndex].copy(
-                                                    text = "Searching textbook..."
-                                                )
-                                            }
-                                            is AnswerEvent.Passages -> {
-                                                latestPassages = event.chunks
-                                                messages[botIndex] = messages[botIndex].copy(
-                                                    passages = latestPassages
-                                                )
-                                            }
-                                            is AnswerEvent.Token -> {
-                                                tokenBuffer.append(event.text)
-                                                messages[botIndex] = messages[botIndex].copy(
-                                                    text = tokenBuffer.toString(),
-                                                    passages = latestPassages
-                                                )
-                                            }
-                                            is AnswerEvent.CalculatorResult -> {
-                                                messages[botIndex] = ChatMessage(
-                                                    text = "${event.expression} = ${event.result}",
-                                                    isUser = false,
-                                                    isCalculator = true
-                                                )
-                                            }
-                                            is AnswerEvent.Done -> {
-                                                messages[botIndex] = messages[botIndex].copy(
-                                                    text = tokenBuffer.toString().ifBlank { "Done." },
-                                                    passages = latestPassages,
-                                                    citations = event.citations
-                                                )
-                                            }
-                                            is AnswerEvent.Fallback -> {
-                                                val fallbackText = if (event.passages.isNotEmpty()) {
-                                                    "Lite mode (${event.reason}):\n\n" +
-                                                        event.passages.joinToString("\n\n") {
-                                                            "• [${it.headingPath.ifBlank { it.chunkId }}]\n${it.text}"
-                                                        }
-                                                } else {
-                                                    "Not found in your textbook (${event.reason})."
-                                                }
-                                                messages[botIndex] = ChatMessage(
-                                                    text = fallbackText,
-                                                    isUser = false,
-                                                    passages = event.passages
-                                                )
-                                            }
-                                            is AnswerEvent.Refused -> {
-                                                messages[botIndex] = ChatMessage(
-                                                    text = event.reason,
-                                                    isUser = false
-                                                )
-                                            }
-                                        }
-                                    }
-                            } finally {
-                                activeJob = null
-                            }
-                        }
+                        submitQuery(asked)
                     }
                 ) {
                     Text("Send")

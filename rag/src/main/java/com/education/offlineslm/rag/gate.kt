@@ -5,7 +5,7 @@ import com.education.offlineslm.contracts.ScoredChunk
 
 /**
  * Thresholds for the three-tier confidence gate:
- * - Below `min*` -> [ConfidenceLevel.LOW] (do not send to SLM; retry or Lite fallback)
+ * - Below `min*` -> [ConfidenceLevel.LOW] (do not send to SLM; retry or fallback)
  * - Between `min*` and `high*` -> [ConfidenceLevel.UNCERTAIN] (answer + ask user feedback)
  * - At or above `high*` -> [ConfidenceLevel.HIGH] (answer directly)
  *

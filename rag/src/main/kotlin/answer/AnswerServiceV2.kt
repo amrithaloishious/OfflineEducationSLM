@@ -10,12 +10,14 @@ import contracts.GenParams
 import contracts.Generator
 import contracts.GeneratorOutOfMemoryException
 import contracts.Retriever
+import contracts.ScoredChunk
 import guard.InputGuard
 import guard.InputGuardResult
 import guard.OutputGuard
 import guard.OutputGuardResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import preprocess.Preprocessor
 import route.Route
@@ -24,13 +26,12 @@ import route.Router
 /**
  * Full Day 1-10 AnswerService (C4):
  *   preprocess -> input guard -> router/calculator -> retriever -> confidence gate
- *   -> Lite mode / Tamil Lite-mode -> generate -> output guard (retry once, then fallback) -> Done.
+ *   -> generate -> output guard (retry once, then fallback) -> Done.
  *
  * Guarantees:
  * - CancellationException is never swallowed into Fallback.
  * - GeneratorOutOfMemoryException, OutOfMemoryError, and generator/retriever failures emit Fallback(reason, passages).
  * - OutputGuard checks citation presence, non-refusal, and grounding overlap; retries once on failure, then falls back.
- * - Tamil questions (or explicit liteMode) emit Passages followed by Fallback without invoking the Generator.
  * - Citations in Done always come from the chunks supplied to the Generator, never from model text.
  */
 class AnswerServiceV2(
@@ -47,14 +48,11 @@ class AnswerServiceV2(
     private val maxGenTokens: Int = 200,
     private val temperature: Float = 0.2f,
     private val maxOutputRetries: Int = 1,
-    private val defaultLiteMode: Boolean = false,
-    private val tamilLiteModeOnly: Boolean = false,
+    private val maxPromptTokens: Int = 780,
+    private val maxContinuationTailTokens: Int = 150,
 ) : AnswerService {
 
-    override fun answer(question: String, packId: String): Flow<AnswerEvent> =
-        answer(question, packId, defaultLiteMode)
-
-    override fun answer(question: String, packId: String, liteMode: Boolean): Flow<AnswerEvent> = flow {
+    override fun answer(question: String, packId: String): Flow<AnswerEvent> = flow {
         val pre = preprocessor.process(question)
 
         when (val guard = inputGuard.check(pre)) {
@@ -95,8 +93,7 @@ class AnswerServiceV2(
             return@flow
         }
 
-        val replyInTamil = pre.isTamil
-        val isTamil = pre.hasNonEnglishScript || isTamilPack(packId)
+        val replyInTamil = isPredominantlyTamil(pre.text)
         val isCrossLingual = isTamilPack(packId) && !pre.hasNonEnglishScript
         if (!confidenceGate.isConfident(chunks, isCrossLingual = isCrossLingual)) {
             emit(AnswerEvent.Fallback("low_confidence", chunks))
@@ -105,29 +102,80 @@ class AnswerServiceV2(
 
         emit(AnswerEvent.Passages(chunks))
 
-        if (liteMode) {
-            emit(AnswerEvent.Fallback("lite_mode", chunks))
-            return@flow
-        }
-
-        if (tamilLiteModeOnly && isTamil) {
-            emit(AnswerEvent.Fallback("tamil_lite_mode", chunks))
-            return@flow
-        }
-
         val used = ContextBuilder.fit(chunks, contextTokenBudget, generator::countTokens)
         if (used.isEmpty()) {
             emit(AnswerEvent.Fallback("context_budget_exceeded", chunks))
             return@flow
         }
 
+        generateWithGuard(
+            chunks = chunks,
+            used = used,
+            replyInTamil = replyInTamil,
+            buildPrompt = { attempt ->
+                if (attempt == 0) {
+                    PromptBuilder.build(pre.text, used, replyInTamil = replyInTamil)
+                } else {
+                    PromptBuilder.buildRetry(pre.text, used, replyInTamil = replyInTamil)
+                }
+            },
+            guardText = { it },
+        )
+    }
+
+    override fun continueAnswer(
+        previousQuestion: String,
+        partialAnswer: String,
+        passages: List<ScoredChunk>,
+        packId: String,
+    ): Flow<AnswerEvent> = flow {
+        if (passages.isEmpty()) {
+            emit(AnswerEvent.Fallback("no_previous_context", emptyList()))
+            return@flow
+        }
+
+        val pre = preprocessor.process(previousQuestion)
+        val replyInTamil = isPredominantlyTamil(pre.text)
+        emit(AnswerEvent.Passages(passages))
+
+        val trimmedPartial = trimTailToTokens(partialAnswer.trim(), maxContinuationTailTokens)
+        val overheadTokens = generator.countTokens(
+            PromptBuilder.buildContinuation(pre.text, emptyList(), trimmedPartial, replyInTamil = replyInTamil),
+        )
+        val chunkBudget = minOf(contextTokenBudget, (maxPromptTokens - overheadTokens).coerceAtLeast(120))
+        val used = ContextBuilder.fit(passages, chunkBudget, generator::countTokens)
+        if (used.isEmpty()) {
+            emit(AnswerEvent.Fallback("context_budget_exceeded", passages))
+            return@flow
+        }
+
+        generateWithGuard(
+            chunks = passages,
+            used = used,
+            replyInTamil = replyInTamil,
+            buildPrompt = { attempt ->
+                if (attempt == 0) {
+                    PromptBuilder.buildContinuation(pre.text, used, trimmedPartial, replyInTamil = replyInTamil)
+                } else {
+                    PromptBuilder.buildContinuationRetry(pre.text, used, trimmedPartial, replyInTamil = replyInTamil)
+                }
+            },
+            guardText = { generated ->
+                if (trimmedPartial.isEmpty()) generated else "$trimmedPartial $generated"
+            },
+        )
+    }
+
+    private suspend fun FlowCollector<AnswerEvent>.generateWithGuard(
+        chunks: List<ScoredChunk>,
+        used: List<ScoredChunk>,
+        replyInTamil: Boolean,
+        buildPrompt: (attempt: Int) -> String,
+        guardText: (generated: String) -> String,
+    ) {
         var lastGuardReason = "output_guard_failed"
         for (attempt in 0..maxOutputRetries) {
-            val prompt = if (attempt == 0) {
-                PromptBuilder.build(pre.text, used, replyInTamil = replyInTamil)
-            } else {
-                PromptBuilder.buildRetry(pre.text, used, replyInTamil = replyInTamil)
-            }
+            val prompt = buildPrompt(attempt)
             val params = GenParams(
                 maxTokens = maxGenTokens,
                 temperature = if (attempt == 0) temperature else 0.0f,
@@ -148,13 +196,13 @@ class AnswerServiceV2(
                 throw e
             } catch (e: GeneratorOutOfMemoryException) {
                 emit(AnswerEvent.Fallback("out_of_memory", chunks))
-                return@flow
+                return
             } catch (e: OutOfMemoryError) {
                 emit(AnswerEvent.Fallback("out_of_memory", chunks))
-                return@flow
+                return
             } catch (e: Exception) {
                 emit(AnswerEvent.Fallback("generator_failed", chunks))
-                return@flow
+                return
             }
 
             if (emittedTokens == 0) {
@@ -162,10 +210,10 @@ class AnswerServiceV2(
                 continue
             }
 
-            when (val outCheck = outputGuard.check(generated.toString(), used, requireTamil = replyInTamil)) {
+            when (val outCheck = outputGuard.check(guardText(generated.toString()), used, requireTamil = replyInTamil)) {
                 is OutputGuardResult.Passed -> {
                     emit(AnswerEvent.Done(outCheck.citations))
-                    return@flow
+                    return
                 }
                 is OutputGuardResult.Failed -> {
                     lastGuardReason = outCheck.reason
@@ -181,6 +229,39 @@ class AnswerServiceV2(
         emit(AnswerEvent.Fallback(fallbackReason, chunks))
     }
 
+    private fun trimTailToTokens(text: String, maxTokens: Int): String {
+        if (text.isEmpty() || generator.countTokens(text) <= maxTokens) return text
+        val words = text.split(Regex("\\s+"))
+        val kept = ArrayDeque<String>()
+        for (i in words.indices.reversed()) {
+            kept.addFirst(words[i])
+            val candidate = kept.joinToString(" ")
+            if (generator.countTokens(candidate) > maxTokens) {
+                kept.removeFirst()
+                break
+            }
+        }
+        return kept.joinToString(" ")
+    }
+
     private fun isTamilPack(packId: String): Boolean =
         packId.contains("tamil", ignoreCase = true)
+
+    private fun isPredominantlyTamil(text: String): Boolean {
+        var tamilLetters = 0
+        var latinLetters = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            if (Character.isLetter(cp)) {
+                when (Character.UnicodeScript.of(cp)) {
+                    Character.UnicodeScript.TAMIL -> tamilLetters++
+                    Character.UnicodeScript.LATIN -> latinLetters++
+                    else -> Unit
+                }
+            }
+        }
+        return tamilLetters > 0 && tamilLetters >= latinLetters
+    }
 }

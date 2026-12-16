@@ -166,19 +166,38 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     llama_sampler_chain_add(sampler, llama_sampler_init_temp(temperature));
     llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
 
+    const int nCtx = static_cast<int>(llama_n_ctx(instance->ctx));
+    const int nBatch = std::max(1, static_cast<int>(llama_n_batch(instance->ctx)));
+    if (nPrompt >= nCtx) {
+        LOGE("Prompt too long for context: nPrompt=%d, n_ctx=%d", nPrompt, nCtx);
+        llama_sampler_free(sampler);
+        return -4;
+    }
+
     jclass cbClass = env->GetObjectClass(callback);
     jmethodID onTokenMethod = env->GetMethodID(cbClass, "onToken", "(Ljava/lang/String;)Z");
 
-    llama_batch batch = llama_batch_get_one(tokens.data(), static_cast<int32_t>(tokens.size()));
-    if (llama_decode(instance->ctx, batch) != 0) {
-        llama_sampler_free(sampler);
-        return -3;
+    for (int pos = 0; pos < nPrompt; pos += nBatch) {
+        if (instance->cancelRequested.load()) {
+            llama_sampler_free(sampler);
+            return 0;
+        }
+        const int chunk = std::min(nBatch, nPrompt - pos);
+        llama_batch batch = llama_batch_get_one(tokens.data() + pos, chunk);
+        if (llama_decode(instance->ctx, batch) != 0) {
+            LOGE("llama_decode failed at prompt pos=%d/%d (n_ctx=%d, n_batch=%d)", pos, nPrompt, nCtx, nBatch);
+            llama_sampler_free(sampler);
+            return -3;
+        }
     }
+
+    const int remainingCtx = std::max(0, nCtx - nPrompt - 1);
+    const int effectiveMaxNewTokens = std::min(static_cast<int>(maxNewTokens), remainingCtx);
 
     std::string generated;
     char pieceBuf[256];
 
-    for (int i = 0; i < maxNewTokens; ++i) {
+    for (int i = 0; i < effectiveMaxNewTokens; ++i) {
         if (instance->cancelRequested.load()) break;
 
         llama_token nextToken = llama_sampler_sample(sampler, instance->ctx, -1);
