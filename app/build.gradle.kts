@@ -26,6 +26,12 @@ android {
         noCompress += listOf("onnx", "gguf", "sqlite")
     }
 
+    packaging {
+        jniLibs {
+            pickFirsts += "**/libc++_shared.so"
+        }
+    }
+
     buildTypes {
         release {
             optimization {

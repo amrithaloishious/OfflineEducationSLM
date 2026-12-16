@@ -1,6 +1,7 @@
 package com.education.offlineslm.adapters.sqlite
 
 import androidx.sqlite.SQLiteConnection
+import com.education.offlineslm.contracts.GlossaryEntry
 import com.education.offlineslm.contracts.PackMetadata
 import com.education.offlineslm.contracts.PackStore
 import com.education.offlineslm.contracts.RankedHit
@@ -9,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.text.Normalizer
 
 /**
  * [PackStore] backed by an open SQLite pack connection (C1 schema).
@@ -97,4 +99,86 @@ class SqlitePackStore(
                 results
             }
         }
+
+    override suspend fun searchGlossary(
+        query: String,
+        limit: Int
+    ): List<GlossaryEntry> = withContext(Dispatchers.IO) {
+        if (limit <= 0 || query.isBlank()) return@withContext emptyList()
+
+        val normalizedQuery = Normalizer.normalize(query, Normalizer.Form.NFC)
+            .trim()
+            .lowercase()
+        val tokens = normalizedQuery
+            .split(WHITESPACE_REGEX)
+            .map { it.replace(STRIP_PUNCTUATION_REGEX, "") }
+            .filter { it.length >= 2 }
+            .distinct()
+            .take(12)
+
+        mutex.withLock {
+            val hasTable = connection.prepare(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='glossary' LIMIT 1"
+            ).use { it.step() }
+            if (!hasTable) return@withContext emptyList()
+
+            val synonymTokens = tokens
+                .filter { it.length >= 3 && it !in STOP_WORDS }
+                .take(4)
+
+            val tokenPlaceholders = if (tokens.isEmpty()) "" else tokens.joinToString(",") { "?" }
+            val synonymConditions = synonymTokens.joinToString(" OR ") { "LOWER(meaning_en) LIKE '%' || ? || '%'" }
+
+            val whereClauses = buildList {
+                if (tokens.isNotEmpty()) add("LOWER(term) IN ($tokenPlaceholders)")
+                add("(LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')")
+                if (synonymConditions.isNotEmpty()) add("($synonymConditions)")
+            }.joinToString(" OR ")
+
+            val sql = """
+                SELECT DISTINCT term, language, meaning_en, chunk_id,
+                    CASE WHEN ${if (tokens.isNotEmpty()) "LOWER(term) IN ($tokenPlaceholders) OR " else ""}(LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')
+                         THEN 0 ELSE 1 END AS match_priority
+                FROM glossary
+                WHERE $whereClauses
+                ORDER BY match_priority ASC, LENGTH(term) DESC
+                LIMIT ?
+            """.trimIndent()
+
+            val results = ArrayList<GlossaryEntry>(limit)
+            connection.prepare(sql).use { stmt ->
+                var paramIdx = 1
+                // CASE expression params
+                for (token in tokens) stmt.bindText(paramIdx++, token)
+                stmt.bindText(paramIdx++, normalizedQuery)
+                // WHERE clause params
+                for (token in tokens) stmt.bindText(paramIdx++, token)
+                stmt.bindText(paramIdx++, normalizedQuery)
+                for (syn in synonymTokens) stmt.bindText(paramIdx++, syn)
+                stmt.bindInt(paramIdx, limit)
+
+                while (stmt.step()) {
+                    results.add(
+                        GlossaryEntry(
+                            term = if (stmt.isNull(0)) "" else stmt.getText(0),
+                            language = if (stmt.isNull(1)) "en" else stmt.getText(1),
+                            meaningEn = if (stmt.isNull(2)) "" else stmt.getText(2),
+                            chunkId = if (stmt.isNull(3)) "" else stmt.getText(3)
+                        )
+                    )
+                }
+            }
+            results
+        }
+    }
+
+    private companion object {
+        val WHITESPACE_REGEX = Regex("\\s+")
+        val STRIP_PUNCTUATION_REGEX = Regex("^[\\p{Punct}]+|[\\p{Punct}]+$")
+        val STOP_WORDS = setOf(
+            "what", "mean", "meant", "means", "meaning", "define", "definition",
+            "the", "and", "for", "with", "from", "that", "this", "are", "was",
+            "என்ன", "என்றால்", "பொருள்", "குறித்து"
+        )
+    }
 }

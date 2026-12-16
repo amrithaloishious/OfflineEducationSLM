@@ -1,7 +1,9 @@
 #include <jni.h>
 #include <android/log.h>
 
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -177,6 +179,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     jclass cbClass = env->GetObjectClass(callback);
     jmethodID onTokenMethod = env->GetMethodID(cbClass, "onToken", "(Ljava/lang/String;)Z");
 
+    const auto tPrefillStart = std::chrono::steady_clock::now();
     for (int pos = 0; pos < nPrompt; pos += nBatch) {
         if (instance->cancelRequested.load()) {
             llama_sampler_free(sampler);
@@ -190,12 +193,16 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             return -3;
         }
     }
+    const auto tPrefillEnd = std::chrono::steady_clock::now();
+    const auto prefillMs = std::chrono::duration_cast<std::chrono::milliseconds>(tPrefillEnd - tPrefillStart).count();
+    LOGI("Prefill done (%d prompt tokens in %lld ms)", nPrompt, static_cast<long long>(prefillMs));
 
     const int remainingCtx = std::max(0, nCtx - nPrompt - 1);
     const int effectiveMaxNewTokens = std::min(static_cast<int>(maxNewTokens), remainingCtx);
 
     std::string generated;
     char pieceBuf[256];
+    int generatedCount = 0;
 
     for (int i = 0; i < effectiveMaxNewTokens; ++i) {
         if (instance->cancelRequested.load()) break;
@@ -207,6 +214,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         if (n > 0) {
             std::string piece(pieceBuf, n);
             generated += piece;
+            ++generatedCount;
             if (endsWithAny(generated, stopTokens)) break;
 
             jstring jPiece = env->NewStringUTF(piece.c_str());
@@ -215,9 +223,13 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             if (!keepGoing) break;
         }
 
-        batch = llama_batch_get_one(&nextToken, 1);
+        llama_batch batch = llama_batch_get_one(&nextToken, 1);
         if (llama_decode(instance->ctx, batch) != 0) break;
     }
+
+    const auto tGenEnd = std::chrono::steady_clock::now();
+    const auto genMs = std::chrono::duration_cast<std::chrono::milliseconds>(tGenEnd - tPrefillEnd).count();
+    LOGI("Generation done (%d tokens in %lld ms)", generatedCount, static_cast<long long>(genMs));
 
     llama_sampler_free(sampler);
     return 0;

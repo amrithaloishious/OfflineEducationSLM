@@ -25,7 +25,17 @@ data class PackMetadata(
 )
 
 /**
- * Contract for reading textbook chunks and metadata from a subject pack.
+ * Glossary entry stored in the SQLite `glossary` table (supports any subject/language).
+ */
+data class GlossaryEntry(
+    val term: String,
+    val language: String,
+    val meaningEn: String,
+    val chunkId: String = ""
+)
+
+/**
+ * Contract for reading textbook chunks, glossary entries, and metadata from a subject pack.
  */
 interface PackStore {
 
@@ -38,4 +48,9 @@ interface PackStore {
     suspend fun getChunks(
         chunkIds: List<String>
     ): List<TextbookChunk>
+
+    suspend fun searchGlossary(
+        query: String,
+        limit: Int = 3
+    ): List<GlossaryEntry> = emptyList()
 }
