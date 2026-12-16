@@ -122,33 +122,39 @@ class SqlitePackStore(
             ).use { it.step() }
             if (!hasTable) return@withContext emptyList()
 
+            val synonymTokens = tokens
+                .filter { it.length >= 3 && it !in STOP_WORDS }
+                .take(4)
+
             val tokenPlaceholders = if (tokens.isEmpty()) "" else tokens.joinToString(",") { "?" }
-            val sql = if (tokens.isNotEmpty()) {
-                """
-                SELECT DISTINCT term, language, meaning_en, chunk_id
+            val synonymConditions = synonymTokens.joinToString(" OR ") { "LOWER(meaning_en) LIKE '%' || ? || '%'" }
+
+            val whereClauses = buildList {
+                if (tokens.isNotEmpty()) add("LOWER(term) IN ($tokenPlaceholders)")
+                add("(LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')")
+                if (synonymConditions.isNotEmpty()) add("($synonymConditions)")
+            }.joinToString(" OR ")
+
+            val sql = """
+                SELECT DISTINCT term, language, meaning_en, chunk_id,
+                    CASE WHEN ${if (tokens.isNotEmpty()) "LOWER(term) IN ($tokenPlaceholders) OR " else ""}(LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')
+                         THEN 0 ELSE 1 END AS match_priority
                 FROM glossary
-                WHERE LOWER(term) IN ($tokenPlaceholders)
-                   OR (LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')
-                ORDER BY LENGTH(term) DESC
+                WHERE $whereClauses
+                ORDER BY match_priority ASC, LENGTH(term) DESC
                 LIMIT ?
-                """.trimIndent()
-            } else {
-                """
-                SELECT DISTINCT term, language, meaning_en, chunk_id
-                FROM glossary
-                WHERE LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%'
-                ORDER BY LENGTH(term) DESC
-                LIMIT ?
-                """.trimIndent()
-            }
+            """.trimIndent()
 
             val results = ArrayList<GlossaryEntry>(limit)
             connection.prepare(sql).use { stmt ->
                 var paramIdx = 1
-                for (token in tokens) {
-                    stmt.bindText(paramIdx++, token)
-                }
+                // CASE expression params
+                for (token in tokens) stmt.bindText(paramIdx++, token)
                 stmt.bindText(paramIdx++, normalizedQuery)
+                // WHERE clause params
+                for (token in tokens) stmt.bindText(paramIdx++, token)
+                stmt.bindText(paramIdx++, normalizedQuery)
+                for (syn in synonymTokens) stmt.bindText(paramIdx++, syn)
                 stmt.bindInt(paramIdx, limit)
 
                 while (stmt.step()) {
@@ -169,5 +175,10 @@ class SqlitePackStore(
     private companion object {
         val WHITESPACE_REGEX = Regex("\\s+")
         val STRIP_PUNCTUATION_REGEX = Regex("^[\\p{Punct}]+|[\\p{Punct}]+$")
+        val STOP_WORDS = setOf(
+            "what", "mean", "meant", "means", "meaning", "define", "definition",
+            "the", "and", "for", "with", "from", "that", "this", "are", "was",
+            "என்ன", "என்றால்", "பொருள்", "குறித்து"
+        )
     }
 }

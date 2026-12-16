@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <android/log.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -222,7 +223,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             if (!keepGoing) break;
         }
 
-        batch = llama_batch_get_one(&nextToken, 1);
+        llama_batch batch = llama_batch_get_one(&nextToken, 1);
         if (llama_decode(instance->ctx, batch) != 0) break;
     }
 
