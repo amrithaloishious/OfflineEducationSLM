@@ -36,7 +36,8 @@ const TAMIL_SYN_TXT = path.join(
 const EXTRACTED_DIR = path.join(WORKSPACE, 'extracted_text');
 const MATH_DIR = path.join(EXTRACTED_DIR, 'math');
 const TAMIL_DIR = path.join(EXTRACTED_DIR, 'tamil');
-const SQLITE_OUT = path.join(WORKSPACE, 'textbook_pack.sqlite');
+const MATH_SQLITE_OUT = path.join(WORKSPACE, 'math_pack.sqlite');
+const TAMIL_SQLITE_OUT = path.join(WORKSPACE, 'tamil_pack.sqlite');
 
 // Parameterized max chunk size & overlap (for Day 5 size comparison)
 const argSize = process.argv.find((a) => a.startsWith('--max-chunk-size='));
@@ -198,6 +199,42 @@ function buildMathChunks(pages) {
   return chunks;
 }
 
+// Exact page ranges in modified book.pdf (Pages 1–70) for each Class 10 Tamil lesson ID
+const TAMIL_PDF_PAGE_RANGES = {
+  11801: [1, 1],
+  11802: [2, 3],
+  11803: [4, 7],
+  11804: [8, 9],
+  11805: [10, 13],
+  11806: [14, 16],
+  11807: [16, 18],
+  11808: [19, 21],
+  11809: [22, 22],
+  11810: [23, 27],
+  11811: [28, 28],
+  11812: [29, 30],
+  11813: [31, 34],
+  11814: [35, 37],
+  11815: [38, 40],
+  11816: [41, 44],
+  11817: [45, 45],
+  11818: [46, 50],
+  11819: [51, 52],
+  11820: [53, 54],
+  11821: [55, 57],
+  11822: [58, 60],
+  11823: [66, 70],
+  11824: [61, 65],
+  11825: [63, 65],
+  11826: [66, 70],
+};
+
+function interpolatePage(range, partIdx, totalParts) {
+  const [startPg, endPg] = range || [1, 1];
+  if (totalParts <= 1 || startPg === endPg) return startPg;
+  return Math.round(startPg + (partIdx / (totalParts - 1)) * (endPg - startPg));
+}
+
 function cleanTamilMarkdownLine(line) {
   return line
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -281,14 +318,16 @@ function extractTamilChapters() {
     combinedSections.push(fileContent);
 
     const parts = chunkTextBySize(fullText, MAX_CHUNK_SIZE);
+    const pageRange = TAMIL_PDF_PAGE_RANGES[item.id] || [1, 1];
     parts.forEach((part, pIdx) => {
       const partSuffix = parts.length > 1 ? `_p${pIdx + 1}` : '';
+      const pdfPage = interpolatePage(pageRange, pIdx, parts.length);
       chunks.push({
         chunk_id: `tamil10_${chCode}_s${String(idx + 1).padStart(2, '0')}${partSuffix}`,
         chapter: chName,
         section: sectionTitle,
-        heading_path: `Class 10 Tamil > ${chName} > ${sectionTitle}`,
-        page: idx + 1,
+        heading_path: `Class 10 Tamil > ${chName} > ${sectionTitle} (Page ${pdfPage})`,
+        page: pdfPage,
         content_language: 'ta',
         text: part,
       });
@@ -297,6 +336,24 @@ function extractTamilChapters() {
 
   fs.writeFileSync(TAMIL_COMBINED_OUT, combinedSections.join('\n---\n\n'), 'utf8');
   return chunks;
+}
+
+function inferEvalPdfPage(chapterTitle, lang) {
+  if (lang === 'en') {
+    if (/Chapter 1|Exercise 1\.1/i.test(chapterTitle)) return 5;
+    if (/Exercise 1\.2/i.test(chapterTitle)) return 9;
+    if (/Chapter 2|Exercise 2/i.test(chapterTitle)) return 23;
+    if (/Exercise 5\.1/i.test(chapterTitle)) return 30;
+    if (/Exercise 5\.2/i.test(chapterTitle)) return 36;
+    if (/Exercise 5\.3/i.test(chapterTitle)) return 43;
+    if (/Exercise 5\.4/i.test(chapterTitle)) return 46;
+    if (/Chapter 5/i.test(chapterTitle)) return 24;
+    return 1;
+  }
+  if (/இயல் 1/.test(chapterTitle)) return 16;
+  if (/இயல் 2/.test(chapterTitle)) return 38;
+  if (/இயல் 3/.test(chapterTitle)) return 61;
+  return 1;
 }
 
 function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
@@ -310,6 +367,7 @@ function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
   sections.forEach((sec, sIdx) => {
     const lines = sec.split(/\r?\n/);
     const chapterTitle = (lines[0] || 'Q&A').trim();
+    const pdfPage = inferEvalPdfPage(chapterTitle, lang);
     const body = normalizeText(
       lines
         .slice(1)
@@ -323,8 +381,8 @@ function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
         chunk_id: `${idPrefix}_s${String(sIdx + 1).padStart(2, '0')}${partSuffix}`,
         chapter: chapterTitle,
         section: 'Custom & Book-Back Q&A',
-        heading_path: `${subjectLabel} > Q&A > ${chapterTitle}`,
-        page: sIdx + 1,
+        heading_path: `${subjectLabel} > Q&A > ${chapterTitle} (Page ${pdfPage})`,
+        page: pdfPage,
         content_language: lang,
         text: part,
       });
@@ -379,9 +437,9 @@ function extractTamilSynonyms(filePath) {
   return { chunks, entries };
 }
 
-function buildSqlitePack(allChunks, synEntries = []) {
-  if (fs.existsSync(SQLITE_OUT)) fs.unlinkSync(SQLITE_OUT);
-  const db = new DatabaseSync(SQLITE_OUT);
+function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = false, synEntries = [], queries = [] }) {
+  if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+  const db = new DatabaseSync(outPath);
 
   db.exec(`
     CREATE TABLE chunks(
@@ -459,12 +517,15 @@ function buildSqlitePack(allChunks, synEntries = []) {
     return fallback ? fallback.chunk_id : '';
   };
 
-  const glossaryTerms = [
-    ['Fundamental Theorem of Arithmetic', 'en', 'Every composite number can be factorised as a product of primes uniquely', findChunk('Fundamental Theorem', 'en')],
-    ['HCF', 'en', 'Highest Common Factor of positive integers', findChunk('HCF', 'en')],
-    ['Polynomial', 'en', 'Algebraic expression of variables and coefficients', findChunk('polynomial', 'en')],
-    ['Arithmetic Progression', 'en', 'Sequence of numbers with constant common difference', findChunk('arithmetic progression', 'en')],
-  ];
+  const glossaryTerms = [];
+  if (includeMathGlossary) {
+    glossaryTerms.push(
+      ['Fundamental Theorem of Arithmetic', 'en', 'Every composite number can be factorised as a product of primes uniquely', findChunk('Fundamental Theorem', 'en')],
+      ['HCF', 'en', 'Highest Common Factor of positive integers', findChunk('HCF', 'en')],
+      ['Polynomial', 'en', 'Algebraic expression of variables and coefficients', findChunk('polynomial', 'en')],
+      ['Arithmetic Progression', 'en', 'Sequence of numbers with constant common difference', findChunk('arithmetic progression', 'en')]
+    );
+  }
 
   for (const e of synEntries) {
     glossaryTerms.push([
@@ -485,7 +546,7 @@ function buildSqlitePack(allChunks, synEntries = []) {
   // Record metadata
   const sha256 = hasher.digest('hex');
   const metaRows = [
-    ['pack_id', 'tn_std10_math_tamil_v1'],
+    ['pack_id', packId],
     ['version', '1.0.0'],
     ['embedder_id', 'pending:granite-97m-r2-onnx (CLS, normalized, no_prefix, 384d)'],
     ['chunking_version', 'heading_section_v1'],
@@ -502,9 +563,9 @@ function buildSqlitePack(allChunks, synEntries = []) {
   const cCount = db.prepare('SELECT COUNT(*) AS n FROM chunks').get().n;
   const fCount = db.prepare('SELECT COUNT(*) AS n FROM chunks_fts').get().n;
   const vCount = db.prepare('SELECT COUNT(*) AS n FROM chunk_vec').get().n;
-  console.log(`Row counts -> chunks: ${cCount}, chunks_fts: ${fCount}, chunk_vec: ${vCount}`);
+  console.log(`\n=== ${path.basename(outPath)} (${packId}) ===`);
+  console.log(`Row counts -> chunks: ${cCount}, chunks_fts: ${fCount}, chunk_vec: ${vCount}, glossary: ${glossaryTerms.length}`);
 
-  const queries = ['Euclid', 'Fundamental Theorem', 'polynomial', 'arithmetic progression', 'அன்னை'];
   for (const q of queries) {
     const hits = db
       .prepare(
@@ -519,19 +580,36 @@ function buildSqlitePack(allChunks, synEntries = []) {
 }
 
 async function main() {
-  console.log(`Building SQLite pack with MAX_CHUNK_SIZE=${MAX_CHUNK_SIZE}, CHUNK_OVERLAP=${CHUNK_OVERLAP}...`);
+  console.log(`Building SQLite packs with MAX_CHUNK_SIZE=${MAX_CHUNK_SIZE}, CHUNK_OVERLAP=${CHUNK_OVERLAP}...`);
   const mathPages = await extractMathPages();
   const mathChunks = buildMathChunks(mathPages);
   const tamilChunks = extractTamilChapters();
   const tamilEvalChunks = extractEvalChunks(TAMIL_EVAL_TXT, 'tamil10_eval', 'Class 10 Tamil', 'ta');
   const mathEvalChunks = extractEvalChunks(MATH_EVAL_TXT, 'math10_eval', 'Class 10 Maths', 'en');
   const { chunks: synChunks, entries: synEntries } = extractTamilSynonyms(TAMIL_SYN_TXT);
-  const allChunks = [...mathChunks, ...mathEvalChunks, ...tamilChunks, ...tamilEvalChunks, ...synChunks];
+
+  const allMath = [...mathChunks, ...mathEvalChunks];
+  const allTamil = [...tamilChunks, ...tamilEvalChunks, ...synChunks];
+
   console.log(
-    `Extracted ${mathPages.length} Math pages -> ${mathChunks.length} chunks; Math Eval Q&A -> ${mathEvalChunks.length}; Tamil -> ${tamilChunks.length}; Tamil Eval Q&A -> ${tamilEvalChunks.length}; Tamil Synonyms (200 words) -> ${synChunks.length} chunks.`
+    `Extracted ${mathPages.length} Math pages -> ${mathChunks.length} chunks; Math Eval Q&A -> ${mathEvalChunks.length}; Tamil -> ${tamilChunks.length}; Tamil Eval Q&A -> ${tamilEvalChunks.length}; Tamil Synonyms -> ${synChunks.length} chunks.`
   );
-  buildSqlitePack(allChunks, synEntries);
-  console.log(`Saved SQLite pack to ${SQLITE_OUT}`);
+
+  buildSqlitePack(allMath, {
+    outPath: MATH_SQLITE_OUT,
+    packId: 'tn_std10_math_v1',
+    includeMathGlossary: true,
+    synEntries: [],
+    queries: ['Euclid', 'Fundamental Theorem', 'polynomial', 'arithmetic progression', 'HCF'],
+  });
+
+  buildSqlitePack(allTamil, {
+    outPath: TAMIL_SQLITE_OUT,
+    packId: 'tn_std10_tamil_v1',
+    includeMathGlossary: false,
+    synEntries,
+    queries: ['அன்னை', 'விருந்து', 'விரிச்சி', 'சூரியன்', 'திருக்குறள்'],
+  });
 }
 
 main().catch((err) => {
