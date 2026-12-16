@@ -146,5 +146,10 @@ class OutputGuardTest {
             OutputGuardResult.Passed(listOf(chunk.chunkId)),
             guard.check("12 மற்றும் 18 ஆகியவற்றின் மீப்பெரு பொது வகுத்தி 6 ஆகும்.", listOf(chunk), requireTamil = true),
         )
+        // Cross-lingual: Tamil chunk answered in English (e.g. "What is meant by கழனி?")
+        assertEquals(
+            OutputGuardResult.Passed(listOf(tamilChunk.chunkId)),
+            guard.check("Photosynthesis is the process by which plants make food.", listOf(tamilChunk), requireTamil = false),
+        )
     }
 }

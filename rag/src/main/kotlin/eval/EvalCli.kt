@@ -32,7 +32,6 @@ object EvalCli {
             packVersion = opts["pack-version"] ?: "stub-v0",
             chunkSize = opts["chunk-size"] ?: "stub",
             commit = opts["commit"] ?: detectGitCommit(),
-            liteMode = opts["lite"] == "true",
         )
 
         val service: AnswerService = AnswerServiceV2(
@@ -58,10 +57,7 @@ object EvalCli {
             val a = args[i]
             if (a.startsWith("--")) {
                 val key = a.removePrefix("--")
-                if (key == "lite") {
-                    map["lite"] = "true"
-                    i++
-                } else if (i + 1 < args.size && !args[i + 1].startsWith("--")) {
+                if (i + 1 < args.size && !args[i + 1].startsWith("--")) {
                     map[key] = args[i + 1]
                     i += 2
                 } else {

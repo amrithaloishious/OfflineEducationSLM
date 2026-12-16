@@ -25,7 +25,7 @@ import java.io.File
 /**
  * Holds and wires the app's offline RAG + Inference components.
  *
- * Gracefully degrades to Lite mode / stub retrieval if model files (`model.onnx`,
+ * Gracefully degrades to passage fallback / stub retrieval if model files (`model.onnx`,
  * `tokenizer.json`, `Qwen3-0.6B-Q5_K_M.gguf`) or `.sqlite` packs haven't been
  * pushed to the device yet.
  */
@@ -111,7 +111,7 @@ class AppServices(context: Context) {
         override fun countTokens(text: String): Int = maxOf(1, (text.length + 3) / 4)
         override fun generate(prompt: String, params: GenerationParams): Flow<Token> = flow {
             throw GenerationOutOfMemoryException(
-                "SLM model (${LlamaCppGenerator.DEFAULT_MODEL_FILENAME}) not found on device; showing Lite mode passages."
+                "SLM model (${LlamaCppGenerator.DEFAULT_MODEL_FILENAME}) not found on device; showing retrieved passages."
             )
         }
     }
