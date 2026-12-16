@@ -1,10 +1,14 @@
 import answer.AnswerServiceV2
+import answer.CalculationContext
 import answer.ContextBudget
 import answer.PromptBuilder
+import answer.ResponseLanguage
 import contracts.AnswerEvent
 import contracts.GenParams
 import contracts.Generator
 import contracts.GeneratorOutOfMemoryException
+import contracts.GeneratorUnavailableException
+import contracts.RetrievalMetaResult
 import contracts.Retriever
 import contracts.ScoredChunk
 import kotlinx.coroutines.CancellationException
@@ -20,6 +24,7 @@ import stubs.FakeRetriever
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -113,7 +118,7 @@ class AnswerServiceV2Test {
     }
 
     @Test
-    fun `generator out of memory emits Fallback with passages`() = runBlocking<Unit> {
+    fun `generator out of memory emits Fallback without exposing unvalidated partial tokens`() = runBlocking<Unit> {
         val oomGen = object : Generator {
             override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
                 emit("partial ")
@@ -127,9 +132,28 @@ class AnswerServiceV2Test {
 
         assertIs<AnswerEvent.Retrieving>(events[0])
         val passages = assertIs<AnswerEvent.Passages>(events[1])
-        assertIs<AnswerEvent.Token>(events[2])
-        val fallback = assertIs<AnswerEvent.Fallback>(events[3])
+        val fallback = assertIs<AnswerEvent.Fallback>(events[2])
         assertEquals("out_of_memory", fallback.reason)
+        assertEquals(passages.chunks, fallback.passages)
+        assertTrue(events.none { it is AnswerEvent.Token })
+    }
+
+    @Test
+    fun `generator unavailable emits model_unavailable Fallback with passages`() = runBlocking<Unit> {
+        val missingGen = object : Generator {
+            override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
+                throw GeneratorUnavailableException("Qwen3-0.6B-Q5_K_M.gguf not found")
+            }
+
+            override fun countTokens(text: String): Int = 5
+        }
+        val service = AnswerServiceV2(FakeRetriever(), missingGen)
+        val events = service.answer("What is a prime number?", "math10").toList()
+
+        assertIs<AnswerEvent.Retrieving>(events[0])
+        val passages = assertIs<AnswerEvent.Passages>(events[1])
+        val fallback = assertIs<AnswerEvent.Fallback>(events[2])
+        assertEquals("model_unavailable", fallback.reason)
         assertEquals(passages.chunks, fallback.passages)
     }
 
@@ -184,11 +208,10 @@ class AnswerServiceV2Test {
         val job = launch {
             service.answer("What is the HCF of 12 and 18?", "math10").collect {
                 collected += it
-                if (it is AnswerEvent.Token) {
-                    throw CancellationException("user cancelled")
-                }
             }
         }
+        delay(50)
+        job.cancel(CancellationException("user cancelled"))
         job.join()
 
         assertTrue(job.isCancelled)
@@ -234,10 +257,98 @@ class AnswerServiceV2Test {
     }
 
     @Test
-    fun `prompt uses Qwen3 non-thinking chat template and context budget respects prompt speed`() {
+    fun `forwards agreed Qwen3 sampling parameters and no_think messages on initial and retry turns`() = runBlocking<Unit> {
+        val capturedParams = mutableListOf<GenParams>()
+        var attempts = 0
+        val recordingGen = object : Generator {
+            override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
+                capturedParams += params
+                attempts++
+                if (attempts == 1) {
+                    emit("Completely unrelated hallucination about mars.")
+                } else {
+                    emit("The HCF of 12 and 18 is 6.")
+                }
+            }
+
+            override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+        val service = AnswerServiceV2(FakeRetriever(), recordingGen)
+        val events = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+
+        assertEquals(2, capturedParams.size)
+        for (p in capturedParams) {
+            assertEquals(180, p.maxTokens)
+            assertEquals(0.7f, p.temperature)
+            assertEquals(0.8f, p.topP)
+            assertEquals(20, p.topK)
+            assertFalse(p.enableThinking)
+            assertEquals(2, p.messages.size)
+            assertTrue(p.messages[1].content.endsWith("/no_think"))
+            assertFalse("math10_c01_s03" in p.messages[1].content)
+        }
+        val tokens = events.filterIsInstance<AnswerEvent.Token>().joinToString("") { it.text }
+        assertEquals("The HCF of 12 and 18 is 6.", tokens)
+        assertFalse("mars" in tokens)
+    }
+
+    @Test
+    fun `respects explicit upstream language and explains authoritative calculation result in Tamil and English`() = runBlocking<Unit> {
+        val capturedPrompts = mutableListOf<String>()
+        val bilingualGen = object : Generator {
+            override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
+                capturedPrompts += prompt
+                if (PromptBuilder.TAMIL_REPLY_MARKER in prompt) {
+                    emit("12 * (7 + 5) இன் விடை 144 ஆகும்.")
+                } else {
+                    emit("12 * (7 + 5) evaluates to 144.")
+                }
+            }
+
+            override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+        val metaRetriever = object : Retriever {
+            override fun search(question: String, packId: String, k: Int): List<ScoredChunk> = emptyList()
+            override fun searchWithMeta(question: String, packId: String, k: Int): RetrievalMetaResult =
+                RetrievalMetaResult(chunks = emptyList(), queryLanguage = "ta")
+        }
+        val service = AnswerServiceV2(metaRetriever, bilingualGen)
+        val calcCtx = CalculationContext(
+            expression = "12 * (7 + 5)",
+            result = "144",
+            formula = "Arithmetic Expression Evaluation",
+            steps = listOf("7 + 5 = 12", "12 * 12 = 144"),
+        )
+
+        val tamilEvents = service.answer(
+            question = "12 * (7 + 5) எவ்வளவு?",
+            packId = "",
+            responseLanguage = ResponseLanguage.TAMIL,
+            calculationContext = calcCtx,
+        ).toList()
+        assertIs<AnswerEvent.Done>(tamilEvents.last())
+        assertTrue("144" in tamilEvents.filterIsInstance<AnswerEvent.Token>().joinToString("") { it.text })
+        assertTrue("Authoritative Calculation Tool Result:" in capturedPrompts[0])
+        assertTrue(PromptBuilder.TAMIL_REPLY_MARKER in capturedPrompts[0])
+
+        val englishEvents = service.answer(
+            question = "Explain 12 * (7 + 5)",
+            packId = "",
+            responseLanguage = ResponseLanguage.ENGLISH,
+            calculationContext = calcCtx,
+        ).toList()
+        assertIs<AnswerEvent.Done>(englishEvents.last())
+        assertTrue("144" in englishEvents.filterIsInstance<AnswerEvent.Token>().joinToString("") { it.text })
+        assertFalse(PromptBuilder.TAMIL_REPLY_MARKER in capturedPrompts[1])
+    }
+
+    @Test
+    fun `prompt uses Qwen3 non-thinking chat template with no_think and context budget respects prompt speed`() {
         val prompt = PromptBuilder.build("What is HCF?", listOf(FakeRetriever.defaultChunks.first()))
         assertTrue(prompt.startsWith("<|im_start|>system\n"))
         assertTrue("<|im_end|>\n<|im_start|>user\n" in prompt)
+        assertTrue("/no_think\n<|im_end|>\n" in prompt)
+        assertFalse("math10_c01_s03" in prompt)
         assertTrue(prompt.endsWith("<|im_start|>assistant\n<think>\n\n</think>\n\n"))
 
         assertEquals(180, ContextBudget.fromPromptSpeed(promptTokensPerSec = 150.0, targetPrefillSeconds = 2.0))

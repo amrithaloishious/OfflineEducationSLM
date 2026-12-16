@@ -40,12 +40,19 @@ class OnnxEmbedder(
             return currentEnv to currentSession
         }
 
-        require(modelFile.exists()) {
-            "ONNX model file not found: ${modelFile.absolutePath}"
+        require(modelFile.exists() && modelFile.length() > 0L) {
+            "ONNX model file missing or empty: ${modelFile.absolutePath}"
         }
 
         val env = OrtEnvironment.getEnvironment()
-        val createdSession = env.createSession(modelFile.absolutePath)
+        val createdSession = try {
+            env.createSession(modelFile.absolutePath)
+        } catch (t: Throwable) {
+            throw IllegalStateException(
+                "Failed to load Granite ONNX model '${modelFile.absolutePath}': ${t.message}",
+                t
+            )
+        }
         environment = env
         session = createdSession
         return env to createdSession
@@ -144,6 +151,12 @@ class OnnxEmbedder(
                 embedderId = embedderId
             )
         }
+
+        fun ensureTokenizerFromAssets(
+            context: Context,
+            tokenizerAssetName: String = "tokenizer.json",
+            targetDir: File = context.filesDir
+        ): File = copyAssetIfMissing(context, tokenizerAssetName, File(targetDir, tokenizerAssetName))
 
         private fun copyAssetIfMissing(
             context: Context,

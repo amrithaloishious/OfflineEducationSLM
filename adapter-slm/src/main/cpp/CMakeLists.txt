@@ -19,6 +19,7 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_COMMON ON CACHE BOOL "" FORCE)
 set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
 
 add_subdirectory("${LLAMA_CPP_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/llama.cpp" EXCLUDE_FROM_ALL)
@@ -29,11 +30,13 @@ add_library(llama_android SHARED
 
 target_include_directories(llama_android PRIVATE
     "${LLAMA_CPP_DIR}/include"
+    "${LLAMA_CPP_DIR}/common"
     "${LLAMA_CPP_DIR}/ggml/include"
 )
 
 target_link_libraries(llama_android PRIVATE
     llama
+    common
     android
     log
 )
