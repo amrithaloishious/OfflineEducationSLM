@@ -1,5 +1,7 @@
 package eval
 
+import answer.AnswerServiceV2
+import answer.QuestionDebugTrace
 import contracts.AnswerEvent
 import contracts.AnswerService
 import kotlinx.coroutines.flow.toList
@@ -27,6 +29,7 @@ data class EvalResult(
     val answer: String,
     val chunkStatus: CheckStatus,
     val outcomeStatus: CheckStatus,
+    val debugTrace: QuestionDebugTrace? = null,
 )
 
 data class EvalReport(
@@ -49,7 +52,14 @@ class EvalRunner(private val service: AnswerService) {
     }
 
     private fun evaluateOne(q: GoldenQuestion, metadata: EvalMetadata): EvalResult = runBlocking {
-        val events = service.answer(q.question, metadata.packId).toList()
+        var capturedTrace: QuestionDebugTrace? = null
+        val events = if (service is AnswerServiceV2) {
+            service.answerWithTrace(q.question, metadata.packId) { trace ->
+                capturedTrace = trace
+            }.toList()
+        } else {
+            service.answer(q.question, metadata.packId).toList()
+        }
         val retrieved = events.filterIsInstance<AnswerEvent.Passages>()
             .firstOrNull()?.chunks?.map { it.chunkId }
             ?: events.filterIsInstance<AnswerEvent.Fallback>()
@@ -79,6 +89,7 @@ class EvalRunner(private val service: AnswerService) {
             answer = answer,
             chunkStatus = chunkStatus,
             outcomeStatus = outcomeStatus,
+            debugTrace = capturedTrace,
         )
     }
 
@@ -147,7 +158,7 @@ class EvalRunner(private val service: AnswerService) {
     }
 
     companion object {
-        fun formatReport(report: EvalReport): String = buildString {
+        fun formatReport(report: EvalReport, includeDebugTrace: Boolean = false): String = buildString {
             val m = report.metadata
             appendLine("=== RAG B Evaluation Run ===")
             appendLine("timestamp    : ${m.timestamp}")
@@ -169,6 +180,9 @@ class EvalRunner(private val service: AnswerService) {
                     appendLine("  note      : ${r.question.note}")
                 }
                 appendLine("  result    : expected_chunks=${r.chunkStatus} | outcome=${r.outcomeStatus}")
+                if (includeDebugTrace && r.debugTrace != null) {
+                    appendLine(r.debugTrace.formatPretty(indent = "  "))
+                }
                 appendLine()
             }
 

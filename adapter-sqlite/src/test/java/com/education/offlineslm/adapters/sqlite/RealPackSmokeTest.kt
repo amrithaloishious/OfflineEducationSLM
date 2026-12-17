@@ -72,12 +72,12 @@ class RealPackSmokeTest {
 
             // 3. Tamil pack Glossary (EN->TA and TA->TA)
             val kazhaniEn = retriever.retrieve("What is meant by கழனி?", "tamil_pack", limit = 4)
-            assertTrue("Expected glossary hit for கழனி", kazhaniEn.chunks.any { it.text.contains("Paddy field", ignoreCase = true) })
-            println("Glossary EN->TA hit: ${kazhaniEn.chunks.first().text}")
+            assertTrue("Expected glossary hit for கழனி: ${kazhaniEn.glossary}", kazhaniEn.glossary.any { it.meaningEn.contains("Paddy field", ignoreCase = true) })
+            println("Glossary EN->TA hit: ${kazhaniEn.glossary.first().term} -> ${kazhaniEn.glossary.first().meaningEn}")
 
             val kazhaniTa = retriever.retrieve("கழனி என்றால் என்ன?", "tamil_pack", limit = 4)
-            assertTrue("Expected glossary hit for கழனி in Tamil query", kazhaniTa.chunks.any { it.text.contains("Paddy field", ignoreCase = true) })
-            println("Glossary TA->TA hit: ${kazhaniTa.chunks.first().text}")
+            assertTrue("Expected glossary hit for கழனி in Tamil query: ${kazhaniTa.glossary}", kazhaniTa.glossary.any { it.meaningEn.contains("Paddy field", ignoreCase = true) })
+            println("Glossary TA->TA hit: ${kazhaniTa.glossary.first().term} -> ${kazhaniTa.glossary.first().meaningEn}")
         }
     }
 }

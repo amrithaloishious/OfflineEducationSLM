@@ -267,7 +267,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
                 inputs.enable_thinking = (enableThinking == JNI_TRUE);
                 try {
                     common_chat_params chatParams = common_chat_templates_apply(instance->chatTemplates.get(), inputs);
-                    prompt = std::move(chatParams.prompt);
+                    prompt = chatParams.prompt.str();
                     prompt += assistantPrefix;
                     for (const auto& stop : chatParams.additional_stops) {
                         appendUniqueStop(stopTokens, stop);

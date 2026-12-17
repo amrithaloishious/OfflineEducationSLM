@@ -18,7 +18,11 @@ data class ConfidenceGateConfig(
     val minVectorScoreCrossLang: Float = 0.30f,
     val highVectorScoreCrossLang: Float = 0.48f,
     val minRrfScore: Float = 0.010f,
-    val highRrfScore: Float = 0.020f
+    val highRrfScore: Float = 0.020f,
+    val minRrfGap: Float = 0.002f,
+    val minVectorGapWithoutKeyword: Float = 0.08f,
+    val minCrossLangVectorGap: Float = 0.02f,
+    val highCrossLangVectorGap: Float = 0.05f
 )
 
 data class GateDecision(
@@ -41,7 +45,11 @@ class ConfidenceGate(
 
     fun evaluate(
         chunks: List<ScoredChunk>,
-        isCrossLanguage: Boolean
+        isCrossLanguage: Boolean,
+        keywordTop5Ids: Set<String> = emptySet(),
+        vectorTop5Ids: Set<String> = emptySet(),
+        vectorTopScoreGap: Float? = null,
+        hasKeywordEvidence: Boolean = chunks.any { (it.keywordScore ?: 0f) > 0f }
     ): GateDecision {
         if (chunks.isEmpty()) {
             return GateDecision(
@@ -78,15 +86,45 @@ class ConfidenceGate(
             )
         }
 
+        val top5OverlapCount = if (keywordTop5Ids.isNotEmpty() && vectorTop5Ids.isNotEmpty()) {
+            keywordTop5Ids.intersect(vectorTop5Ids).size
+        } else {
+            chunks.count { (it.keywordScore ?: 0f) > 0f && (it.vectorScore ?: 0f) > 0f }
+        }
+        val hasDualLaneAgreement = top5OverlapCount > 0
+        val rrfGap = if (chunks.size >= 2) topChunk.rrfScore - chunks[1].rrfScore else topChunk.rrfScore
+
+        if (!isCrossLanguage && !hasKeywordEvidence && !hasDualLaneAgreement) {
+            // If we have vector gap telemetry and there is no keyword match + flat vector cluster, reject.
+            if (vectorTopScoreGap != null && vectorTopScoreGap < config.minVectorGapWithoutKeyword) {
+                return GateDecision(
+                    level = ConfidenceLevel.LOW,
+                    reason = "No keyword-lane evidence or top-5 lane agreement (vecGap=$vectorTopScoreGap)."
+                )
+            }
+        }
+
+        if (isCrossLanguage && !hasKeywordEvidence && !hasDualLaneAgreement &&
+            vectorTopScoreGap != null && vectorTopScoreGap < config.minCrossLangVectorGap
+        ) {
+            return GateDecision(
+                level = ConfidenceLevel.LOW,
+                reason = "Flat cross-language vector scores (gap=$vectorTopScoreGap) with no keyword agreement."
+            )
+        }
+
         val isHighRrf = topChunk.rrfScore >= config.highRrfScore
         val isHighVector = bestVectorScore == null || bestVectorScore >= highVectorThreshold
+        val hasStrongAgreement = hasDualLaneAgreement ||
+            (hasKeywordEvidence && rrfGap >= config.minRrfGap) ||
+            (isCrossLanguage && (vectorTopScoreGap ?: 0f) >= config.highCrossLangVectorGap)
 
-        return if (isHighRrf && isHighVector) {
+        return if (isHighRrf && isHighVector && hasStrongAgreement) {
             GateDecision(level = ConfidenceLevel.HIGH)
         } else {
             GateDecision(
                 level = ConfidenceLevel.UNCERTAIN,
-                reason = "Moderate retrieval confidence (rrf=${topChunk.rrfScore}, vec=$bestVectorScore); confirm with user."
+                reason = "Moderate confidence (overlap=$top5OverlapCount, kw=$hasKeywordEvidence, rrf=${topChunk.rrfScore}, vecGap=${vectorTopScoreGap ?: "n/a"})."
             )
         }
     }

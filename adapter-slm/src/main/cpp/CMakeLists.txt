@@ -36,7 +36,7 @@ target_include_directories(llama_android PRIVATE
 
 target_link_libraries(llama_android PRIVATE
     llama
-    common
+    llama-common
     android
     log
 )

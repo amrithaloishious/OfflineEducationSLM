@@ -39,7 +39,8 @@ object EvalCli {
             generator = FakeGenerator(delayMs = 0),
         )
         val report = EvalRunner(service).run(questions, metadata)
-        val text = EvalRunner.formatReport(report)
+        val includeDebugTrace = opts["debug"] == "true" || opts["trace"] == "true"
+        val text = EvalRunner.formatReport(report, includeDebugTrace = includeDebugTrace)
         println(text)
 
         opts["out"]?.let { outPath ->

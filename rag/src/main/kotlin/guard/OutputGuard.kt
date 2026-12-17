@@ -1,6 +1,7 @@
 package guard
 
 import answer.CalculationContext
+import com.education.offlineslm.contracts.GlossaryEntry
 import contracts.ScoredChunk
 
 sealed interface OutputGuardResult {
@@ -27,8 +28,9 @@ class OutputGuard(
         citedChunks: List<ScoredChunk>,
         requireTamil: Boolean = false,
         calculation: CalculationContext? = null,
+        glossary: List<GlossaryEntry> = emptyList(),
     ): OutputGuardResult {
-        if (citedChunks.isEmpty() && calculation == null) {
+        if (citedChunks.isEmpty() && calculation == null && glossary.isEmpty()) {
             return OutputGuardResult.Failed("no_citations")
         }
 
@@ -51,9 +53,19 @@ class OutputGuard(
         val answerTokens = tokenize(trimmed)
         if (answerTokens.isEmpty()) return OutputGuardResult.Failed("no_content_tokens")
 
-        val chunksBodyText = citedChunks.joinToString(" ") { it.text }
+        val chunksBodyText = buildString {
+            append(citedChunks.joinToString(" ") { it.text })
+            if (glossary.isNotEmpty()) {
+                if (isNotEmpty()) append(" ")
+                append(glossary.joinToString(" ") { "${it.term} ${it.meaningEn}" })
+            }
+        }
         val sourceText = buildString {
             append(citedChunks.joinToString(" ") { "${it.headingPath} ${it.text}" })
+            if (glossary.isNotEmpty()) {
+                append(" ")
+                append(glossary.joinToString(" ") { "${it.term} ${it.meaningEn}" })
+            }
             if (calculation != null) {
                 append(" ")
                 append(calculation.expression)
@@ -103,7 +115,12 @@ class OutputGuard(
             }
         }
 
-        return OutputGuardResult.Passed(citedChunks.map { it.chunkId })
+        val citations = if (citedChunks.isNotEmpty()) {
+            citedChunks.map { it.chunkId }
+        } else {
+            glossary.map { it.chunkId.ifBlank { "glossary_${it.language}_${it.term}" } }
+        }
+        return OutputGuardResult.Passed(citations)
     }
 
     private fun containsAuthoritativeResult(answer: String, result: String): Boolean {

@@ -55,7 +55,7 @@ class OutputGuardTest {
         }
 
         val service = AnswerServiceV2(FakeRetriever(), retrySucceedsGen)
-        val events = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val events = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
 
         assertEquals(2, calls)
         val done = assertIs<AnswerEvent.Done>(events.last())
@@ -75,7 +75,7 @@ class OutputGuardTest {
         }
 
         val service = AnswerServiceV2(FakeRetriever(), alwaysHallucinatesGen)
-        val events = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val events = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
 
         assertEquals(2, calls)
         val fallback = assertIs<AnswerEvent.Fallback>(events.last())
@@ -108,9 +108,9 @@ class OutputGuardTest {
 
     @Test
     fun `AnswerServiceV2 falls back with low_confidence when retriever scores are below threshold`() = runBlocking<Unit> {
-        val weakChunk = ScoredChunk("math10_c99", "Weak match for HCF", "Misc", 1, keywordScore = 0.0, vectorScore = 0.05)
+        val weakChunk = ScoredChunk("math10_c99", "Weak match for Euclid", "Misc", 1, keywordScore = 0.0, vectorScore = 0.05)
         val service = AnswerServiceV2(FakeRetriever(listOf(weakChunk)), stubs.FakeGenerator(delayMs = 0))
-        val events = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val events = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
 
         assertIs<AnswerEvent.Retrieving>(events[0])
         val fallback = assertIs<AnswerEvent.Fallback>(events[1])

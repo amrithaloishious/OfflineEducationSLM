@@ -1,5 +1,6 @@
 package answer
 
+import com.education.offlineslm.contracts.GlossaryEntry
 import contracts.ChatTurn
 import contracts.ScoredChunk
 
@@ -41,10 +42,11 @@ object PromptBuilder {
         responseLanguage: ResponseLanguage = ResponseLanguage.ENGLISH,
         calculation: CalculationContext? = null,
         isRetry: Boolean = false,
+        glossary: List<GlossaryEntry> = emptyList(),
     ): BuiltPrompt {
         val system = buildSystemPrompt(
             responseLanguage = responseLanguage,
-            hasContext = context.isNotEmpty(),
+            hasContext = context.isNotEmpty() || glossary.isNotEmpty(),
             hasCalculation = calculation != null,
             isRetry = isRetry,
             isContinuation = false,
@@ -53,6 +55,7 @@ object PromptBuilder {
             question = question,
             context = context,
             calculation = calculation,
+            glossary = glossary,
         )
         val messages = listOf(
             ChatTurn(role = "system", content = system),
@@ -72,10 +75,11 @@ object PromptBuilder {
         responseLanguage: ResponseLanguage = ResponseLanguage.ENGLISH,
         calculation: CalculationContext? = null,
         isRetry: Boolean = false,
+        glossary: List<GlossaryEntry> = emptyList(),
     ): BuiltPrompt {
         val system = buildSystemPrompt(
             responseLanguage = responseLanguage,
-            hasContext = context.isNotEmpty(),
+            hasContext = context.isNotEmpty() || glossary.isNotEmpty(),
             hasCalculation = calculation != null,
             isRetry = isRetry,
             isContinuation = true,
@@ -84,6 +88,7 @@ object PromptBuilder {
             question = question,
             context = context,
             calculation = calculation,
+            glossary = glossary,
         )
         val messages = listOf(
             ChatTurn(role = "system", content = system),
@@ -218,6 +223,7 @@ object PromptBuilder {
         question: String,
         context: List<ScoredChunk>,
         calculation: CalculationContext?,
+        glossary: List<GlossaryEntry> = emptyList(),
     ): String = buildString {
         if (context.isNotEmpty()) {
             val ctx = context.mapIndexed { idx, chunk ->
@@ -227,6 +233,11 @@ object PromptBuilder {
             }.joinToString("\n\n")
             append("Context:\n")
             append(ctx)
+            append("\n\n")
+        }
+        if (glossary.isNotEmpty()) {
+            append("Glossary Definitions:\n")
+            append(glossary.joinToString("\n") { "- ${it.term}: ${it.meaningEn}" })
             append("\n\n")
         }
         if (calculation != null) {

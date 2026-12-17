@@ -112,9 +112,11 @@ class SqlitePackStore(
         val tokens = normalizedQuery
             .split(WHITESPACE_REGEX)
             .map { it.replace(STRIP_PUNCTUATION_REGEX, "") }
-            .filter { it.length >= 2 }
+            .filter { it.length >= 2 && it !in STOP_WORDS }
             .distinct()
             .take(12)
+
+        if (tokens.isEmpty()) return@withContext emptyList()
 
         mutex.withLock {
             val hasTable = connection.prepare(
@@ -122,22 +124,24 @@ class SqlitePackStore(
             ).use { it.step() }
             if (!hasTable) return@withContext emptyList()
 
+            // Only match meaning_en for non-ASCII (e.g. Tamil) synonym lookups so English
+            // question words don't match unrelated definitions containing common words.
             val synonymTokens = tokens
-                .filter { it.length >= 3 && it !in STOP_WORDS }
+                .filter { token -> token.length >= 3 && token.any { it.code > 127 } }
                 .take(4)
 
-            val tokenPlaceholders = if (tokens.isEmpty()) "" else tokens.joinToString(",") { "?" }
+            val tokenPlaceholders = tokens.joinToString(",") { "?" }
             val synonymConditions = synonymTokens.joinToString(" OR ") { "LOWER(meaning_en) LIKE '%' || ? || '%'" }
 
             val whereClauses = buildList {
-                if (tokens.isNotEmpty()) add("LOWER(term) IN ($tokenPlaceholders)")
+                add("LOWER(term) IN ($tokenPlaceholders)")
                 add("(LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')")
                 if (synonymConditions.isNotEmpty()) add("($synonymConditions)")
             }.joinToString(" OR ")
 
             val sql = """
                 SELECT DISTINCT term, language, meaning_en, chunk_id,
-                    CASE WHEN ${if (tokens.isNotEmpty()) "LOWER(term) IN ($tokenPlaceholders) OR " else ""}(LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')
+                    CASE WHEN LOWER(term) IN ($tokenPlaceholders) OR (LENGTH(term) >= 3 AND ? LIKE '%' || LOWER(term) || '%')
                          THEN 0 ELSE 1 END AS match_priority
                 FROM glossary
                 WHERE $whereClauses
@@ -176,9 +180,11 @@ class SqlitePackStore(
         val WHITESPACE_REGEX = Regex("\\s+")
         val STRIP_PUNCTUATION_REGEX = Regex("^[\\p{Punct}]+|[\\p{Punct}]+$")
         val STOP_WORDS = setOf(
-            "what", "mean", "meant", "means", "meaning", "define", "definition",
-            "the", "and", "for", "with", "from", "that", "this", "are", "was",
-            "என்ன", "என்றால்", "பொருள்", "குறித்து"
+            "what", "is", "are", "of", "by", "mean", "meant", "means", "meaning",
+            "define", "definition", "the", "and", "for", "with", "from", "that",
+            "this", "was", "does", "do",
+            "என்ன", "என்றால்", "பொருள்", "குறித்து", "ஆகிய", "சொற்களின்", "சொல்",
+            "யாது", "என்பதன்", "கூறு", "கூறுக", "எழுது", "எது"
         )
     }
 }

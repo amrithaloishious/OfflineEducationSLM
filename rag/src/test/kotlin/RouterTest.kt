@@ -36,16 +36,35 @@ class RouterTest {
     @Test fun `concept questions go to retrieval`() {
         retrieval("What is a square root?")
         retrieval("What is the square root")
-        retrieval("What is the HCF of 12 and 18?")
+        retrieval("Explain Euclid's division lemma")
         retrieval("Explain prime numbers")
         retrieval("What is photosynthesis?")
-        retrieval("What is 7 times table?")
     }
 
-    @Test fun `word problems and algebra go to retrieval`() {
+    @Test fun `domain math operations route to calculator`() {
+        assertEquals(Route.UseCalculator("what is the hcf of 12 and 18?", strictMath = true), router.route("What is the HCF of 12 and 18?"))
+        assertEquals(Route.UseCalculator("what is 7 times table?", strictMath = true), router.route("What is 7 times table?"))
+        assertEquals(Route.UseCalculator("lcm of 6 and 8", strictMath = true), router.route("LCM of 6 and 8"))
+        assertEquals(Route.UseCalculator("prime factors of 60", strictMath = true), router.route("Prime factors of 60"))
+        assertEquals(Route.UseCalculator("is 17 prime?", strictMath = true), router.route("Is 17 prime?"))
+        assertEquals(Route.UseCalculator("area of circle with radius 7", strictMath = true), router.route("Area of circle with radius 7"))
+        assertEquals(Route.UseCalculator("simple interest on 1000 at 5% for 2 years", strictMath = true), router.route("Simple interest on 1000 at 5% for 2 years"))
+        assertEquals(Route.UseCalculator("10th term of ap 2, 5, 8", strictMath = true), router.route("10th term of AP 2, 5, 8"))
+    }
+
+    @Test fun `word problems go to retrieval and algebra goes to calculator`() {
         retrieval("3 pens cost 15 rupees. How much do 7 pens cost?")
-        retrieval("Solve 2x + 3 = 7")
+        assertEquals(Route.UseCalculator("2x + 3 = 7", strictMath = true), router.route("Solve 2x + 3 = 7"))
+        assertEquals(Route.UseCalculator("3x + 8 = 22", strictMath = true), router.route("solve for x: 3x + 8 = 22"))
+        assertEquals(Route.UseCalculator("x+2y=12, 4x+3y=8", strictMath = true), router.route("x+2y=12, 4x+3y=8"))
+        assertEquals(Route.UseCalculator("factorise x^2 - 5x + 6", strictMath = true), router.route("factorise x^2 - 5x + 6"))
         retrieval("A virus doubles every hour. Starting from 1, how many are there after 5 hours?")
+    }
+
+    @Test fun `greetings route to Greeting`() {
+        assertEquals(Route.Greeting, router.route("hi"))
+        assertEquals(Route.Greeting, router.route("Hello!"))
+        assertEquals(Route.Greeting, router.route("வணக்கம்"))
     }
 
     @Test fun `no operator or no digit goes to retrieval`() {

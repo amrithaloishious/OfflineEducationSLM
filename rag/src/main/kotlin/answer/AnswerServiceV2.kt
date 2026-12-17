@@ -16,6 +16,8 @@ import guard.InputGuard
 import guard.InputGuardResult
 import guard.OutputGuard
 import guard.OutputGuardResult
+import com.education.offlineslm.contracts.GlossaryEntry
+import com.education.offlineslm.contracts.RetrievalDebugTrace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -24,6 +26,7 @@ import preprocess.Preprocessed
 import preprocess.Preprocessor
 import route.Route
 import route.Router
+import kotlin.math.roundToLong
 
 /**
  * Full AnswerService (C4):
@@ -59,6 +62,7 @@ class AnswerServiceV2(
     private val maxPromptTokens: Int = 780,
     private val maxContinuationTailTokens: Int = 150,
     private val explainCalculatorResult: Boolean = false,
+    private val onDebugTrace: ((QuestionDebugTrace) -> Unit)? = null,
 ) : AnswerService {
 
     override fun answer(question: String, packId: String): Flow<AnswerEvent> =
@@ -69,78 +73,287 @@ class AnswerServiceV2(
         packId: String,
         responseLanguage: ResponseLanguage? = null,
         calculationContext: CalculationContext? = null,
-    ): Flow<AnswerEvent> = flow {
-        val pre = preprocessor.process(question)
+    ): Flow<AnswerEvent> = answerWithTrace(
+        question = question,
+        packId = packId,
+        responseLanguage = responseLanguage,
+        calculationContext = calculationContext,
+        onTrace = null,
+    )
 
-        when (val guard = inputGuard.check(pre)) {
+    fun answerWithTrace(
+        question: String,
+        packId: String,
+        responseLanguage: ResponseLanguage? = null,
+        calculationContext: CalculationContext? = null,
+        onTrace: ((QuestionDebugTrace) -> Unit)? = null,
+    ): Flow<AnswerEvent> = flow {
+        val totalStartNs = System.nanoTime()
+        fun emitTrace(trace: QuestionDebugTrace) {
+            onDebugTrace?.invoke(trace)
+            onTrace?.invoke(trace)
+        }
+
+        val preStartNs = System.nanoTime()
+        val pre = preprocessor.process(question)
+        val preprocessMs = elapsedMs(preStartNs)
+
+        val inputGuardStartNs = System.nanoTime()
+        val guard = inputGuard.check(pre)
+        val inputGuardMs = elapsedMs(inputGuardStartNs)
+        val initialLang = if (pre.isTamil) "ta" else "en"
+
+        when (guard) {
             is InputGuardResult.Refused -> {
+                emitTrace(
+                    QuestionDebugTrace(
+                        question = question,
+                        packId = packId,
+                        detectedLanguage = initialLang,
+                        detectedScripts = pre.scripts,
+                        intent = "refused",
+                        guardResult = "InputGuard: Refused(${guard.reason})",
+                        outcome = "Refused(${guard.reason})",
+                        timingsMs = QuestionTimings(
+                            preprocessMs = preprocessMs,
+                            inputGuardMs = inputGuardMs,
+                            totalMs = elapsedMs(totalStartNs),
+                        ),
+                    )
+                )
                 emit(AnswerEvent.Refused(guard.reason))
                 return@flow
             }
             InputGuardResult.Allowed -> Unit
         }
 
+        var routeMs = 0L
+        var calculatorMs = 0L
+        var intent = "retrieval"
         var activeCalculation = calculationContext
         if (activeCalculation == null) {
+            val routeStartNs = System.nanoTime()
             val route = router.route(pre.text)
-            if (route is Route.UseCalculator) {
-                when (val calc = calculator.evaluate(route.expression)) {
-                    is CalcResult.Success -> {
-                        if (!explainCalculatorResult) {
-                            emit(AnswerEvent.CalculatorResult(calc.expression, calc.result))
+            routeMs = elapsedMs(routeStartNs)
+            when (route) {
+                is Route.Greeting -> {
+                    val greetingText = if (pre.isTamil) {
+                        "வணக்கம்! உங்கள் பாடப்புத்தகம் அல்லது கணிதக் கேள்விகளைக் கேளுங்கள்."
+                    } else {
+                        "Hello! Ask me a question from your textbook or a math problem to solve."
+                    }
+                    emitTrace(
+                        QuestionDebugTrace(
+                            question = question,
+                            packId = packId,
+                            detectedLanguage = initialLang,
+                            detectedScripts = pre.scripts,
+                            intent = "greeting",
+                            guardResult = "InputGuard: Allowed",
+                            outcome = "Greeting",
+                            timingsMs = QuestionTimings(
+                                preprocessMs = preprocessMs,
+                                inputGuardMs = inputGuardMs,
+                                routeMs = routeMs,
+                                totalMs = elapsedMs(totalStartNs),
+                            ),
+                        )
+                    )
+                    emit(AnswerEvent.Token(greetingText))
+                    emit(AnswerEvent.Done(emptyList()))
+                    return@flow
+                }
+                is Route.UseCalculator -> {
+                    intent = if (explainCalculatorResult && packId.isNotBlank()) {
+                        "calculator+retrieval(${route.expression})"
+                    } else {
+                        "calculator(${route.expression})"
+                    }
+                    val calcStartNs = System.nanoTime()
+                    val calc = calculator.evaluate(route.expression)
+                    calculatorMs = elapsedMs(calcStartNs)
+                    when (calc) {
+                        is CalcResult.Success -> {
+                            val steps = calc.trace?.steps.orEmpty()
+                            if (!explainCalculatorResult) {
+                                emitTrace(
+                                    QuestionDebugTrace(
+                                        question = question,
+                                        packId = packId,
+                                        detectedLanguage = initialLang,
+                                        detectedScripts = pre.scripts,
+                                        intent = intent,
+                                        guardResult = "InputGuard: Allowed",
+                                        outcome = "CalculatorResult(${calc.expression} = ${calc.result})",
+                                        timingsMs = QuestionTimings(
+                                            preprocessMs = preprocessMs,
+                                            inputGuardMs = inputGuardMs,
+                                            routeMs = routeMs,
+                                            calculatorMs = calculatorMs,
+                                            totalMs = elapsedMs(totalStartNs),
+                                        ),
+                                    )
+                                )
+                                emit(AnswerEvent.CalculatorResult(calc.expression, calc.result, steps))
+                                return@flow
+                            }
+                            val trace = calc.trace
+                            activeCalculation = CalculationContext(
+                                expression = calc.expression,
+                                result = calc.result,
+                                formula = trace?.formula.orEmpty(),
+                                steps = steps,
+                                intermediateResults = trace?.intermediateResults.orEmpty(),
+                            )
+                        }
+                        is CalcResult.Failure -> if (calc.kind == CalcErrorKind.MATH || route.strictMath) {
+                            val msg = if (calc.kind == CalcErrorKind.SYNTAX) {
+                                "I can't solve this type yet."
+                            } else {
+                                calc.message
+                            }
+                            emitTrace(
+                                QuestionDebugTrace(
+                                    question = question,
+                                    packId = packId,
+                                    detectedLanguage = initialLang,
+                                    detectedScripts = pre.scripts,
+                                    intent = intent,
+                                    guardResult = "InputGuard: Allowed",
+                                    outcome = "CalculatorResult(${route.expression} = $msg)",
+                                    timingsMs = QuestionTimings(
+                                        preprocessMs = preprocessMs,
+                                        inputGuardMs = inputGuardMs,
+                                        routeMs = routeMs,
+                                        calculatorMs = calculatorMs,
+                                        totalMs = elapsedMs(totalStartNs),
+                                    ),
+                                )
+                            )
+                            emit(AnswerEvent.CalculatorResult(route.expression, msg))
                             return@flow
                         }
-                        val trace = calc.trace
-                        activeCalculation = CalculationContext(
-                            expression = calc.expression,
-                            result = calc.result,
-                            formula = trace?.formula.orEmpty(),
-                            steps = trace?.steps.orEmpty(),
-                            intermediateResults = trace?.intermediateResults.orEmpty(),
-                        )
+                        // Non-strict SYNTAX failure falls through to retrieval
                     }
-                    is CalcResult.Failure -> if (calc.kind == CalcErrorKind.MATH) {
-                        emit(AnswerEvent.CalculatorResult(route.expression, calc.message))
-                        return@flow
-                    }
-                    // SYNTAX failure falls through to retrieval
                 }
+                is Route.Retrieval -> Unit
             }
+        } else {
+            intent = if (packId.isNotBlank()) "calculator+retrieval" else "calculator"
         }
 
         var chunks: List<ScoredChunk> = emptyList()
+        var glossary: List<GlossaryEntry> = emptyList()
         var upstreamLanguage: ResponseLanguage? = null
+        var retrievalTrace: RetrievalDebugTrace? = null
+        var retrievalMs = 0L
+        var ragBGatePassed: Boolean? = null
+        var ragBGateReason: String? = null
 
         if (activeCalculation == null || packId.isNotBlank()) {
             emit(AnswerEvent.Retrieving)
+            val retStartNs = System.nanoTime()
             val retrievalMeta = try {
                 retriever.searchWithMeta(pre.text, packId, k)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                retrievalMs = elapsedMs(retStartNs)
                 if (activeCalculation == null) {
+                    emitTrace(
+                        QuestionDebugTrace(
+                            question = question,
+                            packId = packId,
+                            detectedLanguage = initialLang,
+                            detectedScripts = pre.scripts,
+                            intent = intent,
+                            guardResult = "InputGuard: Allowed",
+                            outcome = "Fallback(retrieval_failed)",
+                            timingsMs = QuestionTimings(
+                                preprocessMs = preprocessMs,
+                                inputGuardMs = inputGuardMs,
+                                routeMs = routeMs,
+                                calculatorMs = calculatorMs,
+                                retrievalMs = retrievalMs,
+                                totalMs = elapsedMs(totalStartNs),
+                            ),
+                        )
+                    )
                     emit(AnswerEvent.Fallback("retrieval_failed", emptyList()))
                     return@flow
                 }
                 null
             }
+            retrievalMs = elapsedMs(retStartNs)
 
             if (retrievalMeta != null) {
                 chunks = retrievalMeta.chunks
+                glossary = retrievalMeta.glossary
                 upstreamLanguage = ResponseLanguage.fromCode(retrievalMeta.queryLanguage)
+                retrievalTrace = retrievalMeta.debugTrace
             }
 
             if (activeCalculation == null) {
-                if (chunks.isEmpty()) {
+                if (chunks.isEmpty() && glossary.isEmpty()) {
+                    ragBGatePassed = false
+                    ragBGateReason = retrievalMeta?.failureReason ?: "no_confident_match"
+                    emitTrace(
+                        QuestionDebugTrace(
+                            question = question,
+                            packId = packId,
+                            detectedLanguage = retrievalMeta?.queryLanguage ?: initialLang,
+                            detectedScripts = pre.scripts,
+                            intent = intent,
+                            retrievalTrace = retrievalTrace,
+                            ragBGatePassed = ragBGatePassed,
+                            ragBGateReason = ragBGateReason,
+                            guardResult = "InputGuard: Allowed",
+                            outcome = "Fallback(no_confident_match)",
+                            timingsMs = QuestionTimings(
+                                preprocessMs = preprocessMs,
+                                inputGuardMs = inputGuardMs,
+                                routeMs = routeMs,
+                                calculatorMs = calculatorMs,
+                                retrievalMs = retrievalMs,
+                                totalMs = elapsedMs(totalStartNs),
+                            ),
+                        )
+                    )
                     emit(AnswerEvent.Fallback("no_confident_match", emptyList()))
                     return@flow
                 }
 
                 val isCrossLingual = isTamilPack(packId) && !pre.hasNonEnglishScript
-                if (!confidenceGate.isConfident(chunks, isCrossLingual = isCrossLingual)) {
+                if (chunks.isNotEmpty() && !confidenceGate.isConfident(chunks, isCrossLingual = isCrossLingual) && glossary.isEmpty()) {
+                    ragBGatePassed = false
+                    ragBGateReason = "low_confidence"
+                    emitTrace(
+                        QuestionDebugTrace(
+                            question = question,
+                            packId = packId,
+                            detectedLanguage = retrievalMeta?.queryLanguage ?: initialLang,
+                            detectedScripts = pre.scripts,
+                            intent = intent,
+                            retrievalTrace = retrievalTrace,
+                            ragBGatePassed = ragBGatePassed,
+                            ragBGateReason = ragBGateReason,
+                            guardResult = "InputGuard: Allowed",
+                            outcome = "Fallback(low_confidence)",
+                            timingsMs = QuestionTimings(
+                                preprocessMs = preprocessMs,
+                                inputGuardMs = inputGuardMs,
+                                routeMs = routeMs,
+                                calculatorMs = calculatorMs,
+                                retrievalMs = retrievalMs,
+                                totalMs = elapsedMs(totalStartNs),
+                            ),
+                        )
+                    )
                     emit(AnswerEvent.Fallback("low_confidence", chunks))
                     return@flow
                 }
+                ragBGatePassed = true
+                ragBGateReason = "ok"
             }
         }
 
@@ -149,24 +362,51 @@ class AnswerServiceV2(
             upstreamLanguage = upstreamLanguage,
             pre = pre,
         )
+        val detectedLang = retrievalTrace?.detectedLanguage ?: upstreamLanguage?.code ?: resolvedLanguage.code
 
         if (chunks.isNotEmpty()) {
             emit(AnswerEvent.Passages(chunks))
         }
 
+        val ctxStartNs = System.nanoTime()
         val used = if (chunks.isNotEmpty()) {
             ContextBuilder.fit(chunks, contextTokenBudget, generator::countTokens)
         } else {
             emptyList()
         }
+        val contextBuildMs = elapsedMs(ctxStartNs)
         if (chunks.isNotEmpty() && used.isEmpty()) {
+            emitTrace(
+                QuestionDebugTrace(
+                    question = question,
+                    packId = packId,
+                    detectedLanguage = detectedLang,
+                    detectedScripts = pre.scripts,
+                    intent = intent,
+                    retrievalTrace = retrievalTrace,
+                    ragBGatePassed = ragBGatePassed,
+                    ragBGateReason = ragBGateReason,
+                    guardResult = "InputGuard: Allowed",
+                    outcome = "Fallback(context_budget_exceeded)",
+                    timingsMs = QuestionTimings(
+                        preprocessMs = preprocessMs,
+                        inputGuardMs = inputGuardMs,
+                        routeMs = routeMs,
+                        calculatorMs = calculatorMs,
+                        retrievalMs = retrievalMs,
+                        contextBuildMs = contextBuildMs,
+                        totalMs = elapsedMs(totalStartNs),
+                    ),
+                )
+            )
             emit(AnswerEvent.Fallback("context_budget_exceeded", chunks))
             return@flow
         }
 
-        generateWithGuard(
+        val genTrace = generateWithGuard(
             chunks = chunks,
             used = used,
+            glossary = glossary,
             responseLanguage = resolvedLanguage,
             calculationContext = activeCalculation,
             buildPrompt = { isRetry ->
@@ -176,9 +416,40 @@ class AnswerServiceV2(
                     responseLanguage = resolvedLanguage,
                     calculation = activeCalculation,
                     isRetry = isRetry,
+                    glossary = glossary,
                 )
             },
             guardText = { it },
+        )
+        val lastAttempt = genTrace.attempts.lastOrNull()
+        emitTrace(
+            QuestionDebugTrace(
+                question = question,
+                packId = packId,
+                detectedLanguage = detectedLang,
+                detectedScripts = pre.scripts,
+                intent = intent,
+                retrievalTrace = retrievalTrace,
+                ragBGatePassed = ragBGatePassed,
+                ragBGateReason = ragBGateReason,
+                finalPrompt = lastAttempt?.finalPrompt,
+                rawModelOutput = lastAttempt?.rawModelOutput,
+                guardResult = lastAttempt?.guardResult ?: genTrace.outcome,
+                outcome = genTrace.outcome,
+                attempts = genTrace.attempts,
+                timingsMs = QuestionTimings(
+                    preprocessMs = preprocessMs,
+                    inputGuardMs = inputGuardMs,
+                    routeMs = routeMs,
+                    calculatorMs = calculatorMs,
+                    retrievalMs = retrievalMs,
+                    contextBuildMs = contextBuildMs,
+                    promptBuildMs = genTrace.attempts.sumOf { it.promptBuildMs },
+                    generationMs = genTrace.attempts.sumOf { it.generationMs },
+                    outputGuardMs = genTrace.attempts.sumOf { it.outputGuardMs },
+                    totalMs = elapsedMs(totalStartNs),
+                ),
+            )
         )
     }
 
@@ -235,19 +506,28 @@ class AnswerServiceV2(
         )
     }
 
+    private data class GenerationTraceResult(
+        val attempts: List<GenerationAttemptTrace>,
+        val outcome: String,
+    )
+
     private suspend fun FlowCollector<AnswerEvent>.generateWithGuard(
         chunks: List<ScoredChunk>,
         used: List<ScoredChunk>,
+        glossary: List<GlossaryEntry> = emptyList(),
         responseLanguage: ResponseLanguage,
         calculationContext: CalculationContext?,
         buildPrompt: (isRetry: Boolean) -> BuiltPrompt,
         guardText: (generated: String) -> String,
-    ) {
+    ): GenerationTraceResult {
         val replyInTamil = responseLanguage == ResponseLanguage.TAMIL
         var lastGuardReason = "output_guard_failed"
+        val attempts = mutableListOf<GenerationAttemptTrace>()
         for (attempt in 0..maxOutputRetries) {
             val isRetry = attempt > 0
+            val promptStartNs = System.nanoTime()
             val builtPrompt = buildPrompt(isRetry)
+            val promptBuildMs = elapsedMs(promptStartNs)
             val params = GenParams(
                 maxTokens = maxGenTokens,
                 temperature = if (isRetry) retryTemperature else temperature,
@@ -262,6 +542,7 @@ class AnswerServiceV2(
             // or concatenated onto a subsequent retry response.
             val generatedPieces = mutableListOf<String>()
             val generatedText = StringBuilder()
+            val genStartNs = System.nanoTime()
             try {
                 generator.generate(builtPrompt.fallbackPrompt, params).collect { token ->
                     if (token.isNotEmpty()) {
@@ -272,41 +553,115 @@ class AnswerServiceV2(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GeneratorOutOfMemoryException) {
+                val genMs = elapsedMs(genStartNs)
+                attempts += GenerationAttemptTrace(
+                    attempt = attempt + 1,
+                    isRetry = isRetry,
+                    finalPrompt = builtPrompt.fallbackPrompt,
+                    rawModelOutput = generatedText.toString(),
+                    guardResult = "GeneratorOutOfMemoryException(${e.message})",
+                    promptBuildMs = promptBuildMs,
+                    generationMs = genMs,
+                )
                 emit(AnswerEvent.Fallback("out_of_memory", chunks))
-                return
+                return GenerationTraceResult(attempts, "Fallback(out_of_memory)")
             } catch (e: GeneratorUnavailableException) {
+                val genMs = elapsedMs(genStartNs)
+                attempts += GenerationAttemptTrace(
+                    attempt = attempt + 1,
+                    isRetry = isRetry,
+                    finalPrompt = builtPrompt.fallbackPrompt,
+                    rawModelOutput = generatedText.toString(),
+                    guardResult = "GeneratorUnavailableException(${e.message})",
+                    promptBuildMs = promptBuildMs,
+                    generationMs = genMs,
+                )
                 emit(AnswerEvent.Fallback("model_unavailable", chunks))
-                return
+                return GenerationTraceResult(attempts, "Fallback(model_unavailable)")
             } catch (e: OutOfMemoryError) {
+                val genMs = elapsedMs(genStartNs)
+                attempts += GenerationAttemptTrace(
+                    attempt = attempt + 1,
+                    isRetry = isRetry,
+                    finalPrompt = builtPrompt.fallbackPrompt,
+                    rawModelOutput = generatedText.toString(),
+                    guardResult = "OutOfMemoryError(${e.message})",
+                    promptBuildMs = promptBuildMs,
+                    generationMs = genMs,
+                )
                 emit(AnswerEvent.Fallback("out_of_memory", chunks))
-                return
+                return GenerationTraceResult(attempts, "Fallback(out_of_memory)")
             } catch (e: Exception) {
+                val genMs = elapsedMs(genStartNs)
+                attempts += GenerationAttemptTrace(
+                    attempt = attempt + 1,
+                    isRetry = isRetry,
+                    finalPrompt = builtPrompt.fallbackPrompt,
+                    rawModelOutput = generatedText.toString(),
+                    guardResult = "GeneratorException(${e::class.simpleName}: ${e.message})",
+                    promptBuildMs = promptBuildMs,
+                    generationMs = genMs,
+                )
                 emit(AnswerEvent.Fallback("generator_failed", chunks))
-                return
+                return GenerationTraceResult(attempts, "Fallback(generator_failed)")
             }
+            val generationMs = elapsedMs(genStartNs)
+            val rawOutput = generatedText.toString()
 
             if (generatedPieces.isEmpty()) {
                 lastGuardReason = "empty_generation"
+                attempts += GenerationAttemptTrace(
+                    attempt = attempt + 1,
+                    isRetry = isRetry,
+                    finalPrompt = builtPrompt.fallbackPrompt,
+                    rawModelOutput = rawOutput,
+                    guardResult = "OutputGuard: Failed(empty_generation)",
+                    promptBuildMs = promptBuildMs,
+                    generationMs = generationMs,
+                )
                 continue
             }
 
-            when (
-                val outCheck = outputGuard.check(
-                    answerText = guardText(generatedText.toString()),
-                    citedChunks = used,
-                    requireTamil = replyInTamil,
-                    calculation = calculationContext,
-                )
-            ) {
+            val guardStartNs = System.nanoTime()
+            val outCheck = outputGuard.check(
+                answerText = guardText(rawOutput),
+                citedChunks = used,
+                requireTamil = replyInTamil,
+                calculation = calculationContext,
+                glossary = glossary,
+            )
+            val outputGuardMs = elapsedMs(guardStartNs)
+
+            when (outCheck) {
                 is OutputGuardResult.Passed -> {
+                    attempts += GenerationAttemptTrace(
+                        attempt = attempt + 1,
+                        isRetry = isRetry,
+                        finalPrompt = builtPrompt.fallbackPrompt,
+                        rawModelOutput = rawOutput,
+                        guardResult = "OutputGuard: Passed(citations=${outCheck.citations})",
+                        promptBuildMs = promptBuildMs,
+                        generationMs = generationMs,
+                        outputGuardMs = outputGuardMs,
+                    )
                     for (piece in generatedPieces) {
                         emit(AnswerEvent.Token(piece))
                     }
                     emit(AnswerEvent.Done(outCheck.citations))
-                    return
+                    return GenerationTraceResult(attempts, "Done(citations=${outCheck.citations.size})")
                 }
                 is OutputGuardResult.Failed -> {
                     lastGuardReason = outCheck.reason
+                    attempts += GenerationAttemptTrace(
+                        attempt = attempt + 1,
+                        isRetry = isRetry,
+                        finalPrompt = builtPrompt.fallbackPrompt,
+                        rawModelOutput = rawOutput,
+                        guardResult = "OutputGuard: Failed(${outCheck.reason})",
+                        promptBuildMs = promptBuildMs,
+                        generationMs = generationMs,
+                        outputGuardMs = outputGuardMs,
+                    )
                 }
             }
         }
@@ -316,12 +671,17 @@ class AnswerServiceV2(
         } else {
             "output_guard_$lastGuardReason"
         }
-        if (calculationContext != null && chunks.isEmpty()) {
+        return if (calculationContext != null && chunks.isEmpty()) {
             emit(AnswerEvent.CalculatorResult(calculationContext.expression, calculationContext.result))
+            GenerationTraceResult(attempts, "CalculatorResult(${calculationContext.expression} = ${calculationContext.result})")
         } else {
             emit(AnswerEvent.Fallback(fallbackReason, chunks))
+            GenerationTraceResult(attempts, "Fallback($fallbackReason)")
         }
     }
+
+    private fun elapsedMs(startNs: Long): Long =
+        ((System.nanoTime() - startNs) / 1_000_000.0).roundToLong().coerceAtLeast(0L)
 
     private fun resolveResponseLanguage(
         explicitLanguage: ResponseLanguage?,

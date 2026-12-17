@@ -27,9 +27,21 @@ class ParserCalculator(private val maxLength: Int = 200) : Calculator {
         if (expr.isEmpty()) return CalcResult.Failure(CalcErrorKind.SYNTAX, "Empty expression")
         if (expr.length > maxLength) return CalcResult.Failure(CalcErrorKind.SYNTAX, "Expression is too long")
         UnitConverter.tryConvert(expr)?.let { return it }
+        NaturalMathQuery.tryExecute(expr, this)?.let { return it }
         if (expr.startsWith("fraction(") && expr.endsWith(")")) {
             val inner = expr.removePrefix("fraction(").removeSuffix(")").trim()
             return evaluateFraction(inner)
+        }
+        if (expr.contains('=')) {
+            return evaluateEquationOrSystem(expr)
+        }
+        if (expr.startsWith("factorise ") || expr.startsWith("factorize ")) {
+            val poly = expr.substringAfter(' ').trim()
+            return evaluateFactorise(poly)
+        }
+        if (expr.startsWith("simplify ")) {
+            val poly = expr.substringAfter(' ').trim()
+            return evaluateSimplify(poly)
         }
         return try {
             val steps = mutableListOf<String>()
@@ -49,6 +61,234 @@ class ParserCalculator(private val maxLength: Int = 200) : Calculator {
         } catch (e: ArithmeticException) {
             CalcResult.Failure(CalcErrorKind.MATH, "Cannot calculate this")
         }
+    }
+
+    private fun evaluateEquationOrSystem(expr: String): CalcResult {
+        return try {
+            if (expr.contains(',')) {
+                val eqs = expr.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                if (eqs.size != 2) {
+                    return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+                }
+                val vars = expr.filter { it in 'a'..'z' }.toSet().sorted()
+                if (vars.size != 2) {
+                    return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+                }
+                val v1 = vars[0]
+                val v2 = vars[1]
+                val (a1, b1, c1) = parseLinearTwoVarEquation(eqs[0], v1, v2)
+                val (a2, b2, c2) = parseLinearTwoVarEquation(eqs[1], v1, v2)
+                val det = a1 * b2 - a2 * b1
+                if (det.isZero()) {
+                    return CalcResult.Failure(
+                        CalcErrorKind.MATH,
+                        "No unique solution: the two equations are parallel or coincident"
+                    )
+                }
+                val xVal = (c1 * b2 - c2 * b1) / det
+                val yVal = (a1 * c2 - a2 * c1) / det
+                val answer = "$v1 = $xVal, $v2 = $yVal"
+                val steps = listOf(
+                    "System: (${a1})$v1 + (${b1})$v2 = $c1 and (${a2})$v1 + (${b2})$v2 = $c2",
+                    "Determinant D = ($a1)($b2) - ($a2)($b1) = $det",
+                    "$v1 = (($c1)($b2) - ($c2)($b1)) / $det = $xVal",
+                    "$v2 = (($a1)($c2) - ($a2)($c1)) / $det = $yVal"
+                )
+                val trace = CalculationTrace(
+                    formula = "2x2 Linear System (Cramer's Rule)",
+                    inputs = mapOf("eq1" to eqs[0], "eq2" to eqs[1]),
+                    steps = steps,
+                    finalAnswer = answer
+                )
+                return CalcResult.Success(expr, answer, trace)
+            }
+
+            val sides = expr.split('=')
+            if (sides.size != 2) {
+                return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+            }
+            val vars = expr.filter { it in 'a'..'z' }.toSet()
+            if (vars.size != 1) {
+                return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+            }
+            val v = vars.first()
+            val (l2, l1, l0) = parseQuadraticSide(sides[0], v)
+            val (r2, r1, r0) = parseQuadraticSide(sides[1], v)
+            val a = l2 - r2
+            val b = l1 - r1
+            val c = l0 - r0
+
+            val rawResult = if (!a.isZero()) {
+                polynomialEngine(
+                    "quadratic_equation_solver",
+                    mapOf("a" to "$a", "b" to "$b", "c" to "$c")
+                )
+            } else {
+                polynomialEngine(
+                    "linear_equation_solver",
+                    mapOf("a" to "$b", "b" to "$c", "c" to "0")
+                )
+            }
+
+            if (rawResult is CalcResult.Success && v != 'x') {
+                val renamedAnswer = rawResult.result.replace("x", v.toString())
+                val renamedTrace = rawResult.trace?.copy(
+                    steps = rawResult.trace.steps.map { it.replace("x", v.toString()) },
+                    finalAnswer = renamedAnswer
+                )
+                CalcResult.Success(expr, renamedAnswer, renamedTrace)
+            } else if (rawResult is CalcResult.Success) {
+                rawResult.copy(expression = expr)
+            } else {
+                rawResult
+            }
+        } catch (e: CalcSyntax) {
+            CalcResult.Failure(CalcErrorKind.SYNTAX, e.message ?: "I can't solve this type yet")
+        } catch (e: CalcMath) {
+            CalcResult.Failure(CalcErrorKind.MATH, e.message ?: "Cannot calculate this")
+        } catch (_: Exception) {
+            CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+        }
+    }
+
+    private fun evaluateFactorise(poly: String): CalcResult {
+        return try {
+            val vars = poly.filter { it in 'a'..'z' }.toSet()
+            if (vars.size != 1) return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+            val v = vars.first()
+            val (a, b, c) = parseQuadraticSide(poly, v)
+            if (a.isZero()) {
+                return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+            }
+            val res = polynomialEngine(
+                "polynomial_factorizer",
+                mapOf("a" to "$a", "b" to "$b", "c" to "$c")
+            )
+            if (res is CalcResult.Success && v != 'x') {
+                val renamed = res.result.replace("x", v.toString())
+                res.copy(
+                    expression = "factorise $poly",
+                    result = renamed,
+                    trace = res.trace?.copy(
+                        steps = res.trace.steps.map { it.replace("x", v.toString()) },
+                        finalAnswer = renamed
+                    )
+                )
+            } else if (res is CalcResult.Success) {
+                res.copy(expression = "factorise $poly")
+            } else {
+                res
+            }
+        } catch (_: Exception) {
+            CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+        }
+    }
+
+    private fun evaluateSimplify(poly: String): CalcResult {
+        return try {
+            val vars = poly.filter { it in 'a'..'z' }.toSet()
+            if (vars.isEmpty()) return evaluate(poly)
+            if (vars.size != 1) return CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+            val v = vars.first()
+            val (a, b, c) = parseQuadraticSide(poly, v)
+            val terms = buildList {
+                if (!a.isZero()) add(if (a == Rational.ONE) "${v}^2" else "${a}${v}^2")
+                if (!b.isZero()) add(if (b == Rational.ONE) "$v" else "${b}$v")
+                if (!c.isZero() || isEmpty()) add("$c")
+            }.joinToString(" + ").replace("+ -", "- ")
+            val trace = CalculationTrace(
+                formula = "Combine Like Terms",
+                inputs = mapOf("expression" to poly),
+                steps = listOf("Collect coefficients of ${v}^2, $v, and constants", "Simplified: $terms"),
+                finalAnswer = terms
+            )
+            CalcResult.Success("simplify $poly", terms, trace)
+        } catch (_: Exception) {
+            CalcResult.Failure(CalcErrorKind.SYNTAX, "I can't solve this type yet")
+        }
+    }
+
+    /** Parses a linear expression in [v1], [v2] on each side of '=' into (coeffV1, coeffV2, rhsConstant). */
+    private fun parseLinearTwoVarEquation(eq: String, v1: Char, v2: Char): Triple<Rational, Rational, Rational> {
+        val sides = eq.split('=')
+        if (sides.size != 2) throw CalcSyntax("Expected '=' in equation")
+        val lhs = parseLinearTwoVarSide(sides[0], v1, v2)
+        val rhs = parseLinearTwoVarSide(sides[1], v1, v2)
+        return Triple(
+            lhs.first - rhs.first,
+            lhs.second - rhs.second,
+            rhs.third - lhs.third
+        )
+    }
+
+    private fun parseLinearTwoVarSide(side: String, v1: Char, v2: Char): Triple<Rational, Rational, Rational> {
+        val terms = splitAdditiveTerms(side)
+        var c1 = Rational.ZERO
+        var c2 = Rational.ZERO
+        var c0 = Rational.ZERO
+        for (term in terms) {
+            when {
+                term.endsWith(v1) -> {
+                    val coeffStr = term.dropLast(1)
+                    c1 += parseCoeff(coeffStr)
+                }
+                term.endsWith(v2) -> {
+                    val coeffStr = term.dropLast(1)
+                    c2 += parseCoeff(coeffStr)
+                }
+                term.none { it in 'a'..'z' } -> {
+                    c0 += Rational.parse(term)
+                }
+                else -> throw CalcSyntax("Unsupported term '$term'")
+            }
+        }
+        return Triple(c1, c2, c0)
+    }
+
+    /** Parses one side of a single-variable polynomial (up to degree 2) into (c2, c1, c0). */
+    private fun parseQuadraticSide(side: String, v: Char): Triple<Rational, Rational, Rational> {
+        val terms = splitAdditiveTerms(side)
+        var c2 = Rational.ZERO
+        var c1 = Rational.ZERO
+        var c0 = Rational.ZERO
+        for (term in terms) {
+            val sqSuffix = "${v}^2"
+            when {
+                term.endsWith(sqSuffix) -> {
+                    c2 += parseCoeff(term.dropLast(sqSuffix.length))
+                }
+                term.endsWith(v) -> {
+                    c1 += parseCoeff(term.dropLast(1))
+                }
+                term.none { it in 'a'..'z' } -> {
+                    c0 += Rational.parse(term)
+                }
+                else -> throw CalcSyntax("Unsupported term '$term'")
+            }
+        }
+        return Triple(c2, c1, c0)
+    }
+
+    private fun splitAdditiveTerms(side: String): List<String> {
+        val compact = side.replace(" ", "").replace("*", "")
+        if (compact.isEmpty()) throw CalcSyntax("Empty equation side")
+        val terms = mutableListOf<String>()
+        var start = 0
+        for (i in 1 until compact.length) {
+            val ch = compact[i]
+            if ((ch == '+' || ch == '-') && compact[i - 1] != '^' && compact[i - 1] != '/') {
+                terms += compact.substring(start, i)
+                start = i
+            }
+        }
+        terms += compact.substring(start)
+        return terms.map { it.removePrefix("+") }.filter { it.isNotEmpty() }
+    }
+
+    private fun parseCoeff(raw: String): Rational = when (raw) {
+        "", "+" -> Rational.ONE
+        "-" -> -Rational.ONE
+        else -> Rational.parse(raw)
     }
 
     /**
@@ -568,7 +808,7 @@ class ParserCalculator(private val maxLength: Int = 200) : Calculator {
                             val twoADec = twoA.toBigDecimal()
                             val x1 = format(bDec.negate().add(sqrtDec).divide(twoADec, MC))
                             val x2 = format(bDec.negate().subtract(sqrtDec).divide(twoADec, MC))
-                            steps.add("sqrt(D) ≈ ${format(sqrtDec)}")
+                            steps.add("sqrt(D) â‰ˆ ${format(sqrtDec)}")
                             steps.add("x1 = $x1, x2 = $x2")
                             formatted = "x1 = $x1, x2 = $x2"
                         }
@@ -582,11 +822,11 @@ class ParserCalculator(private val maxLength: Int = 200) : Calculator {
                         val real = format((-b / twoA).toBigDecimal())
                         val imag = format(sqrtAbsD.divide(twoA.toBigDecimal().abs(), MC))
                         steps.add("D < 0, complex conjugate roots")
-                        steps.add("x = $real ± ${imag}i")
+                        steps.add("x = $real Â± ${imag}i")
                         formatted = "x1 = $real + ${imag}i, x2 = $real - ${imag}i"
                     }
                     val trace = CalculationTrace(
-                        formula = "x = (-b ± sqrt(b^2 - 4ac)) / (2a)",
+                        formula = "x = (-b Â± sqrt(b^2 - 4ac)) / (2a)",
                         inputs = mapOf("a" to "$a", "b" to "$b", "c" to "$c"),
                         steps = steps,
                         intermediateResults = mapOf("discriminant" to "$d"),
@@ -1396,8 +1636,8 @@ private fun gcdWithSteps(a: BigInteger, b: BigInteger, steps: MutableList<String
 private fun normalizeBinaryOp(raw: String): String = when (raw.trim().lowercase()) {
     "add", "plus", "+" -> "+"
     "subtract", "sub", "minus", "-" -> "-"
-    "multiply", "mul", "times", "*", "x", "×" -> "*"
-    "divide", "div", "/", "÷" -> "/"
+    "multiply", "mul", "times", "*", "x", "Ã—" -> "*"
+    "divide", "div", "/", "Ã·" -> "/"
     else -> raw.trim()
 }
 

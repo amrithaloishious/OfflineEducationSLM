@@ -165,8 +165,20 @@ fun ChatScreen(
                                     )
                                 }
                                 is AnswerEvent.CalculatorResult -> {
+                                    val calcDisplay = if (event.working.isNotEmpty()) {
+                                        buildString {
+                                            appendLine("${event.expression} → ${event.result}")
+                                            appendLine()
+                                            appendLine("Steps:")
+                                            event.working.forEachIndexed { idx, step ->
+                                                appendLine("${idx + 1}. $step")
+                                            }
+                                        }.trimEnd()
+                                    } else {
+                                        "${event.expression} = ${event.result}"
+                                    }
                                     messages[botIndex] = ChatMessage(
-                                        text = "${event.expression} = ${event.result}",
+                                        text = calcDisplay,
                                         isUser = false,
                                         isCalculator = true
                                     )

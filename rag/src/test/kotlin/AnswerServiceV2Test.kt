@@ -49,14 +49,22 @@ class AnswerServiceV2Test {
         assertEquals(listOf<AnswerEvent>(AnswerEvent.Refused("prompt_injection")), refused)
 
         val calc = service.answer("Calculate 12 * (7 + 5)", "math10").toList()
-        assertEquals(listOf<AnswerEvent>(AnswerEvent.CalculatorResult("12 * (7 + 5)", "144")), calc)
+        val calcEvent = assertIs<AnswerEvent.CalculatorResult>(calc.single())
+        assertEquals("12 * (7 + 5)", calcEvent.expression)
+        assertEquals("144", calcEvent.result)
+        assertTrue(calcEvent.working.isNotEmpty())
 
-        val rag = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val rag = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
         assertIs<AnswerEvent.Retrieving>(rag[0])
         assertIs<AnswerEvent.Passages>(rag[1])
         assertTrue(rag.any { it is AnswerEvent.Token })
         val done = assertIs<AnswerEvent.Done>(rag.last())
         assertTrue("math10_c01_s03" in done.citations)
+
+        val hcfCalc = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val hcfEvent = assertIs<AnswerEvent.CalculatorResult>(hcfCalc.single())
+        assertEquals("6", hcfEvent.result)
+        assertTrue(hcfEvent.working.isNotEmpty())
 
         val fallback = service.answer("What is photosynthesis?", "math10").toList()
         assertIs<AnswerEvent.Retrieving>(fallback[0])
@@ -128,7 +136,7 @@ class AnswerServiceV2Test {
             override fun countTokens(text: String): Int = 5
         }
         val service = AnswerServiceV2(FakeRetriever(), oomGen)
-        val events = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val events = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
 
         assertIs<AnswerEvent.Retrieving>(events[0])
         val passages = assertIs<AnswerEvent.Passages>(events[1])
@@ -206,7 +214,7 @@ class AnswerServiceV2Test {
         val collected = mutableListOf<AnswerEvent>()
 
         val job = launch {
-            service.answer("What is the HCF of 12 and 18?", "math10").collect {
+            service.answer("Explain Euclid's division lemma for 12 and 18", "math10").collect {
                 collected += it
             }
         }
@@ -222,7 +230,7 @@ class AnswerServiceV2Test {
     @Test
     fun `flow take cancels cleanly without emitting Fallback`() = runBlocking<Unit> {
         val service = AnswerServiceV2(FakeRetriever(), FakeGenerator(delayMs = 10))
-        val events = service.answer("What is the HCF of 12 and 18?", "math10").take(3).toList()
+        val events = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").take(3).toList()
 
         assertEquals(3, events.size)
         assertIs<AnswerEvent.Retrieving>(events[0])
@@ -242,7 +250,7 @@ class AnswerServiceV2Test {
         val service = AnswerServiceV2(FakeRetriever(), cancellingGen)
 
         assertFailsWith<CancellationException> {
-            service.answer("What is the HCF of 12 and 18?", "math10").toList()
+            service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
         }
     }
 
@@ -274,7 +282,7 @@ class AnswerServiceV2Test {
             override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
         }
         val service = AnswerServiceV2(FakeRetriever(), recordingGen)
-        val events = service.answer("What is the HCF of 12 and 18?", "math10").toList()
+        val events = service.answer("Explain Euclid's division lemma for 12 and 18", "math10").toList()
 
         assertEquals(2, capturedParams.size)
         for (p in capturedParams) {
@@ -379,7 +387,7 @@ class AnswerServiceV2Test {
         )
         val service = AnswerServiceV2(neverRetrieve, recordingGen)
         val events = service.continueAnswer(
-            previousQuestion = "What is the HCF of 12 and 18?",
+            previousQuestion = "Explain Euclid's division lemma for 12 and 18",
             partialAnswer = "The highest common",
             passages = chunks,
             packId = "math10",
@@ -389,7 +397,7 @@ class AnswerServiceV2Test {
         assertTrue(events.any { it is AnswerEvent.Token })
         val done = assertIs<AnswerEvent.Done>(events.last())
         assertEquals(listOf("math10_c01_s03"), done.citations)
-        assertTrue("Question: What is the HCF of 12 and 18?" in capturedPrompt)
+        assertTrue("Question: Explain Euclid's division lemma for 12 and 18" in capturedPrompt)
         assertTrue(capturedPrompt.endsWith("<|im_start|>assistant\n<think>\n\n</think>\n\nThe highest common"))
     }
 
@@ -422,7 +430,7 @@ class AnswerServiceV2Test {
             maxContinuationTailTokens = 50,
         )
         val events = service.continueAnswer(
-            previousQuestion = "What is the HCF of 12 and 18?",
+            previousQuestion = "Explain Euclid's division lemma for 12 and 18",
             partialAnswer = longPartial,
             passages = chunks,
             packId = "math10",
@@ -438,7 +446,7 @@ class AnswerServiceV2Test {
     fun `continueAnswer with empty passages emits Fallback without calling Generator`() = runBlocking<Unit> {
         val service = AnswerServiceV2(neverRetrieve, neverGenerate)
         val events = service.continueAnswer(
-            previousQuestion = "What is the HCF of 12 and 18?",
+            previousQuestion = "Explain Euclid's division lemma for 12 and 18",
             partialAnswer = "The HCF",
             passages = emptyList(),
             packId = "math10",
@@ -446,5 +454,48 @@ class AnswerServiceV2Test {
 
         val fallback = assertIs<AnswerEvent.Fallback>(events.single())
         assertEquals("no_previous_context", fallback.reason)
+    }
+
+    @Test
+    fun `greetings, equations, systems, and unsupported math route without retrieval`() = runBlocking<Unit> {
+        val service = AnswerServiceV2(neverRetrieve, neverGenerate)
+
+        val hi = service.answer("hi", "math10").toList()
+        assertTrue(hi.first() is AnswerEvent.Token)
+        assertIs<AnswerEvent.Done>(hi.last())
+
+        val linear = service.answer("solve for x: 3x + 8 = 22", "math10").toList()
+        val linearCalc = assertIs<AnswerEvent.CalculatorResult>(linear.single())
+        assertEquals("x = 14/3", linearCalc.result)
+        assertTrue(linearCalc.working.isNotEmpty())
+
+        val system = service.answer("x+2y=12, 4x+3y=8", "math10").toList()
+        val systemCalc = assertIs<AnswerEvent.CalculatorResult>(system.single())
+        assertEquals("x = -4, y = 8", systemCalc.result)
+        assertTrue(systemCalc.working.isNotEmpty())
+
+        val cubic = service.answer("solve x^3 + 2x + 1 = 0", "math10").toList()
+        val cubicCalc = assertIs<AnswerEvent.CalculatorResult>(cubic.single())
+        assertEquals("I can't solve this type yet.", cubicCalc.result)
+
+        val lcm = service.answer("LCM of 6 and 8", "math10").toList()
+        val lcmCalc = assertIs<AnswerEvent.CalculatorResult>(lcm.single())
+        assertEquals("24", lcmCalc.result)
+        assertTrue(lcmCalc.working.isNotEmpty())
+
+        val si = service.answer("Simple interest on 1000 at 5% for 2 years", "math10").toList()
+        val siCalc = assertIs<AnswerEvent.CalculatorResult>(si.single())
+        assertTrue("100" in siCalc.result)
+        assertTrue(siCalc.working.isNotEmpty())
+
+        val ap = service.answer("10th term of AP 2, 5, 8", "math10").toList()
+        val apCalc = assertIs<AnswerEvent.CalculatorResult>(ap.single())
+        assertEquals("29", apCalc.result)
+        assertTrue(apCalc.working.isNotEmpty())
+
+        val geo = service.answer("Area of rectangle length 5 width 3", "math10").toList()
+        val geoCalc = assertIs<AnswerEvent.CalculatorResult>(geo.single())
+        assertEquals("15", geoCalc.result)
+        assertTrue(geoCalc.working.isNotEmpty())
     }
 }

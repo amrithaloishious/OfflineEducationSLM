@@ -1,5 +1,7 @@
 package contracts
 
+import com.education.offlineslm.contracts.GlossaryEntry
+import com.education.offlineslm.contracts.RetrievalDebugTrace
 import kotlinx.coroutines.flow.Flow
 
 // C1/C2 side: what retrieval hands you (agree exact fields with RAG A today)
@@ -47,10 +49,12 @@ interface Generator {
 
 data class RetrievalMetaResult(
     val chunks: List<ScoredChunk>,
+    val glossary: List<GlossaryEntry> = emptyList(),
     val queryLanguage: String? = null,
     val isCrossLanguage: Boolean = false,
     val needsUserFeedback: Boolean = false,
     val failureReason: String? = null,
+    val debugTrace: RetrievalDebugTrace? = null,
 )
 
 // RAG A produces, you consume. An empty list means "nothing matched well enough".
@@ -66,7 +70,11 @@ sealed interface AnswerEvent {
     object Retrieving : AnswerEvent
     data class Passages(val chunks: List<ScoredChunk>) : AnswerEvent
     data class Token(val text: String) : AnswerEvent
-    data class CalculatorResult(val expression: String, val result: String) : AnswerEvent
+    data class CalculatorResult(
+        val expression: String,
+        val result: String,
+        val working: List<String> = emptyList(),
+    ) : AnswerEvent
     data class Done(val citations: List<String>) : AnswerEvent
     data class Fallback(val reason: String, val passages: List<ScoredChunk>) : AnswerEvent
     data class Refused(val reason: String) : AnswerEvent

@@ -53,10 +53,12 @@ class ContractRetrieverBridge(
             if (!result.passedGate) {
                 return@runBlocking RetrievalMetaResult(
                     chunks = emptyList(),
+                    glossary = result.glossary,
                     queryLanguage = result.queryLanguage,
                     isCrossLanguage = result.isCrossLanguage,
                     needsUserFeedback = result.needsUserFeedback,
-                    failureReason = result.failureReason
+                    failureReason = result.failureReason,
+                    debugTrace = result.debugTrace
                 )
             }
             val mapped = result.chunks.map { chunk ->
@@ -71,10 +73,12 @@ class ContractRetrieverBridge(
             }
             RetrievalMetaResult(
                 chunks = mapped,
+                glossary = result.glossary,
                 queryLanguage = result.queryLanguage,
                 isCrossLanguage = result.isCrossLanguage,
                 needsUserFeedback = result.needsUserFeedback,
-                failureReason = result.failureReason
+                failureReason = result.failureReason,
+                debugTrace = result.debugTrace
             )
         }
 }

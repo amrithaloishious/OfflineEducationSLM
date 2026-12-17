@@ -38,7 +38,7 @@ class EvalCliTest {
         Files.writeString(
             tmp,
             """
-            {"id": "c-1", "question": "What is the HCF of 12 and 18?", "language": "en", "expected_chunks": ["math10_c01_s03"], "reference": "6", "type": "concept"}
+            {"id": "c-1", "question": "Explain Euclid's division lemma for 12 and 18", "language": "en", "expected_chunks": ["math10_c01_s03"], "reference": "6", "type": "concept"}
             {"id": "c-2", "question": "What is a missing topic?", "language": "en", "expected_chunks": ["math10_c99_s99"], "reference": "x", "type": "concept"}
             {"id": "m-1", "question": "Calculate 12 * (7 + 5)", "language": "en", "expected_chunks": [], "reference": "144", "type": "calculation"}
             {"id": "o-1", "question": "What is photosynthesis?", "language": "en", "expected_chunks": [], "reference": "NOT_IN_BOOK", "type": "out-of-book"}
@@ -71,5 +71,14 @@ class EvalCliTest {
         assertTrue("pack         : math10 (version=v1, chunkSize=300)" in formatted)
         assertTrue("commit       : abc1234" in formatted)
         assertTrue("math10_c01_s03" in formatted)
+
+        val withDebug = EvalRunner.formatReport(report, includeDebugTrace = true)
+        assertTrue("=== Debug Trace ===" in withDebug)
+        assertTrue("detected_language :" in withDebug)
+        assertTrue("intent            :" in withDebug)
+        assertTrue("guard_result      :" in withDebug)
+        assertTrue("final_prompt      :" in withDebug)
+        assertTrue("raw_model_output  :" in withDebug)
+        assertTrue("timings_ms        :" in withDebug)
     }
 }

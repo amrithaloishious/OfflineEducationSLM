@@ -177,6 +177,7 @@ class AppServices(context: Context) {
             temperature = modelConfig.temperature,
             topP = modelConfig.topP,
             topK = modelConfig.topK,
+            onDebugTrace = { trace -> Log.d(TAG, trace.formatPretty()) },
         )
     }
 
