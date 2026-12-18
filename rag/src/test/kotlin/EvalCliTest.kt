@@ -38,7 +38,7 @@ class EvalCliTest {
         Files.writeString(
             tmp,
             """
-            {"id": "c-1", "question": "What is the HCF of 12 and 18?", "language": "en", "expected_chunks": ["math10_c01_s03"], "reference": "6", "type": "concept"}
+            {"id": "c-1", "question": "Explain Euclid's division lemma for 12 and 18", "language": "en", "expected_chunks": ["math10_c01_s03"], "reference": "6", "type": "concept"}
             {"id": "c-2", "question": "What is a missing topic?", "language": "en", "expected_chunks": ["math10_c99_s99"], "reference": "x", "type": "concept"}
             {"id": "m-1", "question": "Calculate 12 * (7 + 5)", "language": "en", "expected_chunks": [], "reference": "144", "type": "calculation"}
             {"id": "o-1", "question": "What is photosynthesis?", "language": "en", "expected_chunks": [], "reference": "NOT_IN_BOOK", "type": "out-of-book"}
@@ -55,7 +55,6 @@ class EvalCliTest {
             packVersion = "v1",
             chunkSize = "300",
             commit = "abc1234",
-            liteMode = false,
         )
         val report = EvalRunner(service).run(questions, metadata)
 
@@ -72,23 +71,14 @@ class EvalCliTest {
         assertTrue("pack         : math10 (version=v1, chunkSize=300)" in formatted)
         assertTrue("commit       : abc1234" in formatted)
         assertTrue("math10_c01_s03" in formatted)
-    }
 
-    @Test
-    fun `eval runner passes concept check in Lite mode when passages are returned`() {
-        val tmp = Files.createTempFile("golden-lite", ".jsonl")
-        Files.writeString(
-            tmp,
-            """{"id": "t-1", "question": "அம்மா என்பது என்ன?", "language": "ta", "expected_chunks": ["tam_c01_s01"], "reference": "mother", "type": "concept"}""",
-        )
-        val chunk = ScoredChunk("tam_c01_s01", "அம்மா என்பது தாய்.", "இயல் 1", 1, 1.0, 0.9)
-        val service = AnswerServiceV2(FakeRetriever(listOf(chunk)), FakeGenerator(delayMs = 0))
-        val report = EvalRunner(service).run(
-            GoldenSet.load(tmp),
-            EvalMetadata("stub", "none", "tamil10", "v1", "300", "abc", liteMode = true),
-        )
-        assertEquals(CheckStatus.PASS, report.results.single().chunkStatus)
-        assertEquals(CheckStatus.PASS, report.results.single().outcomeStatus)
-        assertTrue(report.results.single().events.last() is AnswerEvent.Fallback)
+        val withDebug = EvalRunner.formatReport(report, includeDebugTrace = true)
+        assertTrue("=== Debug Trace ===" in withDebug)
+        assertTrue("detected_language :" in withDebug)
+        assertTrue("intent            :" in withDebug)
+        assertTrue("guard_result      :" in withDebug)
+        assertTrue("final_prompt      :" in withDebug)
+        assertTrue("raw_model_output  :" in withDebug)
+        assertTrue("timings_ms        :" in withDebug)
     }
 }

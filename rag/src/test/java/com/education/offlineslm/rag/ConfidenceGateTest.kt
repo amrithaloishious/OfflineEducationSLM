@@ -33,10 +33,18 @@ class ConfidenceGateTest {
         val strongChunk = ScoredChunk(
             chunkId = "c1",
             text = "Sample",
+            keywordScore = 4.2f,
             vectorScore = 0.80f,
             rrfScore = 0.032f
         )
-        val decision = gate.evaluate(listOf(strongChunk), isCrossLanguage = false)
+        val decision = gate.evaluate(
+            chunks = listOf(strongChunk),
+            isCrossLanguage = false,
+            keywordTop5Ids = setOf("c1"),
+            vectorTop5Ids = setOf("c1"),
+            vectorTopScoreGap = 0.10f,
+            hasKeywordEvidence = true
+        )
         assertEquals(ConfidenceLevel.HIGH, decision.level)
         assertTrue(decision.passed)
         assertFalse(decision.needsFeedback)
@@ -47,13 +55,42 @@ class ConfidenceGateTest {
         val moderateChunk = ScoredChunk(
             chunkId = "c1",
             text = "Sample",
+            keywordScore = 2.0f,
             vectorScore = 0.45f,
             rrfScore = 0.016f
         )
-        val decision = gate.evaluate(listOf(moderateChunk), isCrossLanguage = false)
+        val decision = gate.evaluate(
+            chunks = listOf(moderateChunk),
+            isCrossLanguage = false,
+            keywordTop5Ids = setOf("c1"),
+            vectorTop5Ids = setOf("c2"),
+            vectorTopScoreGap = 0.02f,
+            hasKeywordEvidence = true
+        )
         assertEquals(ConfidenceLevel.UNCERTAIN, decision.level)
         assertTrue(decision.passed)
         assertTrue(decision.needsFeedback)
+    }
+
+    @Test
+    fun evaluate_flatVectorWithoutKeywordEvidence_returnsLow() {
+        val outOfDomainChunk = ScoredChunk(
+            chunkId = "c1",
+            text = "Sample",
+            keywordScore = null,
+            vectorScore = 0.865f,
+            rrfScore = 0.0164f
+        )
+        val decision = gate.evaluate(
+            chunks = listOf(outOfDomainChunk),
+            isCrossLanguage = false,
+            keywordTop5Ids = emptySet(),
+            vectorTop5Ids = setOf("c1", "c2", "c3"),
+            vectorTopScoreGap = 0.015f,
+            hasKeywordEvidence = false
+        )
+        assertEquals(ConfidenceLevel.LOW, decision.level)
+        assertFalse(decision.passed)
     }
 
     @Test

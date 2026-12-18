@@ -4,6 +4,7 @@ import android.content.Context
 import com.education.offlineslm.contracts.GenerationOutOfMemoryException
 import com.education.offlineslm.contracts.GenerationParams
 import com.education.offlineslm.contracts.Generator
+import com.education.offlineslm.contracts.ModelInitializationException
 import com.education.offlineslm.contracts.Token
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -18,10 +19,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [Generator] backed by `llama.cpp` for **Qwen3 0.6B GGUF** (`Qwen3-0.6B-Q5_K_M.gguf`).
  *
  * Features:
- * - Lazy model loading off the main thread (`ensureLoaded`).
+ * - Lazy model loading off the main thread (`ensureLoaded`) with explicit error distinction.
+ * - GGUF Jinja chat-template rendering (`chatMessages`, `enableThinking`) when structured messages are supplied.
+ * - Full sampling parameter forwarding (`temperature`, `topP`, `topK`, `maxNewTokens`, `stopTokens`).
  * - Streaming token emission via [callbackFlow] with native cancellation on coroutine cancel.
- * - Typed [GenerationOutOfMemoryException] if native model allocation fails.
- * - [unload] support to release RAM when the app moves to the background.
+ * - Typed [GenerationOutOfMemoryException] / [ModelInitializationException] / [IllegalStateException] propagation.
  */
 class LlamaCppGenerator(
     private val modelFile: File,
@@ -39,16 +41,27 @@ class LlamaCppGenerator(
     fun ensureLoaded(): Long {
         synchronized(stateLock) {
             if (nativeHandle != 0L) return nativeHandle
-            require(modelFile.exists()) {
-                "GGUF model file not found: ${modelFile.absolutePath}"
+            if (!modelFile.exists() || modelFile.length() == 0L) {
+                throw ModelInitializationException(
+                    "GGUF model file missing or empty: ${modelFile.absolutePath}"
+                )
             }
             val handle = try {
                 backendProvider().loadModel(modelFile.absolutePath, maxContext, threads)
             } catch (oom: OutOfMemoryError) {
-                throw GenerationOutOfMemoryException("Out of memory loading ${modelFile.name}: ${oom.message}")
+                throw GenerationOutOfMemoryException(
+                    "Out of memory loading ${modelFile.name}: ${oom.message}"
+                )
+            } catch (err: UnsatisfiedLinkError) {
+                throw ModelInitializationException(
+                    "Native llama.cpp library failed to load: ${err.message}",
+                    err
+                )
             }
             if (handle == 0L) {
-                throw GenerationOutOfMemoryException("Failed to allocate llama.cpp context for ${modelFile.name}")
+                throw GenerationOutOfMemoryException(
+                    "Failed to allocate llama.cpp model/context for ${modelFile.name} (n_ctx=$maxContext)"
+                )
             }
             nativeHandle = handle
             return handle
@@ -61,8 +74,14 @@ class LlamaCppGenerator(
         return if (handle != 0L) {
             backendProvider().countTokens(handle, text)
         } else {
-            // Fast fallback estimate (~4 chars/token) before model is loaded.
-            maxOf(1, (text.length + 3) / 4)
+            // Fast fallback estimate before model is loaded:
+            // ASCII averages ~4 chars/token; non-ASCII scripts (e.g. Tamil) average ~1.5-2 tokens/char.
+            var asciiChars = 0
+            var nonAsciiChars = 0
+            for (ch in text) {
+                if (ch.code < 128) asciiChars++ else nonAsciiChars++
+            }
+            maxOf(1, (asciiChars + 3) / 4 + nonAsciiChars * 2)
         }
     }
 
@@ -72,18 +91,23 @@ class LlamaCppGenerator(
     ): Flow<Token> = callbackFlow {
         val cancelled = AtomicBoolean(false)
         val stopTokens = params.stopTokens.ifEmpty { Qwen3ChatTemplate.DEFAULT_STOP_TOKENS }
+        val roles = params.chatMessages.map { it.role }.toTypedArray()
+        val contents = params.chatMessages.map { it.content }.toTypedArray()
 
         val job = launch(Dispatchers.IO) {
-            var handle = 0L
             try {
-                handle = ensureLoaded()
-                backendProvider().generate(
+                val handle = ensureLoaded()
+                val status = backendProvider().generate(
                     handle = handle,
                     prompt = prompt,
                     maxNewTokens = params.maxNewTokens,
                     temperature = params.temperature,
                     topP = params.topP,
+                    topK = params.topK,
                     stopTokens = stopTokens.toTypedArray(),
+                    messageRoles = roles,
+                    messageContents = contents,
+                    enableThinking = params.enableThinking,
                     callback = TokenCallback { piece ->
                         if (cancelled.get()) return@TokenCallback false
                         if (piece.isNotEmpty()) {
@@ -92,6 +116,9 @@ class LlamaCppGenerator(
                         !cancelled.get()
                     }
                 )
+                if (status != 0 && !cancelled.get()) {
+                    throw IllegalStateException(describeNativeError(status))
+                }
                 close()
             } catch (t: Throwable) {
                 close(t)
@@ -106,6 +133,15 @@ class LlamaCppGenerator(
             }
             job.cancel()
         }
+    }
+
+    private fun describeNativeError(status: Int): String = when (status) {
+        -1 -> "llama.cpp native context is not initialized"
+        -2 -> "llama.cpp prompt tokenization or parameter validation failed"
+        -3 -> "llama.cpp prompt evaluation failed (context window exceeded or decode error)"
+        -4 -> "llama.cpp token generation decode failed or prompt exceeded context limit"
+        -5 -> "llama.cpp JNI callback or UTF-8 conversion failed"
+        else -> "llama.cpp generation failed with native status code $status"
     }
 
     fun unload() {

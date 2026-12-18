@@ -22,6 +22,16 @@ android {
     }
 
     if (rootProject.file("third_party/llama.cpp/CMakeLists.txt").exists()) {
+        defaultConfig {
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf(
+                        "-DANDROID_STL=c++_shared",
+                        "-DCMAKE_BUILD_TYPE=Release"
+                    )
+                }
+            }
+        }
         externalNativeBuild {
             cmake {
                 path = file("src/main/cpp/CMakeLists.txt")
