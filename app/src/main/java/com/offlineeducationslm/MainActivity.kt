@@ -1,5 +1,8 @@
 package com.offlineeducationslm
-
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,13 +23,37 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OfflineEducationSLMTheme {
+                var currentScreen by remember { mutableStateOf("home") }
+                var selectedPack by remember { mutableStateOf("") }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
-                    ChatScreen(
-                        appServices = appServices,
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    when (currentScreen) {
+                        "home" -> {
+                            PackHomeScreen(
+                                onOpenTamil = {
+                                    selectedPack = "tamil_pack"
+                                    currentScreen = "chat"
+                                },
+                                onOpenMaths = {
+                                    selectedPack = "math_pack"
+                                    currentScreen = "chat"
+                                }
+                            )
+                        }
+
+                        "chat" -> {
+                            ChatScreen(
+                                appServices = appServices,
+                                selectedPackId = selectedPack,
+                                onBack = {
+                                    currentScreen = "home"
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+                    }
                 }
             }
         }

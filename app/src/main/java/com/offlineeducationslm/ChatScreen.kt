@@ -60,13 +60,15 @@ data class ChatMessage(
 @Composable
 fun ChatScreen(
     appServices: AppServices,
+    selectedPackId: String,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var question by remember { mutableStateOf("") }
     var statusText by remember { mutableStateOf("Initializing offline services...") }
     var answerService by remember { mutableStateOf<AnswerService?>(null) }
     var availablePacks by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedPack by remember { mutableStateOf("textbook_pack") }
+    var selectedPack by remember { mutableStateOf(selectedPackId) }
     var activeJob by remember { mutableStateOf<Job?>(null) }
     var selectedPassage by remember { mutableStateOf<ScoredChunk?>(null) }
 
@@ -232,8 +234,10 @@ fun ChatScreen(
             val packs = appServices.packLoader.getAvailablePacks()
             val service = appServices.createAnswerService()
             withContext(Dispatchers.Main) {
-                availablePacks = packs.ifEmpty { listOf("textbook_pack") }
-                selectedPack = availablePacks.first()
+                availablePacks = packs.filter {
+                    it == "math_pack" || it == "tamil_pack"
+                }
+                selectedPack = selectedPackId
                 answerService = service
                 statusText = buildString {
                     append("Pack: $selectedPack")
@@ -280,6 +284,9 @@ fun ChatScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                TextButton(onClick = onBack) {
+                    Text("← Back to Subjects")
+                }
                 Text(
                     text = "Offline Education SLM",
                     style = MaterialTheme.typography.headlineSmall
@@ -291,18 +298,7 @@ fun ChatScreen(
             }
         }
 
-        if (availablePacks.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                availablePacks.forEach { packId ->
-                    FilterChip(
-                        selected = packId == selectedPack,
-                        onClick = { selectedPack = packId },
-                        label = { Text(packId) }
-                    )
-                }
-            }
-        }
+
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -312,12 +308,7 @@ fun ChatScreen(
         ) {
             items(messages.size) { index ->
                 val message = messages[index]
-                val canContinue = index == messages.lastIndex &&
-                    !message.isUser &&
-                    !message.isCalculator &&
-                    message.passages.isNotEmpty() &&
-                    message.originalQuestion != null &&
-                    activeJob == null
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start
@@ -349,12 +340,6 @@ fun ChatScreen(
                                                         ?: chunk.chunkId
                                                 )
                                             }
-                                        )
-                                    }
-                                    if (canContinue) {
-                                        AssistChip(
-                                            onClick = { submitQuery("Continue") },
-                                            label = { Text("Continue") }
                                         )
                                     }
                                 }
