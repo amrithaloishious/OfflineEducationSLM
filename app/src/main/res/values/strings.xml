@@ -17,6 +17,9 @@
     <string name="debug_resource_check">Resource check: %1$s</string>
     <string name="debug_subjects">Subject hints: %1$s</string>
     <string name="debug_timings">Timings (ms): pre=%1$.2f  greet=%2$.2f  guard=%3$.2f  analyze=%4$.2f  res=%5$.2f  route=%6$.2f  total=%7$.2f</string>
+    <string name="debug_math_task">Math task: %1$s  steps=%2$s  engine=%3$s ms</string>
+    <string name="debug_math_verify">Math verify: %1$s  passed=%2$s  approx=%3$s</string>
+    <string name="badge_approximate">Approximate</string>
     <string name="debug_try_anyway_clicked">Try anyway tapped. Generation is not implemented yet in Phase 0/1.</string>
 
     <!-- Student-facing canned and refusal messages (no internal codes) -->

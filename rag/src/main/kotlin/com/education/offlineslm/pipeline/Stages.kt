@@ -1,14 +1,39 @@
 package com.education.offlineslm.pipeline
 
+import com.education.offlineslm.math.MathEngine
+import com.education.offlineslm.math.MathEngineResult
+
 /**
  * Stage contracts for Pages 2 and 3 of the v3 architecture.
- * Phase 0/1 ships stub implementations returning clearly marked "not implemented yet" AnswerCards
- * and no cross-pack evidence. Later phases plug real implementations into these interfaces.
+ * Phase 2 replaces the math engine stub with [DeterministicMathEngineStage].
+ * Other stages remain stubs until later phases fill them in.
  */
+
+/** Output from [MathEngineStage] carrying optional internal math trace metadata. */
+data class MathStageOutput(
+    val answerCard: AnswerCard,
+    val taskType: String? = null,
+    val stepCount: Int? = null,
+    val verificationMethod: String? = null,
+    val verificationPassed: Boolean? = null,
+    val isApproximate: Boolean? = null,
+    val engineMs: Double? = null,
+)
+
+/** Page 2 fallback helper: provides up to [limit] similar worked examples on UNSUPPORTED_MATH. */
+interface SimilarExamplesProvider {
+    fun findSimilar(question: String, limit: Int = 2): List<Citation>
+}
+
+/** Stub returning no similar examples. */
+class EmptySimilarExamplesProvider : SimilarExamplesProvider {
+    override fun findSimilar(question: String, limit: Int): List<Citation> = emptyList()
+}
 
 /** Page 2 Path A: Deterministic math engine (no SLM). */
 interface MathEngineStage {
     fun solve(request: RouteRequest): AnswerCard
+    fun solveWithTrace(request: RouteRequest): MathStageOutput = MathStageOutput(answerCard = solve(request))
 }
 
 /** Page 2 Path B: Word-problem setup (SLM grammar) + exact solver. */
@@ -34,6 +59,49 @@ interface PackEvidenceProvider {
         installedPacks: List<PackInfo>,
         analysis: QueryAnalysis,
     ): List<PackEvidence>
+}
+
+/** Real deterministic Phase 2 math engine stage (no SLM). */
+class DeterministicMathEngineStage(
+    private val engine: MathEngine = MathEngine(),
+    private val similarExamplesProvider: SimilarExamplesProvider = EmptySimilarExamplesProvider(),
+) : MathEngineStage {
+    override fun solve(request: RouteRequest): AnswerCard = solveWithTrace(request).answerCard
+
+    override fun solveWithTrace(request: RouteRequest): MathStageOutput =
+        when (val result = engine.solveText(request.question)) {
+            is MathEngineResult.Solved -> MathStageOutput(
+                answerCard = AnswerCard(
+                    body = result.verbalizedBody,
+                    steps = result.verbalizedSteps,
+                    citations = emptyList(),
+                    fallbackReason = null,
+                    tryAnywayAvailable = false,
+                    isApproximate = result.isApproximate,
+                ),
+                taskType = result.task.taskType,
+                stepCount = result.steps.size,
+                verificationMethod = result.verification.method,
+                verificationPassed = result.verification.passed,
+                isApproximate = result.isApproximate,
+                engineMs = result.engineMs,
+            )
+
+            is MathEngineResult.Unsupported -> MathStageOutput(
+                answerCard = AnswerCard(
+                    body = result.friendlyMessage,
+                    steps = emptyList(),
+                    citations = similarExamplesProvider.findSimilar(request.question, limit = 2),
+                    fallbackReason = FallbackReason.UNSUPPORTED_MATH,
+                    tryAnywayAvailable = false,
+                ),
+                taskType = result.taskType,
+                stepCount = 0,
+                verificationMethod = result.verification?.method,
+                verificationPassed = result.verification?.passed,
+                engineMs = result.engineMs,
+            )
+        }
 }
 
 // ---------- Default Phase 0/1 Stubs ----------

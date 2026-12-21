@@ -1,5 +1,7 @@
 package com.education.offlineslm.pipeline
 
+import com.education.offlineslm.math.MathLimits
+
 /**
  * Single source of truth for all pipeline tunables, thresholds, token budgets,
  * and rule-based word lists. Nothing is hardcoded inside stage logic.
@@ -11,6 +13,9 @@ data class PipelineConfig(
     val shortInputMaxChars: Int = 2,
     val shortInputMinMeaningfulWords: Int = 1,
     val maxQuestionsAllowed: Int = 1,
+
+    // Deterministic Math Engine limits (Page 2)
+    val mathLimits: MathLimits = MathLimits(),
 
     // Token budgets (used by later SLM/retrieval phases)
     val tokenBudgets: TokenBudgets = TokenBudgets(),
@@ -51,6 +56,7 @@ data class PipelineConfig(
     val mathOperatorWordsTa: Set<String> = DEFAULT_MATH_OPERATOR_WORDS_TA,
     val domainMathKeywordsEn: Set<String> = DEFAULT_DOMAIN_MATH_KEYWORDS_EN,
     val domainMathKeywordsTa: Set<String> = DEFAULT_DOMAIN_MATH_KEYWORDS_TA,
+    val unitConversionPattern: String = DEFAULT_UNIT_CONVERSION_PATTERN,
     val equationKeywordsEn: Set<String> = DEFAULT_EQUATION_KEYWORDS_EN,
     val equationKeywordsTa: Set<String> = DEFAULT_EQUATION_KEYWORDS_TA,
     val wordProblemAskPhrasesEn: List<String> = DEFAULT_WORD_PROBLEM_ASK_PHRASES_EN,
@@ -208,22 +214,31 @@ data class PipelineConfig(
 
         val DEFAULT_DOMAIN_MATH_KEYWORDS_EN: Set<String> = setOf(
             "hcf", "lcm", "gcd", "prime factor", "prime factors", "prime factorisation",
-            "prime factorization", "is prime", "times table", "multiplication table",
-            "area", "perimeter", "volume", "circumference", "surface area",
+            "prime factorization", "is prime", "times table", "multiplication table", "table of",
+            "area", "perimeter", "volume", "circumference", "surface area", "curved surface area",
             "simple interest", "compound interest", "arithmetic progression", "ap",
+            "common difference", "first four terms", "nth term", "which term", "term of",
             "geometric progression", "mean", "median", "mode", "ratio", "proportion",
             "probability", "calculate", "compute", "evaluate", "simplify", "convert",
             "remainder", "quotient", "successor", "predecessor", "reciprocal", "round",
             "expanded form", "place value", "even or odd", "factors of", "multiples of",
-            "power", "square root", "cube root",
+            "divisible by", "is divisible", "euclid", "cube root", "fourth root",
+            "power", "square root", "what percent", "percent change", "increase by", "decrease by",
+            "vieta", "sum and product", "sum of zeroes", "product of zeroes",
         )
 
         val DEFAULT_DOMAIN_MATH_KEYWORDS_TA: Set<String> = setOf(
-            "மீப்பெரு", "மீச்சிறு", "பகா எண்", "பகாக்காரணி", "பகா காரணிகள்",
+            "மீப்பெரு", "மீச்சிறு", "மீ.பொ.கா", "மீ.சி.ம", "மீ.பொ.ம",
+            "பகா எண்", "பகாக்காரணி", "பகா காரணி", "பகாக் காரணி", "பகாக் காரணிப்படுத்துக",
+            "பகாக் காரணிப்பாக்கம்", "பகா காரணிகள்",
             "பரப்பளவு", "சுற்றளவு", "கன அளவு", "தனி வட்டி", "கூட்டு வட்டி",
             "கூட்டுத்தொடர்", "பெருக்குத்தொடர்", "சராசரி", "இடைநிலை", "முகடு",
+            "வகுபடுமா", "வாய்ப்பாடு", "பெருக்கல் வாய்ப்பாடு", "சதவீதம்", "விகிதம்",
             "கணக்கிடு", "கண்டுபிடி", "பெருக்கு", "வகு", "கூட்டு", "கழி",
         )
+
+        val DEFAULT_UNIT_CONVERSION_PATTERN: String =
+            "\\b\\d+(?:\\.\\d+)?\\s*(?:km|m|cm|mm|g|kg|mg|l|ml|hr|hrs|hour|hours|min|mins|minute|minutes|sec|secs|second|seconds|°?c|°?f|k)\\s+(?:to|in|into)\\s+(?:km|m|cm|mm|g|kg|mg|l|ml|hr|hrs|hour|hours|min|mins|minute|minutes|sec|secs|second|seconds|°?c|°?f|k)\\b"
 
         val DEFAULT_EQUATION_KEYWORDS_EN: Set<String> = setOf(
             "solve", "equation", "equations", "system of equations", "simultaneous",

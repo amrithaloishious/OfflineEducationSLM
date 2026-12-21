@@ -50,6 +50,12 @@ data class PipelineDebugTrace(
     val route: Route? = null,
     val fallbackReason: FallbackReason? = null,
     val outcome: PipelineOutcome = PipelineOutcome.ROUTED,
+    val mathTaskType: String? = null,
+    val mathStepCount: Int? = null,
+    val mathVerificationMethod: String? = null,
+    val mathVerificationPassed: Boolean? = null,
+    val mathIsApproximate: Boolean? = null,
+    val mathEngineMs: Double? = null,
     val timings: StageTimings = StageTimings(),
     val stageNotes: List<String> = emptyList(),
 ) {
@@ -79,6 +85,12 @@ data class PipelineDebugTrace(
             append(ind).append("\"route\":").append(sp).append(route?.let { jsonString(it.name) } ?: "null").append(',').append(nl)
             append(ind).append("\"fallbackReason\":").append(sp).append(fallbackReason?.let { jsonString(it.name) } ?: "null").append(',').append(nl)
             append(ind).append("\"outcome\":").append(sp).append(jsonString(outcome.name)).append(',').append(nl)
+            append(ind).append("\"mathTaskType\":").append(sp).append(mathTaskType?.let { jsonString(it) } ?: "null").append(',').append(nl)
+            append(ind).append("\"mathStepCount\":").append(sp).append(mathStepCount?.toString() ?: "null").append(',').append(nl)
+            append(ind).append("\"mathVerificationMethod\":").append(sp).append(mathVerificationMethod?.let { jsonString(it) } ?: "null").append(',').append(nl)
+            append(ind).append("\"mathVerificationPassed\":").append(sp).append(mathVerificationPassed?.toString() ?: "null").append(',').append(nl)
+            append(ind).append("\"mathIsApproximate\":").append(sp).append(mathIsApproximate?.toString() ?: "null").append(',').append(nl)
+            append(ind).append("\"mathEngineMs\":").append(sp).append(mathEngineMs?.let { String.format(Locale.US, "%.3f", it) } ?: "null").append(',').append(nl)
             append(ind).append("\"timings\":").append(sp).append(timings.toJson()).append(',').append(nl)
             append(ind).append("\"stageNotes\":").append(sp).append(jsonStringArray(stageNotes)).append(nl)
             append('}')

@@ -86,6 +86,7 @@ data class AnswerCard(
     val fallbackReason: FallbackReason? = null,
     val tryAnywayAvailable: Boolean = false,
     val suggestedSubject: String? = null,
+    val isApproximate: Boolean = false,
 )
 
 /**

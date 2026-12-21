@@ -11,6 +11,7 @@ import text.ExpressionText
 class QueryAnalyzer(
     private val config: PipelineConfig = PipelineConfig.DEFAULT,
 ) {
+    private val unitConversionRegex = Regex(config.unitConversionPattern, RegexOption.IGNORE_CASE)
     fun analyze(text: String): QueryAnalysis {
         val spans = detectScriptSpans(text)
         val hasTamil = spans.any { it.type == ScriptType.TAMIL }
@@ -132,13 +133,25 @@ class QueryAnalyzer(
             return Intent.WORD_PROBLEM to "numbers_narrative_and_ask"
         }
 
-        // 5. Equation / algebra / polynomial / system task.
+        // 5. Calculation priority for Tamil/English prime-factorisation & explicit domain math keywords
+        // when there is no equation "=" or algebraic variable power (e.g., "பகாக் காரணிப்படுத்துக 84").
+        val hasOperatorWord = matchesAnyKeyword(lower, config.mathOperatorWordsEn) ||
+            matchesAnyKeyword(lower, config.mathOperatorWordsTa)
+        val hasDomainMathKw = matchesAnyKeyword(lower, config.domainMathKeywordsEn) ||
+            matchesAnyKeyword(lower, config.domainMathKeywordsTa)
         val hasEqualsWithVar = normalizedMath.contains('=') &&
             !normalizedMath.trimEnd('?', '!', '.', ' ').endsWith('=') &&
             VARIABLE_REGEX.containsMatchIn(normalizedMath.replace("=", " "))
         val hasEquationKw = matchesAnyKeyword(lower, config.equationKeywordsEn) ||
             matchesAnyKeyword(lower, config.equationKeywordsTa)
         val hasVarPower = VAR_POWER_REGEX.containsMatchIn(normalizedMath)
+        if (hasDigits && hasDomainMathKw && !hasEqualsWithVar && !hasVarPower &&
+            (lower.contains("பகா") || lower.contains("prime factor"))
+        ) {
+            return Intent.CALCULATION to "prime_factorisation_calculation"
+        }
+
+        // 6. Equation / algebra / polynomial / system task.
         if (hasEqualsWithVar && (hasDigits || hasVarPower || hasEquationKw)) {
             return Intent.EQUATION to "equation_with_variable"
         }
@@ -146,11 +159,7 @@ class QueryAnalyzer(
             return Intent.EQUATION to "equation_keyword"
         }
 
-        // 6. Calculation: arithmetic expression (digits + math symbol/operator word) or domain math keyword + digits.
-        val hasOperatorWord = matchesAnyKeyword(lower, config.mathOperatorWordsEn) ||
-            matchesAnyKeyword(lower, config.mathOperatorWordsTa)
-        val hasDomainMathKw = matchesAnyKeyword(lower, config.domainMathKeywordsEn) ||
-            matchesAnyKeyword(lower, config.domainMathKeywordsTa)
+        // 7. Calculation: arithmetic expression (digits + math symbol/operator word) or domain math keyword + digits.
         val hasRealMathOp = normalizedMath.any { it in REAL_OPERATORS } ||
             LOWER_TIMES_X.containsMatchIn(normalizedMath) ||
             (hasMathSymbols && normalizedMath.contains('-'))
@@ -160,7 +169,7 @@ class QueryAnalyzer(
         if (hasDigits && hasRealMathOp && hasTamil && !hasNarrativeTa) {
             return Intent.CALCULATION to "tamil_digits_and_operator"
         }
-        if (hasDigits && (hasOperatorWord || hasDomainMathKw)) {
+        if (hasDigits && (hasOperatorWord || hasDomainMathKw || unitConversionRegex.containsMatchIn(lower))) {
             return Intent.CALCULATION to "digits_and_math_keyword"
         }
 
@@ -243,7 +252,7 @@ class QueryAnalyzer(
         private val LOWER_TIMES_X = Regex("(?<=[\\d)])\\s*[x×]\\s*(?=[\\d(])")
         private val WHAT_IS_SIMPLE_TERM = Regex("^what\\s+(?:is|are)\\s+(?:an?|the)?\\s*[a-z][a-z\\s'-]+$")
         private val EXPLICIT_CONCEPT_START = Regex(
-            "^(?:please\\s+)?(?:prove|explain\\s+why|state\\s+and\\s+prove|derive|describe\\s+the\\s+proof|distinguish\\s+between|compare)\\b"
+            "^(?:please\\s+)?(?:prove|why\\s+is|why\\s+are|why\\s+does|why\\s+do|explain\\s+why|state\\s+and\\s+prove|derive|describe\\s+the\\s+proof|distinguish\\s+between|compare)\\b"
         )
         private val PAGE_RANGE_PREFIX = Regex(
             "(?:பக்கங்கள்|பக்கம்|pages?|pp\\.|p\\.)\\s*$",

@@ -1,5 +1,6 @@
 package com.education.offlineslm.pipeline
 
+import com.education.offlineslm.math.MathEngine
 import route.Router
 
 /**
@@ -20,7 +21,11 @@ class Pipeline(
     private val evidenceProvider: PackEvidenceProvider = NoOpPackEvidenceProvider(),
     private val resourceChecker: ResourceChecker = ResourceChecker(config, evidenceProvider),
     private val router: Router = Router(),
-    private val mathEngine: MathEngineStage = StubMathEngineStage(),
+    private val similarExamplesProvider: SimilarExamplesProvider = EmptySimilarExamplesProvider(),
+    private val mathEngine: MathEngineStage = DeterministicMathEngineStage(
+        engine = MathEngine(config.mathLimits),
+        similarExamplesProvider = similarExamplesProvider,
+    ),
     private val wordProblemStage: WordProblemStage = StubWordProblemStage(),
     private val tamilLookup: TamilLookupStage = StubTamilLookupStage(),
     private val conceptRetrieval: ConceptRetrievalStage = StubConceptRetrievalStage(),
@@ -181,8 +186,13 @@ class Pipeline(
             installedPacks = installedPacks,
             analysis = analysis,
         )
+        var mathOutput: MathStageOutput? = null
         val card = when (targetRoute) {
-            Route.MATH_ENGINE -> mathEngine.solve(request)
+            Route.MATH_ENGINE -> {
+                val output = mathEngine.solveWithTrace(request)
+                mathOutput = output
+                output.answerCard
+            }
             Route.WORD_PROBLEM -> wordProblemStage.solve(request)
             Route.TAMIL_LOOKUP -> tamilLookup.lookup(request)
             Route.CONCEPT_RETRIEVAL -> conceptRetrieval.retrieveAndAnswer(request)
@@ -206,6 +216,12 @@ class Pipeline(
             route = targetRoute,
             fallbackReason = card.fallbackReason,
             outcome = PipelineOutcome.ROUTED,
+            mathTaskType = mathOutput?.taskType,
+            mathStepCount = mathOutput?.stepCount,
+            mathVerificationMethod = mathOutput?.verificationMethod,
+            mathVerificationPassed = mathOutput?.verificationPassed,
+            mathIsApproximate = mathOutput?.isApproximate,
+            mathEngineMs = mathOutput?.engineMs,
             timings = StageTimings(
                 preprocessMs = preMs,
                 greetingCheckMs = greetMs,

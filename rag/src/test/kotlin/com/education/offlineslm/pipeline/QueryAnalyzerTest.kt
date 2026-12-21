@@ -187,4 +187,31 @@ class QueryAnalyzerTest {
         val tamilAnalysis = analyzer.analyze("தமிழ்ச்சொல் வளம் பாடத்தின் ஆசிரியர் யார்?")
         assertTrue("tamil" in tamilAnalysis.subjectHints)
     }
+
+    @Test
+    fun `phase 2b boundary routing separates domain calculations from concepts`() {
+        val mathCases = listOf(
+            "What is the HCF of 12 and 18?",
+            "Find the 10th term of the AP 2, 5, 8",
+            "பகாக் காரணிப்படுத்துக 84",
+            "12 மற்றும் 18 இன் மீப்பெரு பொதுக் காரணி",
+            "simple interest on 1000 at 5% for 2 years",
+            "area of a circle of radius 7",
+            "5 km to m",
+        )
+        for (q in mathCases) {
+            assertEquals(Intent.CALCULATION, analyzer.analyze(q).intent, "expected CALCULATION for: $q")
+        }
+
+        val conceptCases = listOf(
+            "What is HCF?",
+            "What is LCM?",
+            "Why is √2 irrational?",
+            "Prove that √5 is irrational",
+            "Explain why 5 × 7 × 11 + 11 is a composite number",
+        )
+        for (q in conceptCases) {
+            assertEquals(Intent.CONCEPT, analyzer.analyze(q).intent, "expected CONCEPT for: $q")
+        }
+    }
 }

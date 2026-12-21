@@ -245,6 +245,18 @@ private fun AnswerCardView(
             ),
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
+                if (card?.isApproximate == true) {
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(
+                                text = stringResource(R.string.badge_approximate),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
                 SelectionContainer {
                     Text(
                         text = body,
@@ -390,6 +402,26 @@ private fun DebugTracePanel(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (trace.mathTaskType != null || trace.mathVerificationMethod != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.debug_math_task,
+                            trace.mathTaskType ?: "none",
+                            trace.mathStepCount?.toString() ?: "0",
+                            trace.mathEngineMs?.let { "%.2f".format(it) } ?: "0.00",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.debug_math_verify,
+                            trace.mathVerificationMethod ?: "none",
+                            trace.mathVerificationPassed?.toString() ?: "n/a",
+                            trace.mathIsApproximate?.toString() ?: "n/a",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(6.dp))

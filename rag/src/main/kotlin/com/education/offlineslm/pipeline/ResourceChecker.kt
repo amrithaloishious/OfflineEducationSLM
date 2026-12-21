@@ -33,7 +33,11 @@ class ResourceChecker(
         // Rule 2: Tamil script letters inside the Math pack.
         // Note: Tamil digits (U+0BE6–U+0BEF) are classified as ScriptType.DIGIT, not TAMIL,
         // so pure Tamil-digit arithmetic like "௧௨ + ௩" stays in the Math pack.
-        if (activePack.isMathPack && analysis.hasTamil) {
+        // Explicit Tamil-phrased deterministic math queries (e.g. "பகாக் காரணிப்படுத்துக 84")
+        // also stay in the Math pack so they reach MATH_ENGINE instead of the Tamil literature pack.
+        if (activePack.isMathPack && analysis.hasTamil &&
+            analysis.intent !in setOf(Intent.CALCULATION, Intent.EQUATION)
+        ) {
             val subjectName = tamilPack.subject.ifBlank { config.defaultTamilPackName }
             return ResourceCheckResult.WrongResource(
                 suggestedPack = tamilPack,

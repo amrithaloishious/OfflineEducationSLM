@@ -46,6 +46,42 @@ class ResourceCheckerAndRouterTest {
     }
 
     @Test
+    fun `tamil phrased prime factorisation stays in math pack and reaches MATH_ENGINE`() {
+        val res = pipeline.run("பகாக் காரணிப்படுத்துக 84", mathPack, installedPacks)
+        assertEquals(PipelineOutcome.ROUTED, res.outcome)
+        assertEquals(Intent.CALCULATION, res.debugTrace.intent)
+        assertEquals(Route.MATH_ENGINE, res.debugTrace.route)
+        assertEquals(true, res.debugTrace.mathVerificationPassed)
+        assertTrue(res.answerCard.body.contains("2^2") && res.answerCard.body.contains("3") && res.answerCard.body.contains("7"))
+    }
+
+    @Test
+    fun `phase 2b domain math and concept questions route accurately through Pipeline`() {
+        val hcf = pipeline.run("What is the HCF of 12 and 18?", mathPack, installedPacks)
+        assertEquals(Intent.CALCULATION, hcf.debugTrace.intent)
+        assertEquals(Route.MATH_ENGINE, hcf.debugTrace.route)
+        assertTrue(hcf.answerCard.body.contains("6"))
+
+        val ap = pipeline.run("Find the 10th term of the AP 2, 5, 8", mathPack, installedPacks)
+        assertEquals(Intent.CALCULATION, ap.debugTrace.intent)
+        assertEquals(Route.MATH_ENGINE, ap.debugTrace.route)
+        assertTrue(ap.answerCard.body.contains("29"))
+
+        val tierB = pipeline.run("area of a circle of radius 7", mathPack, installedPacks)
+        assertEquals(Route.MATH_ENGINE, tierB.debugTrace.route)
+        assertTrue(tierB.answerCard.isApproximate)
+        assertTrue(tierB.answerCard.body.contains("approximately", ignoreCase = true))
+
+        val conceptHcf = pipeline.run("What is HCF?", mathPack, installedPacks)
+        assertEquals(Intent.CONCEPT, conceptHcf.debugTrace.intent)
+        assertEquals(Route.CONCEPT_RETRIEVAL, conceptHcf.debugTrace.route)
+
+        val conceptIrr = pipeline.run("Why is √2 irrational?", mathPack, installedPacks)
+        assertEquals(Intent.CONCEPT, conceptIrr.debugTrace.intent)
+        assertEquals(Route.CONCEPT_RETRIEVAL, conceptIrr.debugTrace.route)
+    }
+
+    @Test
     fun `correct pack passes through resource check`() {
         val mathRes = pipeline.run("Solve 2x + 3 = 7", mathPack, installedPacks)
         assertEquals(PipelineOutcome.ROUTED, mathRes.outcome)
@@ -97,7 +133,7 @@ class ResourceCheckerAndRouterTest {
     }
 
     @Test
-    fun `each intent reaches the matching route stub through Pipeline`() {
+    fun `each intent reaches the matching route through Pipeline`() {
         val cases = listOf(
             Triple("What is 15% of 240?", mathPack, Route.MATH_ENGINE),
             Triple("Solve 2x + 3 = 7", mathPack, Route.MATH_ENGINE),
@@ -110,7 +146,15 @@ class ResourceCheckerAndRouterTest {
             val res = pipeline.run(q, pack, installedPacks)
             assertEquals(PipelineOutcome.ROUTED, res.outcome, "question: $q")
             assertEquals(expectedRoute, res.debugTrace.route, "question: $q")
-            assertTrue(res.answerCard.body.contains("not implemented yet", ignoreCase = true))
+            if (expectedRoute == Route.MATH_ENGINE) {
+                assertTrue(res.answerCard.body.startsWith("Answer:"), "question: $q, body: ${res.answerCard.body}")
+                assertEquals(true, res.debugTrace.mathVerificationPassed, "question: $q")
+                assertNotNull(res.debugTrace.mathTaskType, "question: $q")
+                assertNotNull(res.debugTrace.mathVerificationMethod, "question: $q")
+                assertNotNull(res.debugTrace.mathEngineMs, "question: $q")
+            } else {
+                assertTrue(res.answerCard.body.contains("not implemented yet", ignoreCase = true))
+            }
         }
     }
 
