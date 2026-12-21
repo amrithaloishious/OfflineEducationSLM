@@ -29,8 +29,10 @@ class OutputGuard(
         requireTamil: Boolean = false,
         calculation: CalculationContext? = null,
         glossary: List<GlossaryEntry> = emptyList(),
+        allowUncitedDirectAnswer: Boolean = false,
     ): OutputGuardResult {
-        if (citedChunks.isEmpty() && calculation == null && glossary.isEmpty()) {
+        val hasGroundingSources = citedChunks.isNotEmpty() || calculation != null || glossary.isNotEmpty()
+        if (!hasGroundingSources && !allowUncitedDirectAnswer) {
             return OutputGuardResult.Failed("no_citations")
         }
 
@@ -52,6 +54,10 @@ class OutputGuard(
 
         val answerTokens = tokenize(trimmed)
         if (answerTokens.isEmpty()) return OutputGuardResult.Failed("no_content_tokens")
+
+        if (!hasGroundingSources && allowUncitedDirectAnswer) {
+            return OutputGuardResult.Passed(emptyList())
+        }
 
         val chunksBodyText = buildString {
             append(citedChunks.joinToString(" ") { it.text })

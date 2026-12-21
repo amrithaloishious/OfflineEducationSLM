@@ -52,7 +52,7 @@ class LlamaCppGenerator(
                 throw GenerationOutOfMemoryException(
                     "Out of memory loading ${modelFile.name}: ${oom.message}"
                 )
-            } catch (err: UnsatisfiedLinkError) {
+            } catch (err: LinkageError) {
                 throw ModelInitializationException(
                     "Native llama.cpp library failed to load: ${err.message}",
                     err

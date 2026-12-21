@@ -130,6 +130,7 @@ class AnswerServiceV2(
         var routeMs = 0L
         var calculatorMs = 0L
         var intent = "retrieval"
+        var isDirectSlm = false
         var activeCalculation = calculationContext
         if (activeCalculation == null) {
             val routeStartNs = System.nanoTime()
@@ -236,6 +237,10 @@ class AnswerServiceV2(
                         // Non-strict SYNTAX failure falls through to retrieval
                     }
                 }
+                is Route.DirectSlm -> {
+                    intent = "direct_slm"
+                    isDirectSlm = true
+                }
                 is Route.Retrieval -> Unit
             }
         } else {
@@ -250,7 +255,7 @@ class AnswerServiceV2(
         var ragBGatePassed: Boolean? = null
         var ragBGateReason: String? = null
 
-        if (activeCalculation == null || packId.isNotBlank()) {
+        if (!isDirectSlm && (activeCalculation == null || packId.isNotBlank())) {
             emit(AnswerEvent.Retrieving)
             val retStartNs = System.nanoTime()
             val retrievalMeta = try {
@@ -403,12 +408,24 @@ class AnswerServiceV2(
             return@flow
         }
 
+        val directMaxTokens = if (isDirectSlm) {
+            if (resolvedLanguage == ResponseLanguage.TAMIL) maxGenTokens else minOf(maxGenTokens, 120)
+        } else {
+            maxGenTokens
+        }
+        val directTemp = if (isDirectSlm) minOf(temperature, 0.3f) else temperature
+        val directRetryTemp = if (isDirectSlm) minOf(retryTemperature, 0.1f) else retryTemperature
+
         val genTrace = generateWithGuard(
             chunks = chunks,
             used = used,
             glossary = glossary,
             responseLanguage = resolvedLanguage,
             calculationContext = activeCalculation,
+            allowUncitedDirectAnswer = isDirectSlm,
+            initialTemperature = directTemp,
+            retryTemp = directRetryTemp,
+            effectiveMaxTokens = directMaxTokens,
             buildPrompt = { isRetry ->
                 PromptBuilder.buildStructured(
                     question = pre.text,
@@ -417,6 +434,7 @@ class AnswerServiceV2(
                     calculation = activeCalculation,
                     isRetry = isRetry,
                     glossary = glossary,
+                    isDirectOperationalMath = isDirectSlm,
                 )
             },
             guardText = { it },
@@ -517,6 +535,10 @@ class AnswerServiceV2(
         glossary: List<GlossaryEntry> = emptyList(),
         responseLanguage: ResponseLanguage,
         calculationContext: CalculationContext?,
+        allowUncitedDirectAnswer: Boolean = false,
+        initialTemperature: Float = temperature,
+        retryTemp: Float = retryTemperature,
+        effectiveMaxTokens: Int = maxGenTokens,
         buildPrompt: (isRetry: Boolean) -> BuiltPrompt,
         guardText: (generated: String) -> String,
     ): GenerationTraceResult {
@@ -529,8 +551,8 @@ class AnswerServiceV2(
             val builtPrompt = buildPrompt(isRetry)
             val promptBuildMs = elapsedMs(promptStartNs)
             val params = GenParams(
-                maxTokens = maxGenTokens,
-                temperature = if (isRetry) retryTemperature else temperature,
+                maxTokens = effectiveMaxTokens,
+                temperature = if (isRetry) retryTemp else initialTemperature,
                 topP = if (isRetry) retryTopP else topP,
                 topK = if (isRetry) retryTopK else topK,
                 stop = PromptBuilder.STOP_TOKENS,
@@ -629,6 +651,7 @@ class AnswerServiceV2(
                 requireTamil = replyInTamil,
                 calculation = calculationContext,
                 glossary = glossary,
+                allowUncitedDirectAnswer = allowUncitedDirectAnswer,
             )
             val outputGuardMs = elapsedMs(guardStartNs)
 

@@ -497,5 +497,58 @@ class AnswerServiceV2Test {
         val geoCalc = assertIs<AnswerEvent.CalculatorResult>(geo.single())
         assertEquals("15", geoCalc.result)
         assertTrue(geoCalc.working.isNotEmpty())
+
+        val multipleExpr = service.answer(
+            "What is the multiple of (100 x 30 x 20 x 33 x 40 x 70 x 105) + 3500?",
+            "math10",
+        ).toList()
+        val multipleCalc = assertIs<AnswerEvent.CalculatorResult>(multipleExpr.single())
+        assertEquals("582120003500", multipleCalc.result)
+    }
+
+    @Test
+    fun `simple mathematical operational questions route directly to SLM without retrieval`() = runBlocking<Unit> {
+        val capturedPrompts = mutableListOf<String>()
+        val capturedParams = mutableListOf<GenParams>()
+        val directGen = object : Generator {
+            override fun generate(prompt: String, params: GenParams): Flow<String> = flow {
+                capturedPrompts += prompt
+                capturedParams += params
+                emit("Multiples of 6 are 6, 12, 18, 24, 30.")
+            }
+
+            override fun countTokens(text: String): Int = text.split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+        val service = AnswerServiceV2(neverRetrieve, directGen)
+
+        val traces = mutableListOf<answer.QuestionDebugTrace>()
+        val events = service.answerWithTrace("What are multiples of 6?", "math10") { traces += it }.toList()
+
+        assertTrue(events.none { it is AnswerEvent.Retrieving })
+        assertTrue(events.none { it is AnswerEvent.Passages })
+        val done = assertIs<AnswerEvent.Done>(events.last())
+        assertTrue(done.citations.isEmpty())
+        assertEquals("direct_slm", traces.single().intent)
+        assertTrue(capturedParams.single().temperature <= 0.3f)
+        assertFalse("Retrieved Textbook Context" in capturedPrompts.single())
+    }
+
+    @Test
+    fun `conceptual mathematical questions route to retrieval instead of direct SLM`() = runBlocking<Unit> {
+        val multipleChunk = ScoredChunk(
+            chunkId = "math10_c01_s02",
+            text = "A multiple of a number is obtained by multiplying that number by an integer. For example, 10 and 15 are multiples of 5.",
+            headingPath = "Real Numbers > Multiples and Factors",
+            page = 3,
+            keywordScore = 1.0,
+            vectorScore = 0.85,
+        )
+        val service = AnswerServiceV2(FakeRetriever(listOf(multipleChunk)), FakeGenerator(delayMs = 0))
+        val traces = mutableListOf<answer.QuestionDebugTrace>()
+        val events = service.answerWithTrace("Explain what a multiple of 5 is", "math10") { traces += it }.toList()
+
+        assertIs<AnswerEvent.Retrieving>(events[0])
+        assertIs<AnswerEvent.Passages>(events[1])
+        assertEquals("retrieval", traces.single().intent)
     }
 }

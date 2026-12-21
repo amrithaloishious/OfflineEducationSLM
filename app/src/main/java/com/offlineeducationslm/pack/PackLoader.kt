@@ -12,10 +12,17 @@ class PackLoader(private val context: Context) {
     fun getAvailablePacks(): List<String> {
         val assetPacks = context.assets.list("packs")
             ?.filter { it.endsWith(".sqlite") }
+            ?.filter { fileName ->
+                runCatching {
+                    context.assets.open("packs/$fileName").use { it.read() != -1 }
+                }.getOrDefault(false)
+            }
             ?.map { it.removeSuffix(".sqlite") }
             ?: emptyList()
         val localPacks = getPacksDirectory().listFiles()
             ?.filter { it.isFile && it.name.endsWith(".sqlite") }
+            ?.onEach { if (it.length() == 0L) it.delete() }
+            ?.filter { it.length() > 0L }
             ?.map { it.name.removeSuffix(".sqlite") }
             ?: emptyList()
         return (assetPacks + localPacks).distinct().sorted()

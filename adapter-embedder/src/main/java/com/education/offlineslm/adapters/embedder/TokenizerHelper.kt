@@ -40,6 +40,8 @@ class TokenizerHelper(
             require(tokenizerFile.exists()) {
                 "Tokenizer file not found: ${tokenizerFile.absolutePath}"
             }
+            // Ensure libc++_shared.so is loaded before libdjl_tokenizer.so on all Android linkers.
+            runCatching { System.loadLibrary("c++_shared") }
             val loaded = HuggingFaceTokenizer.newInstance(tokenizerFile.toPath(), null)
             tokenizer = loaded
             return loaded

@@ -39,6 +39,7 @@ import answer.ConversationContext
 import contracts.AnswerEvent
 import contracts.AnswerService
 import contracts.ScoredChunk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOn
@@ -221,6 +222,12 @@ fun ChatScreen(
                                 }
                             }
                         }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    messages[botIndex] = messages[botIndex].copy(
+                        text = "Error: ${t.message ?: t::class.simpleName}"
+                    )
                 } finally {
                     activeJob = null
                 }

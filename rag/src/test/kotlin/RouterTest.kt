@@ -1,5 +1,6 @@
 import route.Route
 import route.Router
+import route.RoutingPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -8,6 +9,9 @@ class RouterTest {
 
     private fun calc(q: String, expected: String) =
         assertEquals(Route.UseCalculator(expected), router.route(q), "question: $q")
+
+    private fun directSlm(q: String) =
+        assertEquals(Route.DirectSlm, router.route(q), "question: $q")
 
     private fun retrieval(q: String) =
         assertEquals(Route.Retrieval, router.route(q), "question: $q")
@@ -85,5 +89,61 @@ class RouterTest {
         calc("3 hours to minutes", "3 hours to minutes")
         retrieval("What is 5 in binary?")
         retrieval("Convert this sentence to Tamil")
+    }
+
+    @Test fun `arithmetic wrapper phrases and numeric binary phrases route to calculator`() {
+        calc(
+            "What is the multiple of (100*30*20*33*40*70*105)+3500",
+            "(100*30*20*33*40*70*105)+3500",
+        )
+        calc(
+            "What is the multiple of (100 x 30 x 20 x 33 x 40 x 70 x 105) + 3500?",
+            "(100 * 30 * 20 * 33 * 40 * 70 * 105) + 3500",
+        )
+        calc(
+            "Waht is is the multiple of '(100*30*20*33*40*70*105)+3500'",
+            "(100*30*20*33*40*70*105)+3500",
+        )
+        calc("What is the product of 12 and 15?", "12 * 15")
+        calc("What is the sum of 25 and 75?", "25 + 75")
+        calc("What is the difference between 50 and 18?", "50 - 18")
+    }
+
+    @Test fun `simple mathematical operational questions route to DirectSlm`() {
+        directSlm("What is a multiple of 5?")
+        directSlm("What is the multiple of 5?")
+        directSlm("What are multiples of 6?")
+        directSlm("What are the first 5 multiples of 6?")
+        directSlm("List multiples of 8")
+        directSlm("What are common multiples of 4 and 6?")
+        directSlm("What are the factors of 12?")
+        directSlm("What is a factor of 15?")
+        directSlm("Is 14 even or odd?")
+        directSlm("What are the even numbers between 1 and 10?")
+        directSlm("What is the successor of 99?")
+        directSlm("What is half of 50?")
+        directSlm("Round 47 to the nearest ten")
+        directSlm("What is the place value of 5 in 352?")
+        directSlm("Write 345 in expanded form")
+        directSlm("Which is greater, 3/4 or 2/3?")
+    }
+
+    @Test fun `conceptual mathematical questions route to retrieval`() {
+        retrieval("What is a multiple?")
+        retrieval("What are multiples?")
+        retrieval("Define multiples and factors")
+        retrieval("Explain what a multiple of 5 is")
+        retrieval("What is the difference between a factor and a multiple?")
+        retrieval("What is a prime number?")
+        retrieval("What is the formula for the area of a circle?")
+        retrieval("Prove that √5 is irrational")
+        retrieval("Explain why 5 × 7 × 11 + 11 is a composite number")
+        retrieval("What is a reciprocal of a non-zero number x?")
+    }
+
+    @Test fun `routing policy can disable DirectSlm fallback to retrieval`() {
+        val retrievalOnlyForSimpleOps = Router(RoutingPolicy(enableDirectSlmForSimpleOps = false))
+        assertEquals(Route.Retrieval, retrievalOnlyForSimpleOps.route("What is a multiple of 5?"))
+        assertEquals(Route.Retrieval, retrievalOnlyForSimpleOps.route("What are multiples of 6?"))
     }
 }

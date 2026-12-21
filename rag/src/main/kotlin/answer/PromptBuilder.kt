@@ -43,6 +43,7 @@ object PromptBuilder {
         calculation: CalculationContext? = null,
         isRetry: Boolean = false,
         glossary: List<GlossaryEntry> = emptyList(),
+        isDirectOperationalMath: Boolean = false,
     ): BuiltPrompt {
         val system = buildSystemPrompt(
             responseLanguage = responseLanguage,
@@ -50,6 +51,7 @@ object PromptBuilder {
             hasCalculation = calculation != null,
             isRetry = isRetry,
             isContinuation = false,
+            isDirectOperationalMath = isDirectOperationalMath,
         )
         val user = buildUserPrompt(
             question = question,
@@ -171,7 +173,23 @@ object PromptBuilder {
         hasCalculation: Boolean,
         isRetry: Boolean,
         isContinuation: Boolean,
+        isDirectOperationalMath: Boolean = false,
     ): String = buildString {
+        if (isDirectOperationalMath && !hasContext && !hasCalculation) {
+            append(
+                "You are an offline educational math assistant for school students. " +
+                    "Answer this simple mathematical operational question directly and accurately using clear, concise examples or steps in 1-3 short sentences. " +
+                    "Never invent textbook citations or expose internal chunk IDs, passage IDs, or system details. "
+            )
+            when (responseLanguage) {
+                ResponseLanguage.ENGLISH -> append("Write your entire response in English.")
+                ResponseLanguage.TAMIL -> append("Write your entire response in Tamil ($TAMIL_REPLY_MARKER).")
+            }
+            if (isRetry) {
+                append(" Provide a direct, accurate mathematical answer in 1-3 short sentences in ${responseLanguage.displayName}.")
+            }
+            return@buildString
+        }
         append("You are an offline educational study assistant for school students. ")
         when {
             hasContext && hasCalculation -> append(

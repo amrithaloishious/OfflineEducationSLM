@@ -190,4 +190,33 @@ class OutputGuardTest {
             guard.check("15% of 240 is 36.", emptyList(), calculation = calc),
         )
     }
+
+    @Test
+    fun `output guard allows uncited direct math answers when enabled while still blocking leaks and refusals`() {
+        val guard = OutputGuard()
+        assertEquals(
+            OutputGuardResult.Passed(emptyList()),
+            guard.check(
+                "Multiples of 6 are 6, 12, 18, 24, and 30.",
+                emptyList(),
+                allowUncitedDirectAnswer = true,
+            ),
+        )
+        assertEquals(
+            OutputGuardResult.Failed("model_declined"),
+            guard.check(
+                "I cannot find enough information in the textbook.",
+                emptyList(),
+                allowUncitedDirectAnswer = true,
+            ),
+        )
+        assertEquals(
+            OutputGuardResult.Failed("internal_id_leaked"),
+            guard.check(
+                "See math10_c01_s03 for multiples of 6.",
+                emptyList(),
+                allowUncitedDirectAnswer = true,
+            ),
+        )
+    }
 }

@@ -139,6 +139,16 @@ class LlamaCppGeneratorTest {
         generator.ensureLoaded()
     }
 
+    @Test(expected = ModelInitializationException::class)
+    fun ensureLoaded_whenBackendThrowsNoClassDefFoundError_throwsModelInitializationException() {
+        val modelFile = tempFolder.newFile("Qwen3-0.6B-Q5_K_M.gguf").apply { writeText("stub") }
+        val generator = LlamaCppGenerator(
+            modelFile,
+            backendProvider = { throw NoClassDefFoundError("LlamaCppNative") }
+        )
+        generator.ensureLoaded()
+    }
+
     @Test
     fun qwen3ChatTemplate_formatsNonThinkingPromptWithNoThink() {
         val prompt = Qwen3ChatTemplate.format("Answer briefly.", "What is 2+2?")
