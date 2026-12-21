@@ -1,42 +1,80 @@
-# math_pack.sqlite — All 302 Chunks
+# math_pack.sqlite — All 305 Chunks
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 1: Real Numbers > 1.1 Introduction
+SECTION: Chapter 1: Real Numbers > Lesson, Author & Page
+LESSON: Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 1-9
 ############################################################
-[math10_c01_s01_p1] | lang=en | page=2
+[math10_meta_01] | lang=en | page=1 (1-9)
+------------------------------------------------------------
+Chapter / Lesson: Chapter 1: Real Numbers — Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+Author / Publisher: NCERT (National Council of Educational Research and Training)
+Page Number: 1-9
+
+
+############################################################
+SECTION: Chapter 2: Polynomials > Lesson, Author & Page
+LESSON: Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 10-23
+############################################################
+[math10_meta_02] | lang=en | page=10 (10-23)
+------------------------------------------------------------
+Chapter / Lesson: Chapter 2: Polynomials — Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+Author / Publisher: NCERT (National Council of Educational Research and Training)
+Page Number: 10-23
+
+
+############################################################
+SECTION: Chapter 5: Arithmetic Progressions > Lesson, Author & Page
+LESSON: Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 24-47
+############################################################
+[math10_meta_03] | lang=en | page=24 (24-47)
+------------------------------------------------------------
+Chapter / Lesson: Chapter 5: Arithmetic Progressions — Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+Author / Publisher: NCERT (National Council of Educational Research and Training)
+Page Number: 24-47
+
+
+############################################################
+SECTION: Chapter 1: Real Numbers > 1.1 Introduction
+LESSON: Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 1-9
+############################################################
+[math10_c01_s01_p1] | lang=en | page=2 (1-9)
 ------------------------------------------------------------
 1.1 Introduction In Class IX, you began your exploration of the world of real numbers and encountered irrational numbers.
 We continue our discussion on real numbers in this chapter.
 We begin with very important properties of positive integers in Sections 1.2, namely the Euclid’s division algorithm and the Fundamental Theorem of Arithmetic.
 Euclid’s division algorithm, as the name suggests, has to do with divisibility of integers.
 
-[math10_c01_s01_p2] | lang=en | page=2
+[math10_c01_s01_p2] | lang=en | page=2 (1-9)
 ------------------------------------------------------------
 Euclid’s division algorithm, as the name suggests, has to do with divisibility of integers.
 Stated simply, it says any positive integer a can be divided by another positive integer b in such a way that it leaves a remainder r that is smaller than b .
 Many of you probably recognise this as the usual long division process.
 
-[math10_c01_s01_p3] | lang=en | page=2
+[math10_c01_s01_p3] | lang=en | page=2 (1-9)
 ------------------------------------------------------------
 Many of you probably recognise this as the usual long division process.
 Although this result is quite easy to state and understand, it has many applications related to the divisibility properties of integers.
 We touch upon a few of them, and use it mainly to compute the HCF of two positive integers.
 The Fundamental Theorem of Arithmetic, on the other hand, has to do something with multiplication of positive integers.
 
-[math10_c01_s01_p4] | lang=en | page=2
+[math10_c01_s01_p4] | lang=en | page=2 (1-9)
 ------------------------------------------------------------
 The Fundamental Theorem of Arithmetic, on the other hand, has to do something with multiplication of positive integers.
 You already know that every composite number can be expressed as a product of primes in a unique way — this important fact is the Fundamental Theorem of Arithmetic.
 Again, while it is a result that is easy to state and understand, it has some very deep and significant applications in the field of mathematics.
 
-[math10_c01_s01_p5] | lang=en | page=2
+[math10_c01_s01_p5] | lang=en | page=2 (1-9)
 ------------------------------------------------------------
 We use the Fundamental Theorem of Arithmetic for two main applications.
 First, we use it to prove the irrationality of many of the numbers you studied in Class IX, such as 2 , 3 and 5 .
 Second, we apply this theorem to explore when exactly the decimal expansion of a rational number, say ( 0) p q q ≠ , is terminating and when it is non- terminating repeating.
 
-[math10_c01_s01_p6] | lang=en | page=2
+[math10_c01_s01_p6] | lang=en | page=2 (1-9)
 ------------------------------------------------------------
 We do so by looking at the prime factorisation of the denominator q of p q .
 You will see that the prime factorisation of q will completely reveal the nature of the decimal expansion of p q .
@@ -44,9 +82,11 @@ So let us begin our exploration.
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 1: Real Numbers > 1.2 The Fundamental Theorem of Arithmetic
+SECTION: Chapter 1: Real Numbers > 1.2 The Fundamental Theorem of Arithmetic
+LESSON: Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 1-9
 ############################################################
-[math10_c01_s02_p1] | lang=en | page=3
+[math10_c01_s02_p1] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 1.2 The Fundamental Theorem of Arithmetic In your earlier classes, you have seen that any natural number can be written as a product of its prime factors.
 For instance, 2 = 2, 4 = 2 × 2, 253 = 11 × 23, and so on.
@@ -54,19 +94,19 @@ Now, let us try and look at natural numbers from the other direction.
 That is, can any natural number be obtained by multiplying prime numbers?
 Let us see.
 
-[math10_c01_s02_p2] | lang=en | page=3
+[math10_c01_s02_p2] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Let us see.
 Take any collection of prime numbers, say 2, 3, 7, 11 and 23.
 If we multiply some or all of these numbers, allowing them to repeat as many times as we wish, we can produce a large collection of positive integers (In fact, infinitely many).
 
-[math10_c01_s02_p3] | lang=en | page=3
+[math10_c01_s02_p3] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Let us list a few : 7 × 11 × 23 = 1771 3 × 7 × 11 × 23 = 5313 2 × 3 × 7 × 11 × 23 = 10626 2 3 × 3 × 7 3 = 8232 2 2 × 3 × 7 × 11 × 23 = 21252 and so on.
 Now, let us suppose your collection of primes includes all the possible primes.
 What is your guess about the size of this collection?
 
-[math10_c01_s02_p4] | lang=en | page=3
+[math10_c01_s02_p4] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 What is your guess about the size of this collection?
 Does it contain only a finite number of integers, or infinitely many?
@@ -75,7 +115,7 @@ So, if we combine all these primes in all possible ways, we will get an infinite
 The question is – can we produce all the composite numbers this way?
 What do you think?
 
-[math10_c01_s02_p5] | lang=en | page=3
+[math10_c01_s02_p5] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 What do you think?
 Do you think that there may be a composite number which is not the product of powers of primes?
@@ -83,76 +123,76 @@ Before we answer this, let us factorise positive integers, that is, do the oppos
 We are going to use the factor tree with which you are all familiar.
 Let us take some large number, say, 32760, and factorise it as shown.
 
-[math10_c01_s02_p6] | lang=en | page=3
+[math10_c01_s02_p6] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Let us take some large number, say, 32760, and factorise it as shown.
 Carl Friedrich Gauss (1777 – 1855) An equivalent version of
 Theorem 1.2 was probably first recorded as Proposition 14 of Book IX in Euclid’s Elements, before it came to be known as the Fundamental Theorem of Arithmetic.
 However, the first correct proof was given by Carl Friedrich Gauss in his Disquisitiones Arithmeticae .
 
-[math10_c01_s02_p7] | lang=en | page=3
+[math10_c01_s02_p7] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 However, the first correct proof was given by Carl Friedrich Gauss in his Disquisitiones Arithmeticae .
 Carl Friedrich Gauss is often referred to as the ‘Prince of Mathematicians’ and is considered one of the three greatest mathematicians of all time, along with Archimedes and Newton.
 He has made fundamental contributions to both mathematics and science.
 
-[math10_c01_s02_p8] | lang=en | page=3
+[math10_c01_s02_p8] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 He has made fundamental contributions to both mathematics and science.
 So we have factorised 32760 as 2 × 2 × 2 × 3 × 3 × 5 × 7 × 13 as a product of primes, i.e., 32760 = 2 3 × 3 2 × 5 × 7 × 13 as a product of powers of primes.
 Let us try another number, say, 123456789.
 This can be written as 3 2 × 3803 × 3607.
 
-[math10_c01_s02_p9] | lang=en | page=3
+[math10_c01_s02_p9] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 This can be written as 3 2 × 3803 × 3607.
 Of course, you have to check that 3803 and 3607 are primes!
 (Try it out for several other natural numbers yourself.)
 This leads us to a conjecture that every composite number can be written as the product of powers of primes.
 
-[math10_c01_s02_p10] | lang=en | page=3
+[math10_c01_s02_p10] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 In fact, this statement is true, and is called the Fundamental Theorem of Arithmetic because of its basic crucial importance to the study of integers.
 Let us now formally state this theorem.
 Theorem 1.1 (Fundamental Theorem of Arithmetic) : Every composite number can be expressed ( factorised ) as a product of primes, and this factorisation is unique, apart from the order in which the prime factors occur.
 
-[math10_c01_s02_p11] | lang=en | page=3
+[math10_c01_s02_p11] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 The Fundamental Theorem of Arithmetic says that every composite number can be factorised as a product of primes.
 Actually it says more.
 It says that given any composite number it can be factorised as a product of prime numbers in a ‘unique’ way, except for the order in which the primes occur.
 
-[math10_c01_s02_p12] | lang=en | page=3
+[math10_c01_s02_p12] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 That is, given any composite number there is one and only one way to write it as a product of primes, as long as we are not particular about the order in which the primes occur.
 So, for example, we regard 2 × 3 × 5 × 7 as the same as 3 × 5 × 7 × 2, or any other possible order in which these primes are written.
 
-[math10_c01_s02_p13] | lang=en | page=3
+[math10_c01_s02_p13] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 This fact is also stated in the following form: The prime factorisation of a natural number is unique, except for the order of its factors .
 In general, given a composite number x , we factorise it as x = p 1 p 2 ... p n , where p 1 , p 2 ,..., p n are primes and written in ascending order, i.e., p 1 ≤ p 2 ≤ . . . ≤ p n .
 
-[math10_c01_s02_p14] | lang=en | page=3
+[math10_c01_s02_p14] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 If we combine the same primes, we will get powers of primes.
 For example, 32760 = 2 × 2 × 2 × 3 × 3 × 5 × 7 × 13 = 2 3 × 3 2 × 5 × 7 × 13 Once we have decided that the order will be ascending, then the way the number is factorised, is unique.
 The Fundamental Theorem of Arithmetic has many applications, both within mathematics and in other fields.
 
-[math10_c01_s02_p15] | lang=en | page=3
+[math10_c01_s02_p15] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 The Fundamental Theorem of Arithmetic has many applications, both within mathematics and in other fields.
 Let us look at some examples.
 Example 1 : Consider the numbers 4 n , where n is a natural number. Check whether there is any value of n for which 4 n ends with the digit zero.
 Solution : If the number 4 n , for any n , were to end with the digit zero, then it would be divisible by 5.
 
-[math10_c01_s02_p16] | lang=en | page=3
+[math10_c01_s02_p16] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 That is, the prime factorisation of 4 n would contain the prime 5.
 This is not possible because 4 n = (2) 2 n ; so the only prime in the factorisation of 4 n is 2.
 So, the uniqueness of the Fundamental Theorem of Arithmetic guarantees that there are no other primes in the factorisation of 4 n .
 So, there is no natural number n for which 4 n ends with the digit zero.
 
-[math10_c01_s02_p17] | lang=en | page=3
+[math10_c01_s02_p17] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 So, there is no natural number n for which 4 n ends with the digit zero.
 You have already learnt how to find the HCF and LCM of two positive integers using the Fundamental Theorem of Arithmetic in earlier classes, without realising it!
@@ -160,51 +200,51 @@ This method is also called the prime factorisation method .
 Let us recall this method through an example.
 Example 2 : Find the LCM and HCF of 6 and 20 by the prime factorisation method.
 
-[math10_c01_s02_p18] | lang=en | page=3
+[math10_c01_s02_p18] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Example 2 : Find the LCM and HCF of 6 and 20 by the prime factorisation method.
 Solution : We have : 6 = 2 1 × 3 1 and 20 = 2 × 2 × 5 = 2 2 × 5 1 .
 You can find HCF(6, 20) = 2 and LCM(6, 20) = 2 × 2 × 3 × 5 = 60, as done in your earlier classes.
 
-[math10_c01_s02_p19] | lang=en | page=3
+[math10_c01_s02_p19] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Note that HCF(6, 20) = 2 1 = Product of the smallest power of each common prime factor in the numbers.
 LCM (6, 20) = 2 2 × 3 1 × 5 1 = Product of the greatest power of each prime factor , involved in the numbers .
 From the example above, you might have noticed that HCF(6, 20) × LCM(6, 20) = 6 × 20.
 
-[math10_c01_s02_p20] | lang=en | page=3
+[math10_c01_s02_p20] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 In fact, we can verify that for any two positive integers a and b , HCF ( a , b ) × LCM ( a , b ) = a × b .
 We can use this result to find the LCM of two positive integers, if we have already found the HCF of the two positive integers.
 Example 3: Find the HCF of 96 and 404 by the prime factorisation method. Hence, find their LCM.
 
-[math10_c01_s02_p21] | lang=en | page=3
+[math10_c01_s02_p21] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Example 3: Find the HCF of 96 and 404 by the prime factorisation method. Hence, find their LCM.
 Solution : The prime factorisation of 96 and 404 gives : 96 = 2 5 × 3, 404 = 2 2 × 101 Therefore, the HCF of these two integers is 2 2 = 4. Also, LCM (96, 404) = 96 404 96 404 9696 HCF(96, 404) 4 × × = =
 
-[math10_c01_s02_p22] | lang=en | page=3
+[math10_c01_s02_p22] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Example 4 : Find the HCF and LCM of 6, 72 and 120, using the prime factorisation method.
 Solution : We have : 6 = 2 × 3, 72 = 2 3 × 3 2 , 120 = 2 3 × 3 × 5 Here, 2 1 and 3 1 are the smallest powers of the common factors 2 and 3, respectively.
 
-[math10_c01_s02_p23] | lang=en | page=3
+[math10_c01_s02_p23] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 So, HCF (6, 72, 120) = 2 1 × 3 1 = 2 × 3 = 6 2 3 , 3 2 and 5 1 are the greatest powers of the prime factors 2, 3 and 5 respectively involved in the three numbers.
 So, LCM (6, 72, 120) = 2 3 × 3 2 × 5 1 = 360 Remark : Notice, 6 × 72 × 120 ≠ HCF (6, 72, 120) × LCM (6, 72, 120).
 
-[math10_c01_s02_p24] | lang=en | page=3
+[math10_c01_s02_p24] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 So, the product of three numbers is not equal to the product of their HCF and LCM.
 EXERCISE 1.1 1.
 Express each number as a product of its prime factors: (i) 140 (ii) 156 (iii) 3825 (iv) 5005 (v) 7429 2.
 
-[math10_c01_s02_p25] | lang=en | page=3
+[math10_c01_s02_p25] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Find the LCM and HCF of the following pairs of integers and verify that LCM × HCF = product of the two numbers. (i) 26 and 91 (ii) 510 and 92 (iii) 336 and 54 3.
 Find the LCM and HCF of the following integers by applying the prime factorisation method. (i) 12, 15 and 21 (ii) 17, 23 and 29 (iii) 8, 9 and 25 4.
 
-[math10_c01_s02_p26] | lang=en | page=3
+[math10_c01_s02_p26] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 Given that HCF (306, 657) = 9, find LCM (306, 657).
 5.
@@ -214,7 +254,7 @@ Explain why 7 × 11 × 13 + 13 and 7 × 6 × 5 × 4 × 3 × 2 × 1 + 5 are compo
 7.
 There is a circular path around a sports field.
 
-[math10_c01_s02_p27] | lang=en | page=3
+[math10_c01_s02_p27] | lang=en | page=3 (1-9)
 ------------------------------------------------------------
 There is a circular path around a sports field.
 Sonia takes 18 minutes to drive one round of the field, while Ravi takes 12 minutes for the same.
@@ -223,112 +263,116 @@ After how many minutes will they meet again at the starting point?
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 1: Real Numbers > 1.3 Revisiting Irrational Numbers
+SECTION: Chapter 1: Real Numbers > 1.3 Revisiting Irrational Numbers
+LESSON: Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 1-9
 ############################################################
-[math10_c01_s03_p1] | lang=en | page=7
+[math10_c01_s03_p1] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 1.3 Revisiting Irrational Numbers In Class IX, you were introduced to irrational numbers and many of their properties.
 You studied about their existence and how the rationals and the irrationals together made up the real numbers.
 You even studied how to locate irrationals on the number line.
 However, we did not prove that they were irrationals.
 
-[math10_c01_s03_p2] | lang=en | page=7
+[math10_c01_s03_p2] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 However, we did not prove that they were irrationals.
 In this section, we will prove that 2 , 3 , 5 and, in general, p is irrational, where p is a prime.
 One of the theorems, we use in our proof, is the Fundamental Theorem of Arithmetic.
 Recall, a number ‘ s ’ is called irrational if it cannot be written in the form , p q where p and q are integers and q ¹ 0.
 
-[math10_c01_s03_p3] | lang=en | page=7
+[math10_c01_s03_p3] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Some examples of irrational numbers, with which you are already familiar, are : 2 , 2, 3 , 15 , , 0.10110111011110 . . . 3 π - , etc.
 Before we prove that 2 is irrational, we need the following theorem, whose proof is based on the Fundamental Theorem of Arithmetic.
 Theorem 1.2 : Let p be a prime number.
 
-[math10_c01_s03_p4] | lang=en | page=7
+[math10_c01_s03_p4] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Theorem 1.2 : Let p be a prime number.
 If p divides a 2 , then p divides a, where a is a positive integer.
 *Proof : Let the prime factorisation of a be as follows : a = p 1 p 2 . . . p n , where p 1 , p 2 , . . ., p n are primes, not necessarily distinct.
 
-[math10_c01_s03_p5] | lang=en | page=7
+[math10_c01_s03_p5] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Therefore, a 2 = ( p 1 p 2 . . . p n )( p 1 p 2 . . . p n ) = p 2 1 p 2 2 . . . p 2 n .
 Now, we are given that p divides a 2 .
 Therefore, from the Fundamental Theorem of Arithmetic, it follows that p is one of the prime factors of a 2 .
 
-[math10_c01_s03_p6] | lang=en | page=7
+[math10_c01_s03_p6] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 However, using the uniqueness part of the Fundamental Theorem of Arithmetic, we realise that the only prime factors of a 2 are p 1 , p 2 , . . ., p n .
 So p is one of p 1 , p 2 , . . ., p n .
 Now, since a = p 1 p 2 . . . p n , p divides a .
 We are now ready to give a proof that 2 is irrational.
 
-[math10_c01_s03_p7] | lang=en | page=7
+[math10_c01_s03_p7] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 We are now ready to give a proof that 2 is irrational.
 The proof is based on a technique called ‘proof by contradiction’.
 (This technique is discussed in some detail in Appendix 1).
 Theorem 1.3 : 2 is irrational.
 
-[math10_c01_s03_p8] | lang=en | page=7
+[math10_c01_s03_p8] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Theorem 1.3 : 2 is irrational.
 Proof : Let us assume, to the contrary, that 2 is rational. So, we can find integers r and s ( ¹ 0) such that 2 = r s . Suppose r and s have a common factor other than 1. Then, we divide by the common factor to get , 2 a b = where a and b are coprime. So, b 2 = a . Squaring on both sides and rearranging, we get 2 b 2 = a 2 . Therefore, 2 divides a 2 . Now, by
 
-[math10_c01_s03_p9] | lang=en | page=7
+[math10_c01_s03_p9] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Theorem 1.2, it follows that 2 divides a . So, we can write a = 2 c for some integer c . Substituting for a , we get 2 b 2 = 4 c 2 , that is, b 2 = 2 c 2 . This means that 2 divides b 2 , and so 2 divides b (again using
 
-[math10_c01_s03_p10] | lang=en | page=7
+[math10_c01_s03_p10] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Theorem 1.2 with p = 2). Therefore, a and b have at least 2 as a common factor. But this contradicts the fact that a and b have no common factors other than 1. This contradiction has arisen because of our incorrect assumption that 2 is rational. So, we conclude that 2 is irrational.
 Example 5 : Prove that 3 is irrational.
 
-[math10_c01_s03_p11] | lang=en | page=7
+[math10_c01_s03_p11] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Example 5 : Prove that 3 is irrational.
 Solution : Let us assume, to the contrary, that 3 is rational. That is, we can find integers a and b ( ¹ 0) such that 3 = a b · Suppose a and b have a common factor other than 1, then we can divide by the common factor, and assume that a and b are coprime. So, 3 b a = · Squaring on both sides, and rearranging, we get 3 b 2 = a 2 . Therefore, a 2 is divisible by 3, and by
 
-[math10_c01_s03_p12] | lang=en | page=7
+[math10_c01_s03_p12] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Theorem 1.2, it follows that a is also divisible by 3. So, we can write a = 3 c for some integer c . Substituting for a , we get 3 b 2 = 9 c 2 , that is, b 2 = 3 c 2 . This means that b 2 is divisible by 3, and so b is also divisible by 3 (using
 
-[math10_c01_s03_p13] | lang=en | page=7
+[math10_c01_s03_p13] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Theorem 1.2 with p = 3). Therefore, a and b have at least 3 as a common factor. But this contradicts the fact that a and b are coprime. This contradiction has arisen because of our incorrect assumption that 3 is rational. So, we conclude that 3 is irrational. In Class IX, we mentioned that : λ the sum or difference of a rational and an irrational number is irrational and λ the product and quotient of a non-zero rational and irrational number is irrational. We prove some particular cases here.
 
-[math10_c01_s03_p14] | lang=en | page=7
+[math10_c01_s03_p14] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Example 6 : Show that 5 – 3 is irrational.
 Solution : Let us assume, to the contrary, that 5 – 3 is rational.
 
-[math10_c01_s03_p15] | lang=en | page=7
+[math10_c01_s03_p15] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Solution : Let us assume, to the contrary, that 5 – 3 is rational.
 That is, we can find coprime a and b ( b ≠ 0) such that 5 3 a b - = · Therefore, 5 3 a b - = · Rearranging this equation, we get 5 3 5 – a b a b b - = = · Since a and b are integers, we get 5 – a b is rational, and so 3 is rational.
 
-[math10_c01_s03_p16] | lang=en | page=7
+[math10_c01_s03_p16] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 But this contradicts the fact that 3 is irrational.
 This contradiction has arisen because of our incorrect assumption that 5 – 3 is rational.
 So, we conclude that 5 3 - is irrational.
 Example 7 : Show that 3 2 is irrational.
 
-[math10_c01_s03_p17] | lang=en | page=7
+[math10_c01_s03_p17] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 Example 7 : Show that 3 2 is irrational.
 Solution : Let us assume, to the contrary, that 3 2 is rational. That is, we can find coprime a and b ( b ≠ 0) such that 3 2 a b = · Rearranging, we get 2 3 a b = · Since 3, a and b are integers, 3 a b is rational, and so 2 is rational. But this contradicts the fact that 2 is irrational. So, we conclude that 3 2 is irrational.
 
-[math10_c01_s03_p18] | lang=en | page=7
+[math10_c01_s03_p18] | lang=en | page=7 (1-9)
 ------------------------------------------------------------
 EXERCISE 1.2 1. Prove that 5 is irrational. 2. Prove that 3 2 5 + is irrational. 3. Prove that the following are irrationals : (i) 1 2 (ii) 7 5 (iii) 6 2 +
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 1: Real Numbers > 1.4 Summary
+SECTION: Chapter 1: Real Numbers > 1.4 Summary
+LESSON: Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 1-9
 ############################################################
-[math10_c01_s04_p1] | lang=en | page=1
+[math10_c01_s04_p1] | lang=en | page=1 (1-9)
 ------------------------------------------------------------
 1.4 Summary In this chapter, you have studied the following points: 1.
 The Fundamental Theorem of Arithmetic : Every composite number can be expressed (factorised) as a product of primes, and this factorisation is unique, apart from the order in which the prime factors occur.
@@ -336,81 +380,83 @@ The Fundamental Theorem of Arithmetic : Every composite number can be expressed 
 If p is a prime and p divides a 2 , then p divides a , where a is a positive integer.
 3.
 
-[math10_c01_s04_p2] | lang=en | page=1
+[math10_c01_s04_p2] | lang=en | page=1 (1-9)
 ------------------------------------------------------------
 3.
 To prove that 2, 3 are irrationals.
 A NOTE TO THE READER You have seen that : HCF ( p , q , r ) × LCM ( p , q , r ) ≠ p × q × r , where p , q , r are positive integers (see
 
-[math10_c01_s04_p3] | lang=en | page=1
+[math10_c01_s04_p3] | lang=en | page=1 (1-9)
 ------------------------------------------------------------
 Example 8). However, the following results hold good for three numbers p , q and r : LCM ( p , q , r ) = HCF( , , ) HCF( , ) HCF( , ) HCF( , ) p q r p q r p q q r p r · · · · · HCF ( p , q , r ) = LCM( , , ) LCM( , ) LCM( , ) LCM( , ) p q r p q r p q q r p r · · · · ·
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 2: Polynomials > 2.1 Introduction
+SECTION: Chapter 2: Polynomials > 2.1 Introduction
+LESSON: Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 10-23
 ############################################################
-[math10_c02_s01_p1] | lang=en | page=11
+[math10_c02_s01_p1] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 2.1 Introduction In Class IX, you have studied polynomials in one variable and their degrees.
 Recall that if p ( x ) is a polynomial in x , the highest power of x in p ( x ) is called the degree of the polynomial p ( x ).
 
-[math10_c02_s01_p2] | lang=en | page=11
+[math10_c02_s01_p2] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 For example, 4 x + 2 is a polynomial in the variable x of degree 1, 2 y 2 – 3 y + 4 is a polynomial in the variable y of degree 2, 5 x 3 – 4 x 2 + x – 2 is a polynomial in the variable x of degree 3 and 7 u 6 – 4 2 3 4 8 2 u u u + + - is a polynomial in the variable u of degree 6.
 Expressions like 1 1 x - , 2 x + , 2 1 2 3 x x + + etc., are not polynomials.
 
-[math10_c02_s01_p3] | lang=en | page=11
+[math10_c02_s01_p3] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 A polynomial of degree 1 is called a linear polynomial .
 For example, 2 x – 3, 3 5, x + 2 y + , 2 11 x - , 3 z + 4, 2 1 3 u + , etc., are all linear polynomials.
 Polynomials such as 2 x + 5 – x 2 , x 3 + 1, etc., are not linear polynomials.
 A polynomial of degree 2 is called a quadratic polynomial .
 
-[math10_c02_s01_p4] | lang=en | page=11
+[math10_c02_s01_p4] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 A polynomial of degree 2 is called a quadratic polynomial .
 The name ‘quadratic’ has been derived from the word ‘quadrate’, which means ‘square’. 2 2 , 2 3 5 x x + - y 2 – 2, 2 2 3 , x x - + 2 2 2 2 1 2 5, 5 , 4 3 3 7 u u v v z - + - + are some examples of quadratic polynomials (whose coefficients are real numbers).
 
-[math10_c02_s01_p5] | lang=en | page=11
+[math10_c02_s01_p5] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 More generally, any quadratic polynomial in x is of the form ax 2 + bx + c , where a , b , c are real numbers and a ≠ 0.
 A polynomial of degree 3 is called a cubic polynomial .
 Some examples of a cubic polynomial are 2 – x 3 , x 3 , 3 2 , x 3 – x 2 + x 3 , 3 x 3 – 2 x 2 + x – 1.
 
-[math10_c02_s01_p6] | lang=en | page=11
+[math10_c02_s01_p6] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 In fact, the most general form of a cubic polynomial is ax 3 + bx 2 + cx + d , where, a , b , c , d are real numbers and a ≠ 0.
 Now consider the polynomial p ( x ) = x 2 – 3 x – 4.
 Then, putting x = 2 in the polynomial, we get p (2) = 2 2 – 3 × 2 – 4 = – 6.
 
-[math10_c02_s01_p7] | lang=en | page=11
+[math10_c02_s01_p7] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 The value ‘– 6’, obtained by replacing x by 2 in x 2 – 3 x – 4, is the value of x 2 – 3 x – 4 at x = 2.
 Similarly, p (0) is the value of p ( x ) at x = 0, which is – 4.
 
-[math10_c02_s01_p8] | lang=en | page=11
+[math10_c02_s01_p8] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 Similarly, p (0) is the value of p ( x ) at x = 0, which is – 4.
 If p ( x ) is a polynomial in x , and if k is any real number, then the value obtained by replacing x by k in p ( x ), is called the value of p ( x ) at x = k , and is denoted by p ( k ).
 
-[math10_c02_s01_p9] | lang=en | page=11
+[math10_c02_s01_p9] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 What is the value of p ( x ) = x 2 –3 x – 4 at x = –1?
 We have : p (–1) = (–1) 2 –{3 × (–1)} – 4 = 0 Also, note that p (4) = 4 2 – (3 × 4) – 4 = 0.
 
-[math10_c02_s01_p10] | lang=en | page=11
+[math10_c02_s01_p10] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 As p (–1) = 0 and p (4) = 0, –1 and 4 are called the zeroes of the quadratic polynomial x 2 – 3 x – 4.
 More generally, a real number k is said to be a zero of a polynomial p ( x ) , if p ( k ) = 0.
 You have already studied in Class IX, how to find the zeroes of a linear polynomial.
 
-[math10_c02_s01_p11] | lang=en | page=11
+[math10_c02_s01_p11] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 For example, if k is a zero of p ( x ) = 2 x + 3, then p ( k ) = 0 gives us 2 k + 3 = 0, i.e., k = 3 2 - · In general, if k is a zero of p ( x ) = ax + b , then p ( k ) = ak + b = 0, i.e., b k a - = · So, the zero of the linear polynomial ax + b is (Constant term) Coefficient of b a x - - = .
 Thus, the zero of a linear polynomial is related to its coefficients.
 
-[math10_c02_s01_p12] | lang=en | page=11
+[math10_c02_s01_p12] | lang=en | page=11 (10-23)
 ------------------------------------------------------------
 Thus, the zero of a linear polynomial is related to its coefficients.
 Does this happen in the case of other polynomials too?
@@ -420,73 +466,75 @@ We will also study the division algorithm for polynomials.
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 2: Polynomials > 2.2 Geometrical Meaning of the Zeroes of a Polynomial
+SECTION: Chapter 2: Polynomials > 2.2 Geometrical Meaning of the Zeroes of a Polynomial
+LESSON: Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 10-23
 ############################################################
-[math10_c02_s02_p1] | lang=en | page=12
+[math10_c02_s02_p1] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 2.2 Geometrical Meaning of the Zeroes of a Polynomial You know that a real number k is a zero of the polynomial p ( x ) if p ( k ) = 0.
 But why are the zeroes of a polynomial so important?
 To answer this, first we will see the geometrical representations of linear and quadratic polynomials and the geometrical meaning of their zeroes.
 Consider first a linear polynomial ax + b , a ≠ 0.
 
-[math10_c02_s02_p2] | lang=en | page=12
+[math10_c02_s02_p2] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Consider first a linear polynomial ax + b , a ≠ 0.
 You have studied in Class IX that the graph of y = ax + b is a straight line.
 For example, the graph of y = 2 x + 3 is a straight line passing through the points (– 2, –1) and (2, 7). x –2 2 y = 2 x + 3 –1 7 From Fig.
 
-[math10_c02_s02_p3] | lang=en | page=12
+[math10_c02_s02_p3] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 2.1, you can see that the graph of y = 2 x + 3 intersects the x - axis mid-way between x = –1 and x = – 2, that is, at the point 3 , 0 2 ( ) - ( ) ( ) .
 You also know that the zero of 2 x + 3 is 3 2 - .
 
-[math10_c02_s02_p4] | lang=en | page=12
+[math10_c02_s02_p4] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 You also know that the zero of 2 x + 3 is 3 2 - .
 Thus, the zero of the polynomial 2 x + 3 is the x -coordinate of the point where the graph of y = 2 x + 3 intersects the x -axis.
 
-[math10_c02_s02_p5] | lang=en | page=12
+[math10_c02_s02_p5] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 In general, for a linear polynomial ax + b , a ≠ 0, the graph of y = ax + b is a straight line which intersects the x -axis at exactly one point, namely, , 0 b a - ( ) ( ) ( ) .
 Therefore, the linear polynomial ax + b , a ≠ 0, has exactly one zero, namely, the x -coordinate of the point where the graph of y = ax + b intersects the x -axis.
 
-[math10_c02_s02_p6] | lang=en | page=12
+[math10_c02_s02_p6] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Now, let us look for the geometrical meaning of a zero of a quadratic polynomial.
 Consider the quadratic polynomial x 2 – 3 x – 4.
 Let us see what the graph* of y = x 2 – 3 x – 4 looks like.
 Let us list a few values of y = x 2 – 3 x – 4 corresponding to a few values for x as given in Table 2.1.
 
-[math10_c02_s02_p7] | lang=en | page=12
+[math10_c02_s02_p7] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 * Plotting of graphs of quadratic or cubic polynomials is not meant to be done by the students, nor is to be evaluated.
 Fig.
 
-[math10_c02_s02_p8] | lang=en | page=12
+[math10_c02_s02_p8] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Fig.
 2.1 Table 2.1 x – 2 –1 0 1 2 3 4 5 y = x 2 – 3 x – 4 6 0 – 4 – 6 – 6 – 4 0 6 If we locate the points listed above on a graph paper and draw the graph, it will actually look like the one given in Fig.
 2.2.
 
-[math10_c02_s02_p9] | lang=en | page=12
+[math10_c02_s02_p9] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 2.2.
 In fact, for any quadratic polynomial ax 2 + bx + c , a ≠ 0, the graph of the corresponding equation y = ax 2 + bx + c has one of the two shapes either open upwards like or open downwards like depending on whether a > 0 or a < 0.
 (These curves are called parabolas .)
 
-[math10_c02_s02_p10] | lang=en | page=12
+[math10_c02_s02_p10] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 (These curves are called parabolas .)
 You can see from Table 2.1 that –1 and 4 are zeroes of the quadratic polynomial.
 Also note from Fig.
 2.2 that –1 and 4 are the x -coordinates of the points where the graph of y = x 2 – 3 x – 4 intersects the x - axis.
 
-[math10_c02_s02_p11] | lang=en | page=12
+[math10_c02_s02_p11] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Thus, the zeroes of the quadratic polynomial x 2 – 3 x – 4 are x -coordinates of the points where the graph of y = x 2 – 3 x – 4 intersects the x -axis.
 This fact is true for any quadratic polynomial, i.e., the zeroes of a quadratic polynomial ax 2 + bx + c , a ≠ 0, are precisely the x -coordinates of the points where the parabola representing y = ax 2 + bx + c intersects the x -axis.
 
-[math10_c02_s02_p12] | lang=en | page=12
+[math10_c02_s02_p12] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 From our observation earlier about the shape of the graph of y = ax 2 + bx + c , the following three cases can happen: Fig.
 2.2 Case (i) : Here, the graph cuts x -axis at two distinct points A and A ′ .
@@ -494,7 +542,7 @@ The x -coordinates of A and A ′ are the two zeroes of the quadratic polynomial
 2.3).
 Fig.
 
-[math10_c02_s02_p13] | lang=en | page=12
+[math10_c02_s02_p13] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Fig.
 2.3 Case (ii) : Here, the graph cuts the x -axis at exactly one point, i.e., at two coincident points.
@@ -503,7 +551,7 @@ So, the two points A and A ′ of Case (i) coincide here to become one point A (
 Fig.
 2.4 The x -coordinate of A is the only zero for the quadratic polynomial ax 2 + bx + c in this case.
 
-[math10_c02_s02_p14] | lang=en | page=12
+[math10_c02_s02_p14] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Case (iii) : Here, the graph is either completely above the x -axis or completely below the x -axis.
 So, it does not cut the x -axis at any point (see Fig.
@@ -511,34 +559,34 @@ So, it does not cut the x -axis at any point (see Fig.
 Fig.
 2.5 So, the quadratic polynomial ax 2 + bx + c has no zero in this case.
 
-[math10_c02_s02_p15] | lang=en | page=12
+[math10_c02_s02_p15] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 2.5 So, the quadratic polynomial ax 2 + bx + c has no zero in this case.
 So, you can see geometrically that a quadratic polynomial can have either two distinct zeroes or two equal zeroes (i.e., one zero), or no zero.
 This also means that a polynomial of degree 2 has atmost two zeroes.
 Now, what do you expect the geometrical meaning of the zeroes of a cubic polynomial to be?
 
-[math10_c02_s02_p16] | lang=en | page=12
+[math10_c02_s02_p16] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Now, what do you expect the geometrical meaning of the zeroes of a cubic polynomial to be?
 Let us find out.
 Consider the cubic polynomial x 3 – 4 x .
 To see what the graph of y = x 3 – 4 x looks like, let us list a few values of y corresponding to a few values for x as shown in Table 2.2.
 
-[math10_c02_s02_p17] | lang=en | page=12
+[math10_c02_s02_p17] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Table 2.2 x –2 –1 0 1 2 y = x 3 – 4 x 0 3 0 –3 0 Locating the points of the table on a graph paper and drawing the graph, we see that the graph of y = x 3 – 4 x actually looks like the one given in Fig.
 2.6.
 We see from the table above that – 2, 0 and 2 are zeroes of the cubic polynomial x 3 – 4 x .
 
-[math10_c02_s02_p18] | lang=en | page=12
+[math10_c02_s02_p18] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Observe that – 2, 0 and 2 are, in fact, the x -coordinates of the only points where the graph of y = x 3 – 4 x intersects the x -axis.
 Since the curve meets the x - axis in only these 3 points, their x - coordinates are the only zeroes of the polynomial.
 Let us take a few more examples.
 Consider the cubic polynomials x 3 and x 3 – x 2 .
 
-[math10_c02_s02_p19] | lang=en | page=12
+[math10_c02_s02_p19] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Consider the cubic polynomials x 3 and x 3 – x 2 .
 We draw the graphs of y = x 3 and y = x 3 – x 2 in Fig.
@@ -550,187 +598,191 @@ Fig.
 2.6 Note that 0 is the only zero of the polynomial x 3 .
 Also, from Fig.
 
-[math10_c02_s02_p20] | lang=en | page=12
+[math10_c02_s02_p20] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Also, from Fig.
 2.7, you can see that 0 is the x -coordinate of the only point where the graph of y = x 3 intersects the x -axis.
 Similarly, since x 3 – x 2 = x 2 ( x – 1), 0 and 1 are the only zeroes of the polynomial x 3 – x 2 .
 Also, from Fig.
 
-[math10_c02_s02_p21] | lang=en | page=12
+[math10_c02_s02_p21] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Also, from Fig.
 2.8, these values are the x - coordinates of the only points where the graph of y = x 3 – x 2 intersects the x -axis.
 From the examples above, we see that there are at most 3 zeroes for any cubic polynomial.
 In other words, any polynomial of degree 3 can have at most three zeroes.
 
-[math10_c02_s02_p22] | lang=en | page=12
+[math10_c02_s02_p22] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 In other words, any polynomial of degree 3 can have at most three zeroes.
 Remark : In general, given a polynomial p ( x ) of degree n , the graph of y = p ( x ) intersects the x -axis at atmost n points.
 Therefore, a polynomial p ( x ) of degree n has at most n zeroes.
 
-[math10_c02_s02_p23] | lang=en | page=12
+[math10_c02_s02_p23] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Therefore, a polynomial p ( x ) of degree n has at most n zeroes.
 Example 1 : Look at the graphs in Fig. 2.9 given below. Each is the graph of y = p ( x ), where p ( x ) is a polynomial. For each of the graphs, find the number of zeroes of p ( x ). Fig. 2.9
 
-[math10_c02_s02_p24] | lang=en | page=12
+[math10_c02_s02_p24] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 Solution : (i) The number of zeroes is 1 as the graph intersects the x -axis at one point only. (ii) The number of zeroes is 2 as the graph intersects the x -axis at two points. (iii) The number of zeroes is 3. (Why?) (iv) The number of zeroes is 1. (Why?) (v) The number of zeroes is 1. (Why?) (vi) The number of zeroes is 4. (Why?)
 
-[math10_c02_s02_p25] | lang=en | page=12
+[math10_c02_s02_p25] | lang=en | page=12 (10-23)
 ------------------------------------------------------------
 EXERCISE 2.1 1. The graphs of y = p ( x ) are given in Fig. 2.10 below, for some polynomials p ( x ). Find the number of zeroes of p ( x ), in each case. Fig. 2.10
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 2: Polynomials > 2.3 Relationship between Zeroes and Coefficients of a Polynomial
+SECTION: Chapter 2: Polynomials > 2.3 Relationship between Zeroes and Coefficients of a Polynomial
+LESSON: Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 10-23
 ############################################################
-[math10_c02_s03_p1] | lang=en | page=19
+[math10_c02_s03_p1] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 2.3 Relationship between Zeroes and Coefficients of a Polynomial You have already seen that zero of a linear polynomial ax + b is b a - .
 We will now try to answer the question raised in Section 2.1 regarding the relationship between zeroes and coefficients of a quadratic polynomial.
 For this, let us take a quadratic polynomial, say p ( x ) = 2 x 2 – 8 x + 6.
 
-[math10_c02_s03_p2] | lang=en | page=19
+[math10_c02_s03_p2] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 In Class IX, you have learnt how to factorise quadratic polynomials by splitting the middle term.
 So, here we need to split the middle term ‘– 8 x ’ as a sum of two terms, whose product is 6 × 2 x 2 = 12 x 2 .
 
-[math10_c02_s03_p3] | lang=en | page=19
+[math10_c02_s03_p3] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 So, we write 2 x 2 – 8 x + 6 = 2 x 2 – 6 x – 2 x + 6 = 2 x ( x – 3) – 2( x – 3) = (2 x – 2)( x – 3) = 2( x – 1)( x – 3) So, the value of p ( x ) = 2 x 2 – 8 x + 6 is zero when x – 1 = 0 or x – 3 = 0, i.e., when x = 1 or x = 3.
 So, the zeroes of 2 x 2 – 8 x + 6 are 1 and 3.
 
-[math10_c02_s03_p4] | lang=en | page=19
+[math10_c02_s03_p4] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 So, the zeroes of 2 x 2 – 8 x + 6 are 1 and 3.
 Observe that : Sum of its zeroes = 2 ( 8) (Coefficient of ) 1 3 4 2 Coefficient of x x - - - + = = = Product of its zeroes = 2 6 Constant term 1 3 3 2 Coefficient of x × = = = Let us take one more quadratic polynomial, say, p ( x ) = 3 x 2 + 5 x – 2.
 
-[math10_c02_s03_p5] | lang=en | page=19
+[math10_c02_s03_p5] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 By the method of splitting the middle term, 3 x 2 + 5 x – 2 = 3 x 2 + 6 x – x – 2 = 3 x ( x + 2) –1( x + 2) = (3 x – 1)( x + 2) Hence, the value of 3 x 2 + 5 x – 2 is zero when either 3 x – 1 = 0 or x + 2 = 0, i.e., when x = 1 3 or x = –2.
 So, the zeroes of 3 x 2 + 5 x – 2 are 1 3 and – 2.
 
-[math10_c02_s03_p6] | lang=en | page=19
+[math10_c02_s03_p6] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Observe that : Sum of its zeroes = 2 1 5 (Coefficient of ) ( 2) 3 3 Coefficient of x x - - + - = = Product of its zeroes = 2 1 2 Constant term ( 2) 3 3 Coefficient of x - × - = = In general, if α * and β * are the zeroes of the quadratic polynomial p ( x ) = ax 2 + bx + c , a ≠ 0, then you know that x – α and x – β are the factors of p ( x ).
 
-[math10_c02_s03_p7] | lang=en | page=19
+[math10_c02_s03_p7] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Therefore, ax 2 + bx + c = k ( x – α ) ( x – β ), where k is a constant = k [ x 2 – ( α + β ) x + α β ] = kx 2 – k ( α + β ) x + k α β Comparing the coefficients of x 2 , x and constant terms on both the sides, we get a = k , b = – k ( α + β ) and c = k αβ.
 
-[math10_c02_s03_p8] | lang=en | page=19
+[math10_c02_s03_p8] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 This gives α α α α α + β β β β β = –b a , αβ αβ αβ αβ αβ = c a * α , β are Greek letters pronounced as ‘alpha’ and ‘beta’ respectively.
 We will use later one more letter ‘ γ ’ pronounced as ‘gamma’. i.e., sum of zeroes = α + β = 2 (Coefficient of ) Coefficient of b x a x - - = , product of zeroes = αβ = 2 Constant term Coefficient of c a x = .
 
-[math10_c02_s03_p9] | lang=en | page=19
+[math10_c02_s03_p9] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Let us consider some examples.
 Example 2 : Find the zeroes of the quadratic polynomial x 2 + 7 x + 10, and verify the relationship between the zeroes and the coefficients.
 
-[math10_c02_s03_p10] | lang=en | page=19
+[math10_c02_s03_p10] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Solution : We have x 2 + 7 x + 10 = ( x + 2)( x + 5) So, the value of x 2 + 7 x + 10 is zero when x + 2 = 0 or x + 5 = 0, i.e., when x = – 2 or x = –5.
 Therefore, the zeroes of x 2 + 7 x + 10 are – 2 and – 5.
 
-[math10_c02_s03_p11] | lang=en | page=19
+[math10_c02_s03_p11] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Therefore, the zeroes of x 2 + 7 x + 10 are – 2 and – 5.
 Now, sum of zeroes = 2 (7) – (Coefficient of ) , – 2 (– 5) – (7) 1 Coefficient of x x - + = = = product of zeroes = 2 10 Constant term ( 2) ( 5) 10 1 Coefficient of x - × - = = = ·
 
-[math10_c02_s03_p12] | lang=en | page=19
+[math10_c02_s03_p12] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Example 3 : Find the zeroes of the polynomial x 2 – 3 and verify the relationship between the zeroes and the coefficients.
 Solution : Recall the identity a 2 – b 2 = ( a – b )( a + b ).
 
-[math10_c02_s03_p13] | lang=en | page=19
+[math10_c02_s03_p13] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Using it, we can write: x 2 – 3 = ( )( ) 3 3 x x - + So, the value of x 2 – 3 is zero when x = 3 or x = – 3 · Therefore, the zeroes of x 2 – 3 are 3 and 3 - · Now, sum of zeroes = 2 (Coefficient of ) , 3 3 0 Coefficient of x x - - = = product of zeroes = ( )( ) 2 3 Constant term 3 3 – 3 1 Coefficient of x - - = = = ·
 
-[math10_c02_s03_p14] | lang=en | page=19
+[math10_c02_s03_p14] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Example 4 : Find a quadratic polynomial, the sum and product of whose zeroes are – 3 and 2, respectively.
 Solution : Let the quadratic polynomial be ax 2 + bx + c , and its zeroes be α and β .
 We have α + β = – 3 = b a - , and αβ = 2 = c a .
 If a = 1, then b = 3 and c = 2.
 
-[math10_c02_s03_p15] | lang=en | page=19
+[math10_c02_s03_p15] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 If a = 1, then b = 3 and c = 2.
 So, one quadratic polynomial which fits the given conditions is x 2 + 3 x + 2.
 You can check that any other quadratic polynomial that fits these conditions will be of the form k ( x 2 + 3 x + 2), where k is real.
 Let us now look at cubic polynomials.
 
-[math10_c02_s03_p16] | lang=en | page=19
+[math10_c02_s03_p16] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Let us now look at cubic polynomials.
 Do you think a similar relation holds between the zeroes of a cubic polynomial and its coefficients?
 Let us consider p ( x ) = 2 x 3 – 5 x 2 – 14 x + 8.
 
-[math10_c02_s03_p17] | lang=en | page=19
+[math10_c02_s03_p17] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Let us consider p ( x ) = 2 x 3 – 5 x 2 – 14 x + 8.
 You can check that p ( x ) = 0 for x = 4, – 2, 1 2 · Since p ( x ) can have atmost three zeroes, these are the zeores of 2 x 3 – 5 x 2 – 14 x + 8.
 
-[math10_c02_s03_p18] | lang=en | page=19
+[math10_c02_s03_p18] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Now, sum of the zeroes = 2 3 1 5 ( 5) (Coefficient of ) 4 ( 2) 2 2 2 Coefficient of x x - - - + - + = = = , product of the zeroes = 3 1 8 – Constant term 4 ( 2) 4 2 2 Coefficient of x - × - × = - = = .
 However, there is one more relationship here.
 
-[math10_c02_s03_p19] | lang=en | page=19
+[math10_c02_s03_p19] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 However, there is one more relationship here.
 Consider the sum of the products of the zeroes taken two at a time.
 We have { } 1 1 4 ( 2) ( 2) 4 2 2 { } { } × - + - × + × { } { } { } { } = 14 – 8 1 2 7 2 - - + = - = = 3 Coefficient of Coefficient of x x .
 
-[math10_c02_s03_p20] | lang=en | page=19
+[math10_c02_s03_p20] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 In general, it can be proved that if α , β , γ are the zeroes of the cubic polynomial ax 3 + bx 2 + cx + d , then α α α α α + β β β β β + γ γ γ γ γ = –b a , αβ αβ αβ αβ αβ + βγ βγ βγ βγ βγ + γα γα γα γα γα = c a , α β γ α β γ α β γ α β γ α β γ = – d a .
 Let us consider an example.
 
-[math10_c02_s03_p21] | lang=en | page=19
+[math10_c02_s03_p21] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Let us consider an example.
 Example 5* : Verify that 3, –1, 1 3 - are the zeroes of the cubic polynomial p ( x ) = 3 x 3 – 5 x 2 – 11 x – 3, and then verify the relationship between the zeroes and the coefficients.
 
-[math10_c02_s03_p22] | lang=en | page=19
+[math10_c02_s03_p22] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Solution : Comparing the given polynomial with ax 3 + bx 2 + cx + d , we get a = 3, b = – 5, c = –11, d = – 3.
 
-[math10_c02_s03_p23] | lang=en | page=19
+[math10_c02_s03_p23] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Further p (3) = 3 × 3 3 – (5 × 3 2 ) – (11 × 3) – 3 = 81 – 45 – 33 – 3 = 0, p (–1) = 3 × (–1) 3 – 5 × (–1) 2 – 11 × (–1) – 3 = –3 – 5 + 11 – 3 = 0, 3 2 1 1 1 1 3 5 11 3 3 3 3 3 p ( ) ( ) ( ) ( ) - = × - - × - - × - - ( ) ( ) ( ) ( ) ( ) ( ) ( ) (
 
-[math10_c02_s03_p24] | lang=en | page=19
+[math10_c02_s03_p24] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 ) , = 1 5 11 2 2 – 3 – 0 9 9 3 3 3 - + - = + = Therefore, 3, –1 and 1 3 - are the zeroes of 3 x 3 – 5 x 2 – 11 x – 3.
 
-[math10_c02_s03_p25] | lang=en | page=19
+[math10_c02_s03_p25] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 So, we take α = 3, β = –1 and γ = 1 3 - · Now, 1 1 5 ( 5) 3 ( 1) 2 3 3 3 3 b a - - - ( ) α + β + γ = + - + - = - = = = ( ) ( ) , 1 1 1 11 3 ( 1) ( 1) 3 3 1 3 3 3 3 c a - ( ) ( ) αβ + β γ + γ α = × - + - × - + - × = - + - = = ( ) ( ) ( ) ( ) ,
 
-[math10_c02_s03_p26] | lang=en | page=19
+[math10_c02_s03_p26] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 1 ( 3) 3 ( 1) 1 3 3 d a - - - ( ) αβγ = × - × - = = = ( ) ( ) .
 EXERCISE 2.2 1.
 
-[math10_c02_s03_p27] | lang=en | page=19
+[math10_c02_s03_p27] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 EXERCISE 2.2 1.
 Find the zeroes of the following quadratic polynomials and verify the relationship between the zeroes and the coefficients. (i) x 2 – 2 x – 8 (ii) 4 s 2 – 4 s + 1 (iii) 6 x 2 – 3 – 7 x (iv) 4 u 2 + 8 u (v) t 2 – 15 (vi) 3 x 2 – x – 4 2.
 
-[math10_c02_s03_p28] | lang=en | page=19
+[math10_c02_s03_p28] | lang=en | page=19 (10-23)
 ------------------------------------------------------------
 Find a quadratic polynomial each with the given numbers as the sum and product of its zeroes respectively. (i) 1 , 1 4 - (ii) 1 2 , 3 (iii) 0, 5 (iv) 1, 1 (v) 1 1 , 4 4 - (vi) 4, 1
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 2: Polynomials > 2.4 Summary
+SECTION: Chapter 2: Polynomials > 2.4 Summary
+LESSON: Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 10-23
 ############################################################
-[math10_c02_s04_p1] | lang=en | page=10
+[math10_c02_s04_p1] | lang=en | page=10 (10-23)
 ------------------------------------------------------------
 2.4 Summary In this chapter, you have studied the following points: 1.
 Polynomials of degrees 1, 2 and 3 are called linear, quadratic and cubic polynomials respectively.
@@ -738,7 +790,7 @@ Polynomials of degrees 1, 2 and 3 are called linear, quadratic and cubic polynom
 A quadratic polynomial in x with real coefficients is of the form ax 2 + bx + c , where a , b , c are real numbers with a ≠ 0.
 3.
 
-[math10_c02_s04_p2] | lang=en | page=10
+[math10_c02_s04_p2] | lang=en | page=10 (10-23)
 ------------------------------------------------------------
 3.
 The zeroes of a polynomial p ( x ) are precisely the x -coordinates of the points, where the graph of y = p ( x ) intersects the x -axis.
@@ -746,83 +798,87 @@ The zeroes of a polynomial p ( x ) are precisely the x -coordinates of the point
 A quadratic polynomial can have at most 2 zeroes and a cubic polynomial can have at most 3 zeroes.
 5.
 
-[math10_c02_s04_p3] | lang=en | page=10
+[math10_c02_s04_p3] | lang=en | page=10 (10-23)
 ------------------------------------------------------------
 5.
 If α and β are the zeroes of the quadratic polynomial ax 2 + bx + c , then b a α + β = - , c a αβ = .
 6.
 
-[math10_c02_s04_p4] | lang=en | page=10
+[math10_c02_s04_p4] | lang=en | page=10 (10-23)
 ------------------------------------------------------------
 6.
 If α , β , γ are the zeroes of the cubic polynomial ax 3 + bx 2 + cx + d , then b a - α + β + γ = , c a α β + β γ + γ α = , and d a - α β γ = .
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 5: Arithmetic Progressions > 5.1 Introduction
+SECTION: Chapter 5: Arithmetic Progressions > 5.1 Introduction
+LESSON: Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 24-47
 ############################################################
-[math10_c05_s01_p1] | lang=en | page=25
+[math10_c05_s01_p1] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 5.1 Introduction You must have observed that in nature, many things follow a certain pattern, such as the petals of a sunflower, the holes of a honeycomb, the grains on a maize cob, the spirals on a pineapple and on a pine cone, etc.
 We now look for some patterns which occur in our day-to-day life.
 Some such examples are : (i) Reena applied for a job and got selected.
 
-[math10_c05_s01_p2] | lang=en | page=25
+[math10_c05_s01_p2] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 Some such examples are : (i) Reena applied for a job and got selected.
 She has been offered a job with a starting monthly salary of ` 8000, with an annual increment of ` 500 in her salary.
 
-[math10_c05_s01_p3] | lang=en | page=25
+[math10_c05_s01_p3] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 Her salary (in ` ) for the 1st, 2nd, 3rd, . . . years will be, respectively 8000, 8500, 9000, . . . . (ii) The lengths of the rungs of a ladder decrease uniformly by 2 cm from bottom to top (see Fig.
 5.1).
 The bottom rung is 45 cm in length.
 
-[math10_c05_s01_p4] | lang=en | page=25
+[math10_c05_s01_p4] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 The bottom rung is 45 cm in length.
 The lengths (in cm) of the 1st, 2nd, 3rd, . . ., 8th rung from the bottom to the top are, respectively 45, 43, 41, 39, 37, 35, 33, 31 (iii) In a savings scheme, the amount becomes 5 4 times of itself after every 3 years.
 
-[math10_c05_s01_p5] | lang=en | page=25
+[math10_c05_s01_p5] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 The maturity amount (in ` ) of an investment of ` 8000 after 3, 6, 9 and 12 years will be, respectively : 10000, 12500, 15625, 19531.25 Fig.
 5.1 50 (iv) The number of unit squares in squares with side 1, 2, 3, . . . units (see Fig.
 5.2) are, respectively 1 2 , 2 2 , 3 2 , . . . .
 Fig.
 
-[math10_c05_s01_p6] | lang=en | page=25
+[math10_c05_s01_p6] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 Fig.
 5.2 (v) Shakila puts ` 100 into her daughter’s money box when she was one year old and increased the amount by ` 50 every year.
 The amounts of money (in ` ) in the box on the 1st, 2nd, 3rd, 4th, . . . birthday were 100, 150, 200, 250, . . ., respectively. (vi) A pair of rabbits are too young to produce in their first month.
 
-[math10_c05_s01_p7] | lang=en | page=25
+[math10_c05_s01_p7] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 In the second, and every subsequent month, they produce a new pair.
 Each new pair of rabbits produce a new pair in their second month and in every subsequent month (see Fig.
 5.3).
 Assuming no rabbit dies, the number of pairs of rabbits at the start of the 1st, 2nd, 3rd, . . ., 6th month, respectively are : 1, 1, 2, 3, 5, 8 Fig.
 
-[math10_c05_s01_p8] | lang=en | page=25
+[math10_c05_s01_p8] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 5.3 51 In the examples above, we observe some patterns.
 In some, we find that the succeeding terms are obtained by adding a fixed number, in other by multiplying with a fixed number, in another we find that they are squares of consecutive numbers, and so on.
 In this chapter, we shall discuss one of these patterns in which succeeding terms are obtained by adding a fixed number to the preceding terms.
 
-[math10_c05_s01_p9] | lang=en | page=25
+[math10_c05_s01_p9] | lang=en | page=25 (24-47)
 ------------------------------------------------------------
 We shall also see how to find their n th terms and the sum of n consecutive terms, and use this knowledge in solving some daily life problems.
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 5: Arithmetic Progressions > 5.2 Arithmetic Progressions
+SECTION: Chapter 5: Arithmetic Progressions > 5.2 Arithmetic Progressions
+LESSON: Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 24-47
 ############################################################
-[math10_c05_s02_p1] | lang=en | page=27
+[math10_c05_s02_p1] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 5.2 Arithmetic Progressions Consider the following lists of numbers : (i) 1, 2, 3, 4, . . . (ii) 100, 70, 40, 10, . . . (iii) – 3, –2, –1, 0, . . . (iv) 3, 3, 3, 3, . . . (v) –1.0, –1.5, –2.0, –2.5, . . .
 Each of the numbers in the list is called a term .
 
-[math10_c05_s02_p2] | lang=en | page=27
+[math10_c05_s02_p2] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Each of the numbers in the list is called a term .
 Given a term, can you write the next term in each of the lists above?
@@ -832,49 +888,49 @@ Let us observe and write the rule.
 In (i), each term is 1 more than the term preceding it.
 In (ii), each term is 30 less than the term preceding it.
 
-[math10_c05_s02_p3] | lang=en | page=27
+[math10_c05_s02_p3] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 In (ii), each term is 30 less than the term preceding it.
 In (iii), each term is obtained by adding 1 to the term preceding it.
 In (iv), all the terms in the list are 3 , i.e., each term is obtained by adding (or subtracting) 0 to the term preceding it.
 In (v), each term is obtained by adding – 0.5 to (i.e., subtracting 0.5 from) the term preceding it.
 
-[math10_c05_s02_p4] | lang=en | page=27
+[math10_c05_s02_p4] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 In all the lists above, we see that successive terms are obtained by adding a fixed number to the preceding terms.
 Such list of numbers is said to form an Arithmetic Progression ( AP ) .
 So, an arithmetic progression is a list of numbers in which each term is obtained by adding a fixed number to the preceding term except the first term.
 This fixed number is called the common difference of the AP.
 
-[math10_c05_s02_p5] | lang=en | page=27
+[math10_c05_s02_p5] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 This fixed number is called the common difference of the AP.
 Remember that it can be positive, negative or zero .
 52 Let us denote the first term of an AP by a 1 , second term by a 2 , . . ., n th term by a n and the common difference by d .
 Then the AP becomes a 1 , a 2 , a 3 , . . ., a n .
 
-[math10_c05_s02_p6] | lang=en | page=27
+[math10_c05_s02_p6] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Then the AP becomes a 1 , a 2 , a 3 , . . ., a n .
 So, a 2 – a 1 = a 3 – a 2 = . . . = a n – a n – 1 = d .
 
-[math10_c05_s02_p7] | lang=en | page=27
+[math10_c05_s02_p7] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Some more examples of AP are: (a) The heights ( in cm ) of some students of a school standing in a queue in the morning assembly are 147 , 148, 149, . . ., 157. (b) The minimum temperatures ( in degree celsius ) recorded for a week in the month of January in a city, arranged in ascending order are – 3.1, – 3.0, – 2.9, – 2.8, – 2.7, – 2.6, – 2.5 (c) The balance money ( in ` ) after paying 5 % of the total loan of ` 1000 every month is 950
 
-[math10_c05_s02_p8] | lang=en | page=27
+[math10_c05_s02_p8] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 , 900, 850, 800, . . ., 50. (d) The cash prizes ( in ` ) given by a school to the toppers of Classes I to XII are, respectively, 200, 250, 300, 350, . . ., 750. (e) The total savings (in ` ) after every month for 10 months when ` 50 are saved each month are 50, 100, 150, 200, 250, 300, 350, 400, 450, 500.
 It is left as an exercise for you to explain why each of the lists above is an AP.
 
-[math10_c05_s02_p9] | lang=en | page=27
+[math10_c05_s02_p9] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 It is left as an exercise for you to explain why each of the lists above is an AP.
 You can see that a , a + d , a + 2 d , a + 3 d , . . . represents an arithmetic progression where a is the first term and d the common difference.
 This is called the general form of an AP.
 Note that in examples (a) to (e) above, there are only a finite number of terms.
 
-[math10_c05_s02_p10] | lang=en | page=27
+[math10_c05_s02_p10] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Note that in examples (a) to (e) above, there are only a finite number of terms.
 Such an AP is called a finite AP.
@@ -882,7 +938,7 @@ Also note that each of these Arithmetic Progressions (APs) has a last term.
 The APs in examples (i) to (v) in this section, are not finite APs and so they are called infinite Arithmetic Progressions .
 Such APs do not have a last term.
 
-[math10_c05_s02_p11] | lang=en | page=27
+[math10_c05_s02_p11] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Such APs do not have a last term.
 Now, to know about an AP, what is the minimum information that you need?
@@ -890,17 +946,17 @@ Is it enough to know the first term?
 Or, is it enough to know only the common difference?
 You will find that you will need to know both – the first term a and the common difference d .
 
-[math10_c05_s02_p12] | lang=en | page=27
+[math10_c05_s02_p12] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 You will find that you will need to know both – the first term a and the common difference d .
 For instance if the first term a is 6 and the common difference d is 3, then the AP is 6, 9,12, 15, . . . and if a is 6 and d is – 3, then the AP is 6, 3, 0, –3, . . .
 
-[math10_c05_s02_p13] | lang=en | page=27
+[math10_c05_s02_p13] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 53 Similarly, when a = – 7, d = – 2, the AP is – 7, – 9, – 11, – 13, . . . a = 1.0, d = 0.1, the AP is 1.0, 1.1, 1.2, 1.3, . . . a = 0, d = 1 1 2 , the AP is 0, 1 1 2 , 3, 4 1 2 , 6, . . . a = 2, d = 0, the AP is 2, 2, 2, 2, . . .
 So, if you know what a and d are, you can list the AP.
 
-[math10_c05_s02_p14] | lang=en | page=27
+[math10_c05_s02_p14] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, if you know what a and d are, you can list the AP.
 What about the other way round?
@@ -908,124 +964,124 @@ That is, if you are given a list of numbers can you say that it is an AP and the
 Since a is the first term, it can easily be written.
 We know that in an AP, every succeeding term is obtained by adding d to the preceding term.
 
-[math10_c05_s02_p15] | lang=en | page=27
+[math10_c05_s02_p15] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 We know that in an AP, every succeeding term is obtained by adding d to the preceding term.
 So, d found by subtracting any term from its succeeding term, i.e., the term which immediately follows it should be same for an AP.
 
-[math10_c05_s02_p16] | lang=en | page=27
+[math10_c05_s02_p16] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 For example, for the list of numbers : 6, 9, 12, 15, . . . , We have a 2 – a 1 = 9 – 6 = 3, a 3 – a 2 = 12 – 9 = 3, a 4 – a 3 = 15 – 12 = 3 Here the difference of any two consecutive terms in each case is 3.
 So, the given list is an AP whose first term a is 6 and common difference d is 3.
 
-[math10_c05_s02_p17] | lang=en | page=27
+[math10_c05_s02_p17] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, the given list is an AP whose first term a is 6 and common difference d is 3.
 For the list of numbers : 6, 3, 0, – 3, . . ., a 2 – a 1 = 3 – 6 = – 3 a 3 – a 2 = 0 – 3 = – 3 a 4 – a 3 = –3 – 0 = –3 Similarly this is also an AP whose first term is 6 and the common difference is –3.
 
-[math10_c05_s02_p18] | lang=en | page=27
+[math10_c05_s02_p18] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 In general, for an AP a 1 , a 2 , . . ., a n , we have d = a k + 1 – a k where a k + 1 and a k are the ( k + 1)th and the k th terms respectively.
 To obtain d in a given AP, we need not find all of a 2 – a 1 , a 3 – a 2 , a 4 – a 3 , . . . .
 
-[math10_c05_s02_p19] | lang=en | page=27
+[math10_c05_s02_p19] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 It is enough to find only one of them.
 Consider the list of numbers 1, 1, 2, 3, 5, . . . .
 By looking at it, you can tell that the difference between any two consecutive terms is not the same.
 So, this is not an AP.
 
-[math10_c05_s02_p20] | lang=en | page=27
+[math10_c05_s02_p20] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, this is not an AP.
 54 Note that to find d in the AP : 6, 3, 0, – 3, . . ., we have subtracted 6 from 3 and not 3 from 6, i.e., we should subtract the k th term from the ( k + 1) th term even if the ( k + 1) th term is smaller.
 Let us make the concept more clear through some examples.
 
-[math10_c05_s02_p21] | lang=en | page=27
+[math10_c05_s02_p21] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Let us make the concept more clear through some examples.
 Example 1 : For the AP : 3 2 , 1 2 , – 1 2 , – 3 2 , . . ., write the first term a and the common difference d .
 Solution : Here, a = 3 2 , d = 1 2 – 3 2 = – 1. Remember that we can find d using any two consecutive terms, once we know that the numbers are in AP.
 
-[math10_c05_s02_p22] | lang=en | page=27
+[math10_c05_s02_p22] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 2 : Which of the following list of numbers form an AP? If they form an AP, write the next two terms : (i) 4, 10, 16, 22, . . . (ii) 1, – 1, – 3, – 5, . . . (iii) – 2, 2, – 2, 2, – 2, . . . (iv) 1, 1, 1, 2, 2, 2, 3, 3, 3, . . .
 
-[math10_c05_s02_p23] | lang=en | page=27
+[math10_c05_s02_p23] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Solution : (i) We have a 2 – a 1 = 10 – 4 = 6 a 3 – a 2 = 16 – 10 = 6 a 4 – a 3 = 22 – 16 = 6 i.e., a k + 1 – a k is the same every time.
 So, the given list of numbers forms an AP with the common difference d = 6.
 
-[math10_c05_s02_p24] | lang=en | page=27
+[math10_c05_s02_p24] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, the given list of numbers forms an AP with the common difference d = 6.
 The next two terms are: 22 + 6 = 28 and 28 + 6 = 34. (ii) a 2 – a 1 = – 1 – 1 = – 2 a 3 – a 2 = – 3 – ( –1 ) = – 3 + 1 = – 2 a 4 – a 3 = – 5 – ( –3 ) = – 5 + 3 = – 2 i.e., a k + 1 – a k is the same every time.
 
-[math10_c05_s02_p25] | lang=en | page=27
+[math10_c05_s02_p25] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, the given list of numbers forms an AP with the common difference d = – 2.
 
-[math10_c05_s02_p26] | lang=en | page=27
+[math10_c05_s02_p26] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 The next two terms are: – 5 + (– 2 ) = – 7 and – 7 + (– 2 ) = – 9 (iii) a 2 – a 1 = 2 – (– 2) = 2 + 2 = 4 a 3 – a 2 = – 2 – 2 = – 4 As a 2 – a 1 ≠ a 3 – a 2 , the given list of numbers does not form an AP. 55 (iv) a 2 – a 1 = 1 – 1 = 0 a 3 – a 2 = 1 – 1 = 0 a 4 – a 3 = 2 – 1 = 1
 
-[math10_c05_s02_p27] | lang=en | page=27
+[math10_c05_s02_p27] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Here, a 2 – a 1 = a 3 – a 2 ≠ a 4 – a 3 .
 So, the given list of numbers does not form an AP.
 EXERCISE 5.1 1.
 In which of the following situations, does the list of numbers involved make an arithmetic progression, and why?
 
-[math10_c05_s02_p28] | lang=en | page=27
+[math10_c05_s02_p28] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 (i) The taxi fare after each km when the fare is ` 15 for the first km and ` 8 for each additional km. (ii) The amount of air present in a cylinder when a vacuum pump removes 1 4 of the air remaining in the cylinder at a time. (iii) The cost of digging a well after every metre of digging, when it costs ` 150 for the first metre and rises by ` 50 for each subsequent metre. (iv) The amount of money in the account every year, when ` 10000 is deposited at compound interest at 8 % per annum
 
-[math10_c05_s02_p29] | lang=en | page=27
+[math10_c05_s02_p29] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 .
 2.
 Write first four terms of the AP, when the first term a and the common difference d are given as follows: (i) a = 10, d = 10 (ii) a = –2, d = 0 (iii) a = 4, d = – 3 (iv) a = – 1, d = 1 2 (v) a = – 1.25, d = – 0.25 3.
 
-[math10_c05_s02_p30] | lang=en | page=27
+[math10_c05_s02_p30] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 For the following APs, write the first term and the common difference: (i) 3, 1, – 1, – 3, . . . (ii) – 5, – 1, 3, 7, . . . (iii) 1 5 9 1 3 , , , , 3 3 3 3 . . . (iv) 0.6, 1.7, 2.8, 3.9, . . .
 4.
 Which of the following are APs ?
 
-[math10_c05_s02_p31] | lang=en | page=27
+[math10_c05_s02_p31] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 If they form an AP, find the common difference d and write three more terms. (i) 2, 4, 8, 16, . . . (ii) 5 7 2, , 3, , 2 2 . . . (iii) – 1.2, – 3.2, – 5.2, – 7.2, . . . (iv) – 10, – 6, – 2, 2, . . . (v) 3, 3 2 + , 3 2 2 + , 3 3 2 , + . . . (vi) 0.2, 0.22, 0.222, 0.2222, . . . (vii) 0, – 4, – 8,
 
-[math10_c05_s02_p32] | lang=en | page=27
+[math10_c05_s02_p32] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 –12, . . . (viii) – 1 2 , – 1 2 , – 1 2 , – 1 2 , . . . 56 (ix) 1, 3, 9, 27, . . . (x) a, 2 a , 3 a, 4 a, . . . (xi) a , a 2 , a 3 , a 4 , . . . (xii) 2, 8, 18 , 32, . . . (xiii) 3, 6, 9 , 12 , . . . (xiv) 1 2 , 3 2 , 5 2 , 7 2 , . . . (xv) 1 2 , 5 2 , 7
 
-[math10_c05_s02_p33] | lang=en | page=27
+[math10_c05_s02_p33] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 2 , 73, . . .
 5.3 n th Term of an AP Let us consider the situation again, given in Section 5.1 in which Reena applied for a job and got selected.
 She has been offered the job with a starting monthly salary of ` 8000, with an annual increment of ` 500.
 What would be her monthly salary for the fifth year?
 
-[math10_c05_s02_p34] | lang=en | page=27
+[math10_c05_s02_p34] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 What would be her monthly salary for the fifth year?
 To answer this, let us first see what her monthly salary for the second year would be.
 It would be ` (8000 + 500) = ` 8500.
 In the same way, we can find the monthly salary for the 3rd, 4th and 5th year by adding ` 500 to the salary of the previous year.
 
-[math10_c05_s02_p35] | lang=en | page=27
+[math10_c05_s02_p35] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, the salary for the 3rd year = ` (8500 + 500) = ` (8000 + 500 + 500) = ` (8000 + 2 × 500) = ` [8000 + (3 – 1) × 500] (for the 3rd year ) = ` 9000 Salary for the 4th year = ` (9000 + 500) = ` (8000 + 500 + 500 + 500) = ` (8000 + 3 × 500) = ` [8000 + (4 – 1) × 500] (for the 4th year ) = ` 9500 Salary for the 5th year = ` (9500 + 500) =
 
-[math10_c05_s02_p36] | lang=en | page=27
+[math10_c05_s02_p36] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 ` (8000+500+500+500 + 500) = ` (8000 + 4 × 500) = ` [8000 + (5 – 1) × 500] (for the 5th year ) = ` 10000 Observe that we are getting a list of numbers 8000, 8500, 9000, 9500, 10000, . . .
 These numbers are in AP.
 (Why?)
 57 Now, looking at the pattern formed above, can you find her monthly salary for the 6th year?
 
-[math10_c05_s02_p37] | lang=en | page=27
+[math10_c05_s02_p37] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 57 Now, looking at the pattern formed above, can you find her monthly salary for the 6th year?
 The 15th year?
@@ -1034,149 +1090,149 @@ You would calculate this by adding ` 500 each time to the salary of the previous
 Can we make this process shorter?
 Let us see.
 
-[math10_c05_s02_p38] | lang=en | page=27
+[math10_c05_s02_p38] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Let us see.
 You may have already got some idea from the way we have obtained the salaries above.
 Salary for the 15th year = Salary for the 14th year + ` 500 = = ` [8000 + 14 × 500] = ` [8000 + (15 – 1) × 500] = ` 15000 i.e., First salary + (15 – 1) × Annual increment.
 
-[math10_c05_s02_p39] | lang=en | page=27
+[math10_c05_s02_p39] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 In the same way, her monthly salary for the 25th year would be ` [8000 + (25 – 1) × 500] = ` 20000 = First salary + (25 – 1) × Annual increment This example would have given you some idea about how to write the 15th term, or the 25th term, and more generally, the n th term of the AP.
 Let a 1 , a 2 , a 3 , . . . be an AP whose first term a 1 is a and the common difference is d .
 
-[math10_c05_s02_p40] | lang=en | page=27
+[math10_c05_s02_p40] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Then, the second term a 2 = a + d = a + (2 – 1) d the third term a 3 = a 2 + d = ( a + d ) + d = a + 2 d = a + (3 – 1 ) d the fourth term a 4 = a 3 + d = ( a + 2 d ) + d = a + 3 d = a + (4 – 1) d . . . . . . . . . . . . . . . .
 
-[math10_c05_s02_p41] | lang=en | page=27
+[math10_c05_s02_p41] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Looking at the pattern, we can say that the n th term a n = a + ( n – 1) d .
 So, the n th term a n of the AP with first term a and common difference d is given by a n = a + ( n – 1) d. 58 a n is also called the general term of the AP .
 
-[math10_c05_s02_p42] | lang=en | page=27
+[math10_c05_s02_p42] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 If there are m terms in the AP, then a m represents the last term which is sometimes also denoted by l .
 Let us consider some examples.
 Example 3 : Find the 10th term of the AP : 2, 7, 12, . . .
 
-[math10_c05_s02_p43] | lang=en | page=27
+[math10_c05_s02_p43] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 3 : Find the 10th term of the AP : 2, 7, 12, . . .
 Solution : Here, a = 2, d = 7 – 2 = 5 and n = 10. We have a n = a + ( n – 1) d So, a 10 = 2 + (10 – 1) × 5 = 2 + 45 = 47 Therefore, the 10th term of the given AP is 47.
 
-[math10_c05_s02_p44] | lang=en | page=27
+[math10_c05_s02_p44] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 4 : Which term of the AP : 21, 18, 15, . . . is – 81? Also, is any term 0? Give reason for your answer.
 Solution : Here, a = 21, d = 18 – 21 = – 3 and a n = – 81, and we have to find n .
 
-[math10_c05_s02_p45] | lang=en | page=27
+[math10_c05_s02_p45] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 As a n = a + ( n – 1) d , we have – 81 = 21 + ( n – 1)(– 3) – 81 = 24 – 3 n – 105 = – 3 n So, n = 35 Therefore, the 35th term of the given AP is – 81.
 Next, we want to know if there is any n for which a n = 0.
 
-[math10_c05_s02_p46] | lang=en | page=27
+[math10_c05_s02_p46] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Next, we want to know if there is any n for which a n = 0.
 If such an n is there, then 21 + ( n – 1) (–3) = 0, i.e., 3( n – 1) = 21 i.e., n = 8 So, the eighth term is 0.
 Example 5 : Determine the AP whose 3rd term is 5 and the 7th term is 9.
 
-[math10_c05_s02_p47] | lang=en | page=27
+[math10_c05_s02_p47] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 5 : Determine the AP whose 3rd term is 5 and the 7th term is 9.
 Solution : We have a 3 = a + (3 – 1) d = a + 2 d = 5 (1) and a 7 = a + (7 – 1) d = a + 6 d = 9 (2) Solving the pair of linear equations (1) and (2), we get a = 3, d = 1 Hence, the required AP is 3, 4, 5, 6, 7, . . . 59
 
-[math10_c05_s02_p48] | lang=en | page=27
+[math10_c05_s02_p48] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 6 : Check whether 301 is a term of the list of numbers 5, 11, 17, 23, . . .
 Solution : We have : a 2 – a 1 = 11 – 5 = 6, a 3 – a 2 = 17 – 11 = 6, a 4 – a 3 = 23 – 17 = 6 As a k + 1 – a k is the same for k = 1, 2, 3, etc., the given list of numbers is an AP.
 
-[math10_c05_s02_p49] | lang=en | page=27
+[math10_c05_s02_p49] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Now, a = 5 and d = 6.
 Let 301 be a term, say, the n th term of this AP.
 We know that a n = a + ( n – 1) d So, 301 = 5 + ( n – 1) × 6 i.e., 301 = 6 n – 1 So, n = 302 151 6 3 = But n should be a positive integer (Why?).
 So, 301 is not a term of the given list of numbers.
 
-[math10_c05_s02_p50] | lang=en | page=27
+[math10_c05_s02_p50] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, 301 is not a term of the given list of numbers.
 Example 7 : How many two-digit numbers are divisible by 3?
 
-[math10_c05_s02_p51] | lang=en | page=27
+[math10_c05_s02_p51] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Solution : The list of two-digit numbers divisible by 3 is : 12, 15, 18, . . . , 99 Is this an AP? Yes it is. Here, a = 12, d = 3, a n = 99. As a n = a + ( n – 1) d , we have 99 = 12 + ( n – 1) × 3 i.e., 87 = ( n – 1) × 3 i.e., n – 1 = 87 3 = 29 i.e., n = 29 + 1 = 30 So, there are 30 two-digit numbers divisible by 3.
 
-[math10_c05_s02_p52] | lang=en | page=27
+[math10_c05_s02_p52] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 8 : Find the 11th term from the last term (towards the first term) of the AP : 10, 7, 4, . . ., – 62.
 Solution : Here, a = 10, d = 7 – 10 = – 3, l = – 62, where l = a + ( n – 1) d 60 To find the 11th term from the last term, we will find the total number of terms in the AP.
 
-[math10_c05_s02_p53] | lang=en | page=27
+[math10_c05_s02_p53] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, – 62 = 10 + ( n – 1)(–3) i.e., – 72 = ( n – 1)(–3) i.e., n – 1 = 24 or n = 25 So, there are 25 terms in the given AP.
 The 11th term from the last term will be the 15th term.
 (Note that it will not be the 14th term.
 Why?)
 
-[math10_c05_s02_p54] | lang=en | page=27
+[math10_c05_s02_p54] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Why?)
 So, a 15 = 10 + (15 – 1)(–3) = 10 – 42 = – 32 i.e., the 11th term from the last term is – 32.
 Alternative
 
-[math10_c05_s02_p55] | lang=en | page=27
+[math10_c05_s02_p55] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Alternative
 Solution : If we write the given AP in the reverse order, then a = – 62 and d = 3 (Why?) So, the question now becomes finding the 11th term with these a and d . So, a 11 = – 62 + (11 – 1) × 3 = – 62 + 30 = – 32 So, the 11th term, which is now the required term, is – 32.
 
-[math10_c05_s02_p56] | lang=en | page=27
+[math10_c05_s02_p56] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 9 : A sum of ` 1000 is invested at 8% simple interest per year. Calculate the interest at the end of each year. Do these interests form an AP? If so, find the interest at the end of 30 years making use of this fact.
 
-[math10_c05_s02_p57] | lang=en | page=27
+[math10_c05_s02_p57] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Solution : We know that the formula to calculate simple interest is given by Simple Interest = P× R × T 100 So, the interest at the end of the 1st year = 1000 × 8 ×1 100 ` = ` 80 The interest at the end of the 2nd year = 1000 × 8 × 2 100 ` = ` 160 The interest at the end of the 3rd year = 1000 × 8 × 3 100 ` = ` 240 Similarly, we can obtain the interest at the end of the 4th year, 5th year, and so on.
 
-[math10_c05_s02_p58] | lang=en | page=27
+[math10_c05_s02_p58] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, the interest (in ` ) at the end of the 1st, 2nd, 3rd, . . . years, respectively are 80, 160, 240, . . .
 61 It is an AP as the difference between the consecutive terms in the list is 80, i.e., d = 80.
 Also, a = 80.
 So, to find the interest at the end of 30 years, we shall find a 30 .
 
-[math10_c05_s02_p59] | lang=en | page=27
+[math10_c05_s02_p59] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 So, to find the interest at the end of 30 years, we shall find a 30 .
 Now, a 30 = a + (30 – 1) d = 80 + 29 × 80 = 2400 So, the interest at the end of 30 years will be ` 2400.
 
-[math10_c05_s02_p60] | lang=en | page=27
+[math10_c05_s02_p60] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Example 10 : In a flower bed, there are 23 rose plants in the first row, 21 in the second, 19 in the third, and so on. There are 5 rose plants in the last row. How many rows are there in the flower bed?
 
-[math10_c05_s02_p61] | lang=en | page=27
+[math10_c05_s02_p61] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 Solution : The number of rose plants in the 1st, 2nd, 3rd, . . ., rows are : 23, 21, 19, . . ., 5 It forms an AP (Why?). Let the number of rows in the flower bed be n . Then a = 23, d = 21 – 23 = – 2, a n = 5 As, a n = a + ( n – 1) d We have, 5 = 23 + ( n – 1)(– 2) i.e., – 18 = ( n – 1)(– 2) i.e., n = 10 So, there are 10 rows in the flower bed.
 
-[math10_c05_s02_p62] | lang=en | page=27
+[math10_c05_s02_p62] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 EXERCISE 5.2 1.
 Fill in the blanks in the following table, given that a is the first term, d the common difference and a n the n th term of the AP: a d n a n (i) 7 3 8 . . . (ii) – 18 . . . 10 0 (iii) . . . – 3 18 – 5 (iv) – 18.9 2.5 . . .
 3.6 (v) 3.5 0 105 . . .
 
-[math10_c05_s02_p63] | lang=en | page=27
+[math10_c05_s02_p63] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 3.6 (v) 3.5 0 105 . . .
 62 2.
 Choose the correct choice in the following and justify : (i) 30th term of the AP: 10, 7, 4, . . . , is (A) 97 (B) 77 (C) –77 (D) – 87 (ii) 11th term of the AP: – 3, 1 2 - , 2, . . ., is (A) 28 (B) 22 (C) –38 (D) – 48 1 2 3.
 
-[math10_c05_s02_p64] | lang=en | page=27
+[math10_c05_s02_p64] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 In the following APs, find the missing terms in the boxes : (i) 2, , 26 (ii) , 13, , 3 (iii) 5, , , 1 9 2 (iv) – 4, , , , , 6 (v) , 38, , , , – 22 4.
 Which term of the AP : 3, 8, 13, 18, . . . ,is 78?
 5.
 
-[math10_c05_s02_p65] | lang=en | page=27
+[math10_c05_s02_p65] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 5.
 Find the number of terms in each of the following APs : (i) 7, 13, 19, . . . , 205 (ii) 18, 1 15 2 , 13, . . . , – 47 6.
@@ -1185,7 +1241,7 @@ Check whether – 150 is a term of the AP : 11, 8, 5, 2 . . .
 Find the 31st term of an AP whose 11th term is 38 and the 16th term is 73.
 8.
 
-[math10_c05_s02_p66] | lang=en | page=27
+[math10_c05_s02_p66] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 8.
 An AP consists of 50 terms of which 3rd term is 12 and the last term is 106.
@@ -1197,7 +1253,7 @@ The 17th term of an AP exceeds its 10th term by 7.
 Find the common difference.
 11.
 
-[math10_c05_s02_p67] | lang=en | page=27
+[math10_c05_s02_p67] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 11.
 Which term of the AP : 3, 15, 27, 39, . . . will be 132 more than its 54th term?
@@ -1210,7 +1266,7 @@ How many three-digit numbers are divisible by 7?
 How many multiples of 4 lie between 10 and 250?
 15.
 
-[math10_c05_s02_p68] | lang=en | page=27
+[math10_c05_s02_p68] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 15.
 For what value of n , are the n th terms of two APs: 63, 65, 67, . . . and 3, 10, 17, . . . equal?
@@ -1220,7 +1276,7 @@ Determine the AP whose third term is 16 and the 7th term exceeds the 5th term by
 Find the 20th term from the last term of the AP : 3, 8, 13, . . ., 253.
 18.
 
-[math10_c05_s02_p69] | lang=en | page=27
+[math10_c05_s02_p69] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 18.
 The sum of the 4th and 8th terms of an AP is 24 and the sum of the 6th and 10th terms is 44.
@@ -1230,7 +1286,7 @@ Subba Rao started work in 1995 at an annual salary of ` 5000 and received an inc
 In which year did his income reach ` 7000?
 20.
 
-[math10_c05_s02_p70] | lang=en | page=27
+[math10_c05_s02_p70] | lang=en | page=27 (24-47)
 ------------------------------------------------------------
 20.
 Ramkali saved ` 5 in the first week of a year and then increased her weekly savings by ` 1.75.
@@ -1238,19 +1294,21 @@ If in the n th week, her weekly savings become ` 20.75, find n .
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 5: Arithmetic Progressions > 5.4 Sum of First n Terms of an AP
+SECTION: Chapter 5: Arithmetic Progressions > 5.4 Sum of First n Terms of an AP
+LESSON: Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 24-47
 ############################################################
-[math10_c05_s03_p1] | lang=en | page=39
+[math10_c05_s03_p1] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 5.4 Sum of First n Terms of an AP Let us consider the situation again given in Section 5.1 in which Shakila put ` 100 into her daughter’s money box when she was one year old, ` 150 on her second birthday, ` 200 on her third birthday and will continue in the same way.
 How much money will be collected in the money box by the time her daughter is 21 years old?
 
-[math10_c05_s03_p2] | lang=en | page=39
+[math10_c05_s03_p2] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 How much money will be collected in the money box by the time her daughter is 21 years old?
 Here, the amount of money (in ` ) put in the money box on her first, second, third, fourth . . . birthday were respectively 100, 150, 200, 250, . . . till her 21st birthday.
 
-[math10_c05_s03_p3] | lang=en | page=39
+[math10_c05_s03_p3] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 To find the total amount in the money box on her 21st birthday, we will have to write each of the 21 numbers in the list above and then add them up.
 Don’t you think it would be a tedious and time consuming process?
@@ -1258,7 +1316,7 @@ Can we make the process shorter?
 This would be possible if we can find a method for getting this sum.
 Let us see.
 
-[math10_c05_s03_p4] | lang=en | page=39
+[math10_c05_s03_p4] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Let us see.
 We consider the problem given to Gauss (about whom you read in Chapter 1), to solve when he was just 10 years old.
@@ -1267,49 +1325,49 @@ He immediately replied that the sum is 5050.
 Can you guess how did he do?
 He wrote : S = 1 + 2 + 3 + . . .
 
-[math10_c05_s03_p5] | lang=en | page=39
+[math10_c05_s03_p5] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 He wrote : S = 1 + 2 + 3 + . . .
 + 99 + 100 And then, reversed the numbers to write S = 100 + 99 + . . .
 + 3 + 2 + 1 Adding these two, he got 2S = (100 + 1) + (99 + 2) + . . .
 
-[math10_c05_s03_p6] | lang=en | page=39
+[math10_c05_s03_p6] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 + (3 + 98) + (2 + 99) + (1 + 100) = 101 + 101 + . . . + 101 + 101 (100 times) So, S = 100 101 5050 2 × = , i.e., the sum = 5050.
 64 We will now use the same technique to find the sum of the first n terms of an AP : a , a + d , a + 2 d , . . .
 
-[math10_c05_s03_p7] | lang=en | page=39
+[math10_c05_s03_p7] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 The n th term of this AP is a + ( n – 1) d .
 Let S denote the sum of the first n terms of the AP.
 
-[math10_c05_s03_p8] | lang=en | page=39
+[math10_c05_s03_p8] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 We have S = a + ( a + d ) + ( a + 2 d ) + . . . + [ a + ( n – 1) d ] (1) Rewriting the terms in reverse order, we have S = [ a + ( n – 1) d ] + [ a + ( n – 2) d ] + . . . + ( a + d ) + a (2) On adding (1) and (2), term-wise. we get 2S = [2 ( 1) ] [2 ( 1) ] ... [2 ( 1) ] [2 ( 1) ] times + -
 
-[math10_c05_s03_p9] | lang=en | page=39
+[math10_c05_s03_p9] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 + + - + + + - + + - a n d a n d a n d a n d n or, 2S = n [2 a + ( n – 1) d ] (Since, there are n terms) or, S = 2 n [2 a + ( n – 1) d ] So, the sum of the first n terms of an AP is given by S = 2 n [2 a + ( n – 1) d ] We can also write this as S = 2 n [ a + a + ( n – 1) d ] i.e., S = 2 n (
 
-[math10_c05_s03_p10] | lang=en | page=39
+[math10_c05_s03_p10] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 a + a n ) (3) Now, if there are only n terms in an AP, then a n = l , the last term.
 From (3), we see that S = 2 n ( a + l ) (4) This form of the result is useful when the first and the last terms of an AP are given and the common difference is not given.
 Now we return to the question that was posed to us in the beginning.
 
-[math10_c05_s03_p11] | lang=en | page=39
+[math10_c05_s03_p11] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Now we return to the question that was posed to us in the beginning.
 The amount of money (in Rs) in the money box of Shakila’s daughter on 1st, 2nd, 3rd, 4th birthday, . . ., were 100, 150, 200, 250, . . ., respectively.
 This is an AP.
 We have to find the total money collected on her 21st birthday, i.e., the sum of the first 21 terms of this AP.
 
-[math10_c05_s03_p12] | lang=en | page=39
+[math10_c05_s03_p12] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 65 Here, a = 100, d = 50 and n = 21.
 Using the formula : S = [ ] 2 ( 1) 2 n a n d + - , we have S = [ ] 21 2 100 (21 1) 50 2 × + - × = [ ] 21 200 1000 2 + = 21 1200 2 × = 12600 So, the amount of money collected on her 21st birthday is ` 12600.
 
-[math10_c05_s03_p13] | lang=en | page=39
+[math10_c05_s03_p13] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Hasn’t the use of the formula made it much easier to solve the problem?
 We also use S n in place of S to denote the sum of first n terms of the AP.
@@ -1317,34 +1375,34 @@ We write S 20 to denote the sum of the first 20 terms of an AP.
 The formula for the sum of the first n terms involves four quantities S, a , d and n .
 If we know any three of them, we can find the fourth.
 
-[math10_c05_s03_p14] | lang=en | page=39
+[math10_c05_s03_p14] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 If we know any three of them, we can find the fourth.
 Remark : The n th term of an AP is the difference of the sum to first n terms and the sum to first ( n – 1) terms of it, i.e., a n = S n – S n – 1 .
 Let us consider some examples.
 Example 11 : Find the sum of the first 22 terms of the AP : 8, 3, –2, . . .
 
-[math10_c05_s03_p15] | lang=en | page=39
+[math10_c05_s03_p15] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Solution : Here, a = 8, d = 3 – 8 = –5, n = 22. We know that S = [ ] 2 ( 1) 2 n a n d + - Therefore, S = [ ] 22 16 21 ( 5) 2 + - = 11(16 – 105) = 11(–89) = – 979 So, the sum of the first 22 terms of the AP is – 979.
 Example 12 : If the sum of the first 14 terms of an AP is 1050 and its first term is 10, find the 20th term.
 
-[math10_c05_s03_p16] | lang=en | page=39
+[math10_c05_s03_p16] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Solution : Here, S 14 = 1050, n = 14, a = 10. As S n = [ ] 2 ( 1) 2 + - n a n d , so, 1050 = [ ] 14 20 13 2 + d = 140 + 91 d 66 i.e., 910 = 91 d or, d = 10 Therefore, a 20 = 10 + (20 – 1) × 10 = 200, i.e. 20th term is 200.
 Example 13 : How many terms of the AP : 24, 21, 18, . . . must be taken so that their sum is 78?
 
-[math10_c05_s03_p17] | lang=en | page=39
+[math10_c05_s03_p17] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Solution : Here, a = 24, d = 21 – 24 = –3, S n = 78.
 We need to find n .
 
-[math10_c05_s03_p18] | lang=en | page=39
+[math10_c05_s03_p18] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 We need to find n .
 We know that S n = [ ] 2 ( 1) 2 + - n a n d So, 78 = [ ] 48 ( 1)( 3) 2 + - - n n = [ ] 51 3 2 - n n or 3 n 2 – 51 n + 156 = 0 or n 2 – 17 n + 52 = 0 or ( n – 4)( n – 13) = 0 or n = 4 or 13 Both values of n are admissible.
 
-[math10_c05_s03_p19] | lang=en | page=39
+[math10_c05_s03_p19] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 So, the number of terms is either 4 or 13.
 Remarks : 1.
@@ -1353,71 +1411,71 @@ In this case, the sum of the first 4 terms = the sum of the first 13 terms = 78.
 Two answers are possible because the sum of the terms from 5th to 13th will be zero.
 This is because a is positive and d is negative, so that some terms will be positive and some others negative, and will cancel out each other.
 
-[math10_c05_s03_p20] | lang=en | page=39
+[math10_c05_s03_p20] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Example 14 : Find the sum of : (i) the first 1000 positive integers (ii) the first n positive integers
 Solution : (i) Let S = 1 + 2 + 3 + . . .
 
-[math10_c05_s03_p21] | lang=en | page=39
+[math10_c05_s03_p21] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Solution : (i) Let S = 1 + 2 + 3 + . . .
 + 1000 Using the formula S n = ( ) 2 + n a l for the sum of the first n terms of an AP, we have S 1000 = 1000 (1 1000) 2 + = 500 × 1001 = 500500 So, the sum of the first 1000 positive integers is 500500. (ii) Let S n = 1 + 2 + 3 + . . . + n Here a = 1 and the last term l is n .
 
-[math10_c05_s03_p22] | lang=en | page=39
+[math10_c05_s03_p22] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 67 Therefore, S n = (1 ) 2 n n + or S n = ( 1) 2 n n + So, the sum of first n positive integers is given by S n = ( + 1) 2 n n
 Example 15 : Find the sum of first 24 terms of the list of numbers whose n th term is given by a n = 3 + 2 n
 
-[math10_c05_s03_p23] | lang=en | page=39
+[math10_c05_s03_p23] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Solution : As a n = 3 + 2 n , so, a 1 = 3 + 2 = 5 a 2 = 3 + 2 × 2 = 7 a 3 = 3 + 2 × 3 = 9 ⋮ List of numbers becomes 5, 7, 9, 11, . . .
 Here, 7 – 5 = 9 – 7 = 11 – 9 = 2 and so on.
 So, it forms an AP with common difference d = 2.
 
-[math10_c05_s03_p24] | lang=en | page=39
+[math10_c05_s03_p24] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 So, it forms an AP with common difference d = 2.
 To find S 24 , we have n = 24, a = 5, d = 2.
 Therefore, S 24 = [ ] 24 2 5 (24 1) 2 2 × + - × = [ ] 12 10 46 + = 672 So, sum of first 24 terms of the list of numbers is 672.
 
-[math10_c05_s03_p25] | lang=en | page=39
+[math10_c05_s03_p25] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Example 16 : A manufacturer of TV sets produced 600 sets in the third year and 700 sets in the seventh year. Assuming that the production increases uniformly by a fixed number every year, find : (i) the production in the 1st year (ii) the production in the 10th year (iii) the total production in first 7 years
 Solution : (i) Since the production increases uniformly by a fixed number every year, the number of TV sets manufactured in 1st, 2nd, 3rd, . . ., years will form an AP.
 
-[math10_c05_s03_p26] | lang=en | page=39
+[math10_c05_s03_p26] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Let us denote the number of TV sets manufactured in the n th year by a n .
 Then, a 3 = 600 and a 7 = 700 68 or, a + 2 d = 600 and a + 6 d = 700 Solving these equations, we get d = 25 and a = 550.
 
-[math10_c05_s03_p27] | lang=en | page=39
+[math10_c05_s03_p27] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Therefore, production of TV sets in the first year is 550. (ii) Now a 10 = a + 9 d = 550 + 9 × 25 = 775 So, production of TV sets in the 10th year is 775. (iii) Also, S 7 = [ ] 7 2 550 (7 1) 25 2 × + - × = [ ] 7 1100 150 2 + = 4375 Thus, the total production of TV sets in first 7 years is 4375.
 EXERCISE 5.3 1.
 
-[math10_c05_s03_p28] | lang=en | page=39
+[math10_c05_s03_p28] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 EXERCISE 5.3 1.
 Find the sum of the following APs: (i) 2, 7, 12, . . ., to 10 terms. (ii) –37, –33, –29, . . ., to 12 terms. (iii) 0.6, 1.7, 2.8, . . ., to 100 terms. (iv) 1 1 1 , , 15 12 10 , . . ., to 11 terms.
 2.
 
-[math10_c05_s03_p29] | lang=en | page=39
+[math10_c05_s03_p29] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 2.
 Find the sums given below : (i) 7 + 1 10 2 + 14 + . . . + 84 (ii) 34 + 32 + 30 + . . . + 10 (iii) –5 + (–8) + (–11) + . . .
 + (–230) 3.
 
-[math10_c05_s03_p30] | lang=en | page=39
+[math10_c05_s03_p30] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 In an AP: (i) given a = 5, d = 3, a n = 50, find n and S n . (ii) given a = 7, a 13 = 35, find d and S 13 . (iii) given a 12 = 37, d = 3, find a and S 12 . (iv) given a 3 = 15, S 10 = 125, find d and a 10 . (v) given d = 5, S 9 = 75, find a and a 9 . (vi) given a = 2, d = 8, S n = 90, find n and a n . (vii) given a =
 
-[math10_c05_s03_p31] | lang=en | page=39
+[math10_c05_s03_p31] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 8, a n = 62, S n = 210, find n and d . (viii) given a n = 4, d = 2, S n = –14, find n and a . (ix) given a = 3, n = 8, S = 192, find d. (x) given l = 28, S = 144, and there are total 9 terms.
 Find a .
 69 4.
 
-[math10_c05_s03_p32] | lang=en | page=39
+[math10_c05_s03_p32] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 69 4.
 How many terms of the AP : 9, 17, 25, . . . must be taken to give a sum of 636?
@@ -1427,7 +1485,7 @@ Find the number of terms and the common difference.
 6.
 The first and the last terms of an AP are 17 and 350 respectively.
 
-[math10_c05_s03_p33] | lang=en | page=39
+[math10_c05_s03_p33] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 The first and the last terms of an AP are 17 and 350 respectively.
 If the common difference is 9, how many terms are there and what is their sum?
@@ -1437,7 +1495,7 @@ Find the sum of first 22 terms of an AP in which d = 7 and 22nd term is 149.
 Find the sum of first 51 terms of an AP whose second and third terms are 14 and 18 respectively.
 9.
 
-[math10_c05_s03_p34] | lang=en | page=39
+[math10_c05_s03_p34] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 9.
 If the sum of first 7 terms of an AP is 49 and that of 17 terms is 289, find the sum of first n terms.
@@ -1445,7 +1503,7 @@ If the sum of first 7 terms of an AP is 49 and that of 17 terms is 289, find the
 Show that a 1 , a 2 , . . ., a n , . . . form an AP where a n is defined as below : (i) a n = 3 + 4 n (ii) a n = 9 – 5 n Also find the sum of the first 15 terms in each case.
 11.
 
-[math10_c05_s03_p35] | lang=en | page=39
+[math10_c05_s03_p35] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 11.
 If the sum of the first n terms of an AP is 4 n – n 2 , what is the first term (that is S 1 )?
@@ -1458,14 +1516,14 @@ Find the sum of the first 40 positive integers divisible by 6.
 Find the sum of the first 15 multiples of 8.
 14.
 
-[math10_c05_s03_p36] | lang=en | page=39
+[math10_c05_s03_p36] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 14.
 Find the sum of the odd numbers between 0 and 50.
 15.
 A contract on construction job specifies a penalty for delay of completion beyond a certain date as follows: ` 200 for the first day, ` 250 for the second day, ` 300 for the third day, etc., the penalty for each succeeding day being ` 50 more than for the preceding day.
 
-[math10_c05_s03_p37] | lang=en | page=39
+[math10_c05_s03_p37] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 How much money the contractor has to pay as penalty, if he has delayed the work by 30 days?
 16.
@@ -1473,14 +1531,14 @@ A sum of ` 700 is to be used to give seven cash prizes to students of a school f
 If each prize is ` 20 less than its preceding prize, find the value of each of the prizes.
 17.
 
-[math10_c05_s03_p38] | lang=en | page=39
+[math10_c05_s03_p38] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 17.
 In a school, students thought of planting trees in and around the school to reduce air pollution.
 It was decided that the number of trees, that each section of each class will plant, will be the same as the class, in which they are studying, e.g., a section of Class I will plant 1 tree, a section of Class II will plant 2 trees and so on till Class XII.
 There are three sections of each class.
 
-[math10_c05_s03_p39] | lang=en | page=39
+[math10_c05_s03_p39] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 There are three sections of each class.
 How many trees will be planted by the students?
@@ -1489,13 +1547,13 @@ A spiral is made up of successive semicircles, with centres alternately at A and
 5.4.
 What is the total length of such a spiral made up of thirteen consecutive semicircles?
 
-[math10_c05_s03_p40] | lang=en | page=39
+[math10_c05_s03_p40] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 What is the total length of such a spiral made up of thirteen consecutive semicircles?
 (Take π = 22 7 ) 70 Fig.
 5.4 [ Hint : Length of successive semicircles is l 1 , l 2 , l 3 , l 4 , . . . with centres at A, B, A, B, . . ., respectively.]
 
-[math10_c05_s03_p41] | lang=en | page=39
+[math10_c05_s03_p41] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 19. 200 logs are stacked in the following manner: 20 logs in the bottom row, 19 in the next row, 18 in the row next to it and so on (see Fig.
 5.5).
@@ -1503,7 +1561,7 @@ In how many rows are the 200 logs placed and how many logs are in the top row?
 Fig.
 5.5 20.
 
-[math10_c05_s03_p42] | lang=en | page=39
+[math10_c05_s03_p42] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 5.5 20.
 In a potato race, a bucket is placed at the starting point, which is 5 m from the first potato, and the other potatoes are placed 3 m apart in a straight line.
@@ -1511,13 +1569,13 @@ There are ten potatoes in the line (see Fig.
 5.6).
 Fig.
 
-[math10_c05_s03_p43] | lang=en | page=39
+[math10_c05_s03_p43] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Fig.
 5.6 A competitor starts from the bucket, picks up the nearest potato, runs back with it, drops it in the bucket, runs back to pick up the next potato, runs to the bucket to drop it in, and she continues in the same way until all the potatoes are in the bucket.
 What is the total distance the competitor has to run?
 
-[math10_c05_s03_p44] | lang=en | page=39
+[math10_c05_s03_p44] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 What is the total distance the competitor has to run?
 [ Hint : To pick up the first potato and the second potato, the total distance (in metres) run by a competitor is 2 × 5 + 2 × (5 + 3)] 71
@@ -1525,7 +1583,7 @@ EXERCISE 5.4 (Optional)* 1.
 Which term of the AP : 121, 117, 113, . . ., is its first negative term?
 [ Hint : Find n for a n < 0] 2.
 
-[math10_c05_s03_p45] | lang=en | page=39
+[math10_c05_s03_p45] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 [ Hint : Find n for a n < 0] 2.
 The sum of the third and the seventh terms of an AP is 6 and their product is 8.
@@ -1535,21 +1593,21 @@ A ladder has rungs 25 cm apart. (see Fig.
 5.7).
 The rungs decrease uniformly in length from 45 cm at the bottom to 25 cm at the top.
 
-[math10_c05_s03_p46] | lang=en | page=39
+[math10_c05_s03_p46] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 The rungs decrease uniformly in length from 45 cm at the bottom to 25 cm at the top.
 If the top and the bottom rungs are 1 2 2 m apart, what is the length of the wood required for the rungs?
 [ Hint : Number of rungs = 250 1 25 + ] 4.
 The houses of a row are numbered consecutively from 1 to 49.
 
-[math10_c05_s03_p47] | lang=en | page=39
+[math10_c05_s03_p47] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 The houses of a row are numbered consecutively from 1 to 49.
 Show that there is a value of x such that the sum of the numbers of the houses preceding the house numbered x is equal to the sum of the numbers of the houses following it.
 Find this value of x .
 [ Hint : S x – 1 = S 49 – S x ] 5.
 
-[math10_c05_s03_p48] | lang=en | page=39
+[math10_c05_s03_p48] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 [ Hint : S x – 1 = S 49 – S x ] 5.
 A small terrace at a football ground comprises of 15 steps each of which is 50 m long and built of solid concrete.
@@ -1557,7 +1615,7 @@ Each step has a rise of 1 4 m and a tread of 1 2 m. (see Fig.
 5.8).
 Calculate the total volume of concrete required to build the terrace.
 
-[math10_c05_s03_p49] | lang=en | page=39
+[math10_c05_s03_p49] | lang=en | page=39 (24-47)
 ------------------------------------------------------------
 Calculate the total volume of concrete required to build the terrace.
 [ Hint : Volume of concrete required to build the first step = 3 1 1 50 m 4 2 × × ] Fig.
@@ -1566,9 +1624,11 @@ Calculate the total volume of concrete required to build the terrace.
 
 
 ############################################################
-SECTION: Class 10 Maths > Chapter 5: Arithmetic Progressions > 5.5 Summary
+SECTION: Chapter 5: Arithmetic Progressions > 5.5 Summary
+LESSON: Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 24-47
 ############################################################
-[math10_c05_s04_p1] | lang=en | page=24
+[math10_c05_s04_p1] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 5.5 Summary In this chapter, you have studied the following points : 1.
 An arithmetic progression (AP) is a list of numbers in which each term is obtained by adding a fixed number d to the preceding term, except the first term.
@@ -1576,28 +1636,30 @@ The fixed number d is called the common difference .
 The general form of an AP is a , a + d , a + 2 d , a + 3 d , . . .
 2.
 
-[math10_c05_s04_p2] | lang=en | page=24
+[math10_c05_s04_p2] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 2.
 A given list of numbers a 1 , a 2 , a 3 , . . . is an AP, if the differences a 2 – a 1 , a 3 – a 2 , a 4 – a 3 , . . ., give the same value, i.e., if a k + 1 – a k is the same for different values of k .
 3.
 
-[math10_c05_s04_p3] | lang=en | page=24
+[math10_c05_s04_p3] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 3.
 In an AP with first term a and common difference d , the n th term (or the general term) is given by a n = a + ( n – 1) d.
 4.
 The sum of the first n terms of an AP is given by : S = [ ] 2 ( 1) 2 n a n d + - 5.
 
-[math10_c05_s04_p4] | lang=en | page=24
+[math10_c05_s04_p4] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 If l is the last term of the finite AP, say the n th term, then the sum of all terms of the AP is given by : S = ( ) 2 n a l + A NOTE TO THE READER If a, b , c are in AP, then b = 2 a c + and b is called the arithmetic mean of a and c .
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Chapter 1: Real Numbers
+SECTION: Chapter 1: Real Numbers > Custom & Book-Back Q&A
+LESSON: Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 1-9
 ############################################################
-[math10_eval_s01_p1] | lang=en | page=5
+[math10_eval_s01_p1] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q1. Express 180 as a product of its prime factors.
 Answer 1: 180 = 2 × 2 × 3 × 3 × 5 = 2² × 3² × 5.
@@ -1608,7 +1670,7 @@ Answer 2: 420 = 2 × 2 × 3 × 5 × 7 = 2² × 3 × 5 × 7.
 Q3. Express 4225 as a product of its prime factors.
 Answer 3: 4225 = 5 × 5 × 13 × 13 = 5² × 13².
 
-[math10_eval_s01_p2] | lang=en | page=5
+[math10_eval_s01_p2] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q4. Express 3003 as a product of its prime factors.
 Answer 4: 3003 = 3 × 7 × 11 × 13.
@@ -1616,7 +1678,7 @@ Answer 4: 3003 = 3 × 7 × 11 × 13.
 Q5. Find the HCF and LCM of 39 and 65 and verify HCF × LCM = product.
 Answer 5: 39 = 3 × 13, 65 = 5 × 13 → HCF = 13, LCM = 195. Verify: 13 × 195 = 2535 = 39 × 65.
 
-[math10_eval_s01_p3] | lang=en | page=5
+[math10_eval_s01_p3] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q6. Find the HCF and LCM of 144 and 180 and verify HCF × LCM = product.
 Answer 6: 144 = 2⁴ × 3², 180 = 2² × 3² × 5 → HCF = 36, LCM = 720. Verify: 36 × 720 = 25920 = 144 × 180.
@@ -1624,7 +1686,7 @@ Answer 6: 144 = 2⁴ × 3², 180 = 2² × 3² × 5 → HCF = 36, LCM = 720. Veri
 Q7. Find the HCF and LCM of 252 and 105 using prime factorisation.
 Answer 7: 252 = 2² × 3² × 7, 105 = 3 × 5 × 7 → HCF = 21, LCM = 1260.
 
-[math10_eval_s01_p4] | lang=en | page=5
+[math10_eval_s01_p4] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q8. Find the HCF and LCM of 18, 24 and 30 by prime factorisation.
 Answer 8: 18 = 2 × 3², 24 = 2³ × 3, 30 = 2 × 3 × 5 → HCF = 6, LCM = 360.
@@ -1632,7 +1694,7 @@ Answer 8: 18 = 2 × 3², 24 = 2³ × 3, 30 = 2 × 3 × 5 → HCF = 6, LCM = 360.
 Q9. Find the HCF and LCM of 13, 19 and 31.
 Answer 9: Since 13, 19, and 31 are prime numbers, HCF = 1 and LCM = 13 × 19 × 31 = 7657.
 
-[math10_eval_s01_p5] | lang=en | page=5
+[math10_eval_s01_p5] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q10. Find the HCF and LCM of 16, 27 and 25.
 Answer 10: 16 = 2⁴, 27 = 3³, 25 = 5² → No common prime factor, so HCF = 1 and LCM = 16 × 27 × 25 = 10800.
@@ -1640,7 +1702,7 @@ Answer 10: 16 = 2⁴, 27 = 3³, 25 = 5² → No common prime factor, so HCF = 1 
 Q11. Given that HCF(408, 1032) = 24, find LCM(408, 1032).
 Answer 11: LCM(408, 1032) = (408 × 1032) / 24 = 17 × 1032 = 17544.
 
-[math10_eval_s01_p6] | lang=en | page=5
+[math10_eval_s01_p6] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q12. Given that HCF(96, 404) = 4, find LCM(96, 404).
 Answer 12: LCM(96, 404) = (96 × 404) / 4 = 96 × 101 = 9696.
@@ -1648,7 +1710,7 @@ Answer 12: LCM(96, 404) = (96 × 404) / 4 = 96 × 101 = 9696.
 Q13. Check whether 12ⁿ can end with the digit 0 for any natural number n.
 Answer 13: No. 12ⁿ = (2² × 3)ⁿ = 2²ⁿ × 3ⁿ has only 2 and 3 as prime factors. Since 5 is absent, 12ⁿ cannot be divisible by 10 and never ends in 0.
 
-[math10_eval_s01_p7] | lang=en | page=5
+[math10_eval_s01_p7] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q14. Explain why 5 × 7 × 11 + 11 is a composite number.
 Answer 14: 5 × 7 × 11 + 11 = 11 × (5 × 7 + 1) = 11 × 36. Since it has factors other than 1 and itself, it is composite.
@@ -1656,7 +1718,7 @@ Answer 14: 5 × 7 × 11 + 11 = 11 × (5 × 7 + 1) = 11 × 36. Since it has facto
 Q15. Ananya takes 15 minutes and Karthik takes 20 minutes to drive one round of a circular field. When will they meet again at the start?
 Answer 15: They meet after LCM(15, 20) = 60 minutes.
 
-[math10_eval_s01_p8] | lang=en | page=5
+[math10_eval_s01_p8] | lang=en | page=5 (1-9)
 ------------------------------------------------------------
 Q16. Prove that 4 + 3√2 is irrational.
 Answer 16: Assume 4 + 3√2 = r (rational). Then √2 = (r - 4)/3, which is rational — contradicting that √2 is irrational. Hence 4 + 3√2 is irrational.
@@ -1666,9 +1728,11 @@ Answer 17: Assume 9 - √5 = r (rational). Then √5 = 9 - r, which is rational 
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Chapter 2: Polynomials
+SECTION: Chapter 2: Polynomials > Custom & Book-Back Q&A
+LESSON: Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 10-23
 ############################################################
-[math10_eval_s02_p1] | lang=en | page=23
+[math10_eval_s02_p1] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q18. Find the zero of the linear polynomial p(x) = 3x - 12.
 Answer 18: Set 3x - 12 = 0 ⇒ 3x = 12 ⇒ x = 4.
@@ -1676,12 +1740,12 @@ Answer 18: Set 3x - 12 = 0 ⇒ 3x = 12 ⇒ x = 4.
 Q19. Find the zeroes of x² - 5x - 14 and verify the sum and product of zeroes.
 Answer 19: x² - 5x - 14 = (x - 7)(x + 2) = 0 ⇒ zeroes are 7 and -2. Sum = 7 + (-2) = 5 = -(-5)/1; Product = 7(-2) = -14 = -14/1.
 
-[math10_eval_s02_p2] | lang=en | page=23
+[math10_eval_s02_p2] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q20. Find the zeroes of 9s² - 6s + 1 and verify the relationship with coefficients.
 Answer 20: 9s² - 6s + 1 = (3s - 1)² = 0 ⇒ zeroes are 1/3 and 1/3. Sum = 2/3 = -(-6)/9; Product = 1/9 = 1/9.
 
-[math10_eval_s02_p3] | lang=en | page=23
+[math10_eval_s02_p3] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q21. Find the zeroes of 2x² - 11x - 6 and verify the relationship with coefficients.
 Answer 21: 2x² - 11x - 6 = (2x + 1)(x - 6) = 0 ⇒ zeroes are -1/2 and 6. Sum = 11/2 = -(-11)/2; Product = -3 = -6/2.
@@ -1689,7 +1753,7 @@ Answer 21: 2x² - 11x - 6 = (2x + 1)(x - 6) = 0 ⇒ zeroes are -1/2 and 6. Sum =
 Q22. Find the zeroes of 5u² + 15u and verify the relationship with coefficients.
 Answer 22: 5u(u + 3) = 0 ⇒ zeroes are 0 and -3. Sum = -3 = -15/5; Product = 0 = 0/5.
 
-[math10_eval_s02_p4] | lang=en | page=23
+[math10_eval_s02_p4] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q23. Find the zeroes of t² - 21 and verify the relationship with coefficients.
 Answer 23: t² - 21 = (t - √21)(t + √21) = 0 ⇒ zeroes are √21 and -√21. Sum = 0 = -0/1; Product = -21 = -21/1.
@@ -1697,7 +1761,7 @@ Answer 23: t² - 21 = (t - √21)(t + √21) = 0 ⇒ zeroes are √21 and -√21
 Q24. Find the zeroes of x² + 9x + 20.
 Answer 24: x² + 9x + 20 = (x + 4)(x + 5) = 0 ⇒ zeroes are -4 and -5.
 
-[math10_eval_s02_p5] | lang=en | page=23
+[math10_eval_s02_p5] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q25. Find a quadratic polynomial whose sum and product of zeroes are 1/5 and -2 respectively.
 Answer 25: p(x) = k[x² - (1/5)x - 2]. Taking k = 5 gives 5x² - x - 10.
@@ -1705,7 +1769,7 @@ Answer 25: p(x) = k[x² - (1/5)x - 2]. Taking k = 5 gives 5x² - x - 10.
 Q26. Find a quadratic polynomial whose sum and product of zeroes are √3 and 1/4 respectively.
 Answer 26: p(x) = k[x² - √3x + 1/4]. Taking k = 4 gives 4x² - 4√3x + 1.
 
-[math10_eval_s02_p6] | lang=en | page=23
+[math10_eval_s02_p6] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q27. Find a quadratic polynomial whose sum and product of zeroes are 0 and √7 respectively.
 Answer 27: p(x) = x² - 0·x + √7 = x² + √7.
@@ -1713,7 +1777,7 @@ Answer 27: p(x) = x² - 0·x + √7 = x² + √7.
 Q28. Find a quadratic polynomial whose sum and product of zeroes are -1/3 and 1/3 respectively.
 Answer 28: p(x) = k[x² + (1/3)x + 1/3]. Taking k = 3 gives 3x² + x + 1.
 
-[math10_eval_s02_p7] | lang=en | page=23
+[math10_eval_s02_p7] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q29. Find a quadratic polynomial whose zeroes are 3 and -5.
 Answer 29: Sum = 3 + (-5) = -2, Product = 3(-5) = -15. Polynomial: x² + 2x - 15.
@@ -1721,7 +1785,7 @@ Answer 29: Sum = 3 + (-5) = -2, Product = 3(-5) = -15. Polynomial: x² + 2x - 15
 Q30. If α and β are zeroes of 2x² - 7x + 3, find α + β and αβ.
 Answer 30: α + β = -(-7)/2 = 7/2; αβ = 3/2.
 
-[math10_eval_s02_p8] | lang=en | page=23
+[math10_eval_s02_p8] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q31. If α and β are zeroes of x² - 6x + 8, find α² + β².
 Answer 31: α + β = 6, αβ = 8. α² + β² = (α + β)² - 2αβ = 36 - 16 = 20.
@@ -1729,16 +1793,18 @@ Answer 31: α + β = 6, αβ = 8. α² + β² = (α + β)² - 2αβ = 36 - 16 = 
 Q32. For the cubic polynomial 2x³ - 6x² + 4x - 8, find α + β + γ and αβγ.
 Answer 32: α + β + γ = -(-6)/2 = 3; αβγ = -(-8)/2 = 4.
 
-[math10_eval_s02_p9] | lang=en | page=23
+[math10_eval_s02_p9] | lang=en | page=23 (10-23)
 ------------------------------------------------------------
 Q33. How many zeroes can a polynomial of degree 3 have at most, and what do they represent on a graph?
 Answer 33: At most 3 zeroes; they represent the x-coordinates where y = p(x) intersects the x-axis.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Chapter 5: Arithmetic Progressions
+SECTION: Chapter 5: Arithmetic Progressions > Custom & Book-Back Q&A
+LESSON: Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)
+AUTHOR: NCERT (National Council of Educational Research and Training) | PAGES: 24-47
 ############################################################
-[math10_eval_s03_p1] | lang=en | page=24
+[math10_eval_s03_p1] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q34. Write the first four terms of the AP when a = 12 and d = 7.
 Answer 34: 12, 19, 26, 33.
@@ -1749,7 +1815,7 @@ Answer 35: -5, -2, 1, 4.
 Q36. Write the first four terms of the AP when a = 6 and d = -4.
 Answer 36: 6, 2, -2, -6.
 
-[math10_eval_s03_p2] | lang=en | page=24
+[math10_eval_s03_p2] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q37. Find the first term a and common difference d of the AP: 9, 4, -1, -6, ...
 Answer 37: a = 9, d = 4 - 9 = -5.
@@ -1757,7 +1823,7 @@ Answer 37: a = 9, d = 4 - 9 = -5.
 Q38. Find the 25th term of the AP: 7, 13, 19, 25, ...
 Answer 38: a₂₅ = 7 + (25 - 1)(6) = 7 + 144 = 151.
 
-[math10_eval_s03_p3] | lang=en | page=24
+[math10_eval_s03_p3] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q39. Which term of the AP: 4, 9, 14, 19, ... is 109?
 Answer 39: 109 = 4 + (n - 1)(5) ⇒ 105 = 5(n - 1) ⇒ n - 1 = 21 ⇒ n = 22 (22nd term).
@@ -1765,7 +1831,7 @@ Answer 39: 109 = 4 + (n - 1)(5) ⇒ 105 = 5(n - 1) ⇒ n - 1 = 21 ⇒ n = 22 (22
 Q40. Check whether -120 is a term of the AP: 15, 11, 7, 3, ...
 Answer 40: -120 = 15 + (n - 1)(-4) ⇒ -135 = -4(n - 1) ⇒ n - 1 = 33.75 ⇒ n = 34.75 (not an integer, so No).
 
-[math10_eval_s03_p4] | lang=en | page=24
+[math10_eval_s03_p4] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q41. How many two-digit numbers are divisible by 4?
 Answer 41: AP: 12, 16, 20, ..., 96. 96 = 12 + (n - 1)(4) ⇒ 84 = 4(n - 1) ⇒ n = 22.
@@ -1773,7 +1839,7 @@ Answer 41: AP: 12, 16, 20, ..., 96. 96 = 12 + (n - 1)(4) ⇒ 84 = 4(n - 1) ⇒ n
 Q42. Find the sum of the first 16 terms of the AP: 5, 11, 17, ...
 Answer 42: S₁₆ = (16/2)[2(5) + 15(6)] = 8(10 + 90) = 800.
 
-[math10_eval_s03_p5] | lang=en | page=24
+[math10_eval_s03_p5] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q43. Find the sum: 12 + 16 + 20 + ... + 100.
 Answer 43: 100 = 12 + (n - 1)(4) ⇒ n = 23. S₂₃ = (23/2)(12 + 100) = 23 × 56 = 1288.
@@ -1781,17 +1847,17 @@ Answer 43: 100 = 12 + (n - 1)(4) ⇒ n = 23. S₂₃ = (23/2)(12 + 100) = 23 × 
 Q44. In an AP, given a = 6, d = 4, a_n = 66, find n and S_n.
 Answer 44: 66 = 6 + (n - 1)(4) ⇒ n = 16. S₁₆ = (16/2)(6 + 66) = 8 × 72 = 576.
 
-[math10_eval_s03_p6] | lang=en | page=24
+[math10_eval_s03_p6] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q45. In an AP, given a₁₀ = 41, d = 4, find a and S₁₀.
 Answer 45: 41 = a + 9(4) ⇒ a = 5. S₁₀ = (10/2)(5 + 41) = 5 × 46 = 230.
 
-[math10_eval_s03_p7] | lang=en | page=24
+[math10_eval_s03_p7] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q46. In an AP, given a = 4, d = 6, S_n = 180, find n and a_n.
 Answer 46: (n/2)[8 + 6(n - 1)] = 180 ⇒ 3n² + n - 180 = 0 ⇒ (3n + 20)(n - 9) = 0 ⇒ n = 9; a₉ = 4 + 8(6) = 52.
 
-[math10_eval_s03_p8] | lang=en | page=24
+[math10_eval_s03_p8] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q47. Which term of the AP: 145, 139, 133, ... is its first negative term?
 Answer 47: a_n = 145 + (n - 1)(-6) < 0 ⇒ 151 - 6n < 0 ⇒ n > 25.17 ⇒ n = 26 (26th term, a₂₆ = -5).
@@ -1799,7 +1865,7 @@ Answer 47: a_n = 145 + (n - 1)(-6) < 0 ⇒ 151 - 6n < 0 ⇒ n > 25.17 ⇒ n = 26
 Q48. Find the 11th term from the last term (towards the first) of the AP: 10, 7, 4, ..., -62.
 Answer 48: Reverse AP has a = -62, d = 3. 11th term = -62 + 10(3) = -32.
 
-[math10_eval_s03_p9] | lang=en | page=24
+[math10_eval_s03_p9] | lang=en | page=24 (24-47)
 ------------------------------------------------------------
 Q49. Find the sum of the first 25 positive integers.
 Answer 49: S₂₅ = 25 × 26 / 2 = 325.
@@ -1809,9 +1875,11 @@ Answer 50: S₁₂ = (12/2)[2(200) + 11(75)] = 6(400 + 825) = 6 × 1225 = ₹735
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 1.1
+SECTION: Exercise 1.1 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 5
 ############################################################
-[math10_eval_s04_p1] | lang=en | page=5
+[math10_eval_s04_p1] | lang=en | page=5 (5)
 ------------------------------------------------------------
 BB1. Express 140 as a product of its prime factors.
 Answer BB1: 140 = 2² × 5 × 7.
@@ -1825,7 +1893,7 @@ Answer BB3: 3825 = 3² × 5² × 17.
 BB4. Express 5005 as a product of its prime factors.
 Answer BB4: 5005 = 5 × 7 × 11 × 13.
 
-[math10_eval_s04_p2] | lang=en | page=5
+[math10_eval_s04_p2] | lang=en | page=5 (5)
 ------------------------------------------------------------
 BB5. Express 7429 as a product of its prime factors.
 Answer BB5: 7429 = 17 × 19 × 23.
@@ -1833,12 +1901,12 @@ Answer BB5: 7429 = 17 × 19 × 23.
 BB6. Find the LCM and HCF of 26 and 91 and verify that LCM × HCF = product of the two numbers.
 Answer BB6: 26 = 2 × 13, 91 = 7 × 13 → HCF = 13, LCM = 182. Verify: 13 × 182 = 2366 = 26 × 91.
 
-[math10_eval_s04_p3] | lang=en | page=5
+[math10_eval_s04_p3] | lang=en | page=5 (5)
 ------------------------------------------------------------
 BB7. Find the LCM and HCF of 510 and 92 and verify LCM × HCF = product.
 Answer BB7: 510 = 2 × 3 × 5 × 17, 92 = 2² × 23 → HCF = 2, LCM = 23460. Verify: 2 × 23460 = 46920 = 510 × 92.
 
-[math10_eval_s04_p4] | lang=en | page=5
+[math10_eval_s04_p4] | lang=en | page=5 (5)
 ------------------------------------------------------------
 BB8. Find the LCM and HCF of 336 and 54 and verify LCM × HCF = product.
 Answer BB8: 336 = 2⁴ × 3 × 7, 54 = 2 × 3³ → HCF = 6, LCM = 3024. Verify: 6 × 3024 = 18144 = 336 × 54.
@@ -1846,7 +1914,7 @@ Answer BB8: 336 = 2⁴ × 3 × 7, 54 = 2 × 3³ → HCF = 6, LCM = 3024. Verify:
 BB9. Find the LCM and HCF of 12, 15 and 21 by prime factorisation.
 Answer BB9: 12 = 2² × 3, 15 = 3 × 5, 21 = 3 × 7 → HCF = 3, LCM = 420.
 
-[math10_eval_s04_p5] | lang=en | page=5
+[math10_eval_s04_p5] | lang=en | page=5 (5)
 ------------------------------------------------------------
 BB10. Given that HCF(306, 657) = 9, find LCM(306, 657).
 Answer BB10: LCM(306, 657) = (306 × 657) / 9 = 34 × 657 = 22338.
@@ -1856,18 +1924,22 @@ Answer BB11: LCM(18, 12) = 36 minutes.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 1.2
+SECTION: Exercise 1.2 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 9
 ############################################################
-[math10_eval_s05] | lang=en | page=9
+[math10_eval_s05] | lang=en | page=9 (9)
 ------------------------------------------------------------
 BB12. Prove that √5 is irrational.
 Answer BB12: Assume √5 = a/b with HCF(a, b) = 1. Then a² = 5b² ⇒ 5 divides a. Writing a = 5c gives 25c² = 5b² ⇒ b² = 5c² ⇒ 5 divides b, contradicting HCF(a, b) = 1. Hence √5 is irrational.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 2.2
+SECTION: Exercise 2.2 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 23
 ############################################################
-[math10_eval_s06_p1] | lang=en | page=23
+[math10_eval_s06_p1] | lang=en | page=23 (23)
 ------------------------------------------------------------
 BB13. Find the zeroes of x² - 2x - 8 and verify the relationship between zeroes and coefficients.
 Answer BB13: (x - 4)(x + 2) = 0 ⇒ zeroes: 4, -2. Sum = 2 = -(-2)/1; Product = -8 = -8/1.
@@ -1875,12 +1947,12 @@ Answer BB13: (x - 4)(x + 2) = 0 ⇒ zeroes: 4, -2. Sum = 2 = -(-2)/1; Product = 
 BB14. Find the zeroes of 4s² - 4s + 1 and verify the relationship between zeroes and coefficients.
 Answer BB14: (2s - 1)² = 0 ⇒ zeroes: 1/2, 1/2. Sum = 1 = -(-4)/4; Product = 1/4 = 1/4.
 
-[math10_eval_s06_p2] | lang=en | page=23
+[math10_eval_s06_p2] | lang=en | page=23 (23)
 ------------------------------------------------------------
 BB15. Find the zeroes of 6x² - 3 - 7x and verify the relationship between zeroes and coefficients.
 Answer BB15: 6x² - 7x - 3 = (3x + 1)(2x - 3) = 0 ⇒ zeroes: -1/3, 3/2. Sum = 7/6 = -(-7)/6; Product = -1/2 = -3/6.
 
-[math10_eval_s06_p3] | lang=en | page=23
+[math10_eval_s06_p3] | lang=en | page=23 (23)
 ------------------------------------------------------------
 BB16. Find the zeroes of 4u² + 8u and verify the relationship between zeroes and coefficients.
 Answer BB16: 4u(u + 2) = 0 ⇒ zeroes: 0, -2. Sum = -2 = -8/4; Product = 0 = 0/4.
@@ -1888,7 +1960,7 @@ Answer BB16: 4u(u + 2) = 0 ⇒ zeroes: 0, -2. Sum = -2 = -8/4; Product = 0 = 0/4
 BB17. Find the zeroes of t² - 15 and verify the relationship between zeroes and coefficients.
 Answer BB17: Zeroes: √15, -√15. Sum = 0 = -0/1; Product = -15 = -15/1.
 
-[math10_eval_s06_p4] | lang=en | page=23
+[math10_eval_s06_p4] | lang=en | page=23 (23)
 ------------------------------------------------------------
 BB18. Find the zeroes of 3x² - x - 4 and verify the relationship between zeroes and coefficients.
 Answer BB18: (3x - 4)(x + 1) = 0 ⇒ zeroes: 4/3, -1. Sum = 1/3 = -(-1)/3; Product = -4/3.
@@ -1896,7 +1968,7 @@ Answer BB18: (3x - 4)(x + 1) = 0 ⇒ zeroes: 4/3, -1. Sum = 1/3 = -(-1)/3; Produ
 BB19. Find a quadratic polynomial with sum and product of zeroes 1/4 and -1 respectively.
 Answer BB19: k[x² - (1/4)x - 1] → 4x² - x - 4.
 
-[math10_eval_s06_p5] | lang=en | page=23
+[math10_eval_s06_p5] | lang=en | page=23 (23)
 ------------------------------------------------------------
 BB20. Find a quadratic polynomial with sum and product of zeroes √2 and 1/3 respectively.
 Answer BB20: k[x² - √2x + 1/3] → 3x² - 3√2x + 1.
@@ -1909,9 +1981,11 @@ Answer BB22: x² - 4x + 1.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 5.1
+SECTION: Exercise 5.1 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 30
 ############################################################
-[math10_eval_s07_p1] | lang=en | page=30
+[math10_eval_s07_p1] | lang=en | page=30 (30)
 ------------------------------------------------------------
 BB23. Write first four terms of the AP when a = 10, d = 10.
 Answer BB23: 10, 20, 30, 40.
@@ -1925,16 +1999,18 @@ Answer BB25: -1, -1/2, 0, 1/2.
 BB26. Write the first term and common difference of the AP: 3, 1, -1, -3, ...
 Answer BB26: a = 3, d = -2.
 
-[math10_eval_s07_p2] | lang=en | page=30
+[math10_eval_s07_p2] | lang=en | page=30 (30)
 ------------------------------------------------------------
 BB27. Write the first term and common difference of the AP: -5, -1, 3, 7, ...
 Answer BB27: a = -5, d = 4.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 5.2
+SECTION: Exercise 5.2 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 36
 ############################################################
-[math10_eval_s08_p1] | lang=en | page=36
+[math10_eval_s08_p1] | lang=en | page=36 (36)
 ------------------------------------------------------------
 BB28. Given a = 7, d = 3, n = 8, find a_n.
 Answer BB28: a₈ = 7 + (8 - 1)(3) = 28.
@@ -1945,16 +2021,18 @@ Answer BB29: 0 = -18 + 9d ⇒ d = 2.
 BB30. Given d = -3, n = 18, a₁₈ = -5, find a.
 Answer BB30: -5 = a + 17(-3) ⇒ a = 46.
 
-[math10_eval_s08_p2] | lang=en | page=36
+[math10_eval_s08_p2] | lang=en | page=36 (36)
 ------------------------------------------------------------
 BB31. Given a = -18.9, d = 2.5, a_n = 3.6, find n.
 Answer BB31: 3.6 = -18.9 + (n - 1)(2.5) ⇒ 22.5 = 2.5(n - 1) ⇒ n - 1 = 9 ⇒ n = 10.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 5.3
+SECTION: Exercise 5.3 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 43
 ############################################################
-[math10_eval_s09_p1] | lang=en | page=43
+[math10_eval_s09_p1] | lang=en | page=43 (43)
 ------------------------------------------------------------
 BB32. Find the sum of the AP: 2, 7, 12, ... to 10 terms.
 Answer BB32: S₁₀ = (10/2)[2(2) + 9(5)] = 5(4 + 45) = 245.
@@ -1962,7 +2040,7 @@ Answer BB32: S₁₀ = (10/2)[2(2) + 9(5)] = 5(4 + 45) = 245.
 BB33. Find the sum of the AP: -37, -33, -29, ... to 12 terms.
 Answer BB33: S₁₂ = (12/2)[2(-37) + 11(4)] = 6(-74 + 44) = -180.
 
-[math10_eval_s09_p2] | lang=en | page=43
+[math10_eval_s09_p2] | lang=en | page=43 (43)
 ------------------------------------------------------------
 BB34. Find the sum: 34 + 32 + 30 + ... + 10.
 Answer BB34: 10 = 34 + (n - 1)(-2) ⇒ n = 13. S₁₃ = (13/2)(34 + 10) = 13 × 22 = 286.
@@ -1970,7 +2048,7 @@ Answer BB34: 10 = 34 + (n - 1)(-2) ⇒ n = 13. S₁₃ = (13/2)(34 + 10) = 13 ×
 BB35. In an AP, given a = 5, d = 3, a_n = 50, find n and S_n.
 Answer BB35: 50 = 5 + 3(n - 1) ⇒ n = 16. S₁₆ = (16/2)(5 + 50) = 440.
 
-[math10_eval_s09_p3] | lang=en | page=43
+[math10_eval_s09_p3] | lang=en | page=43 (43)
 ------------------------------------------------------------
 BB36. In an AP, given a = 7, a₁₃ = 35, find d and S₁₃.
 Answer BB36: 35 = 7 + 12d ⇒ d = 7/3. S₁₃ = (13/2)(7 + 35) = 13 × 21 = 273.
@@ -1978,21 +2056,23 @@ Answer BB36: 35 = 7 + 12d ⇒ d = 7/3. S₁₃ = (13/2)(7 + 35) = 13 × 21 = 273
 BB37. In an AP, given a₁₂ = 37, d = 3, find a and S₁₂.
 Answer BB37: 37 = a + 11(3) ⇒ a = 4. S₁₂ = (12/2)(4 + 37) = 6 × 41 = 246.
 
-[math10_eval_s09_p4] | lang=en | page=43
+[math10_eval_s09_p4] | lang=en | page=43 (43)
 ------------------------------------------------------------
 BB38. In an AP, given a = 2, d = 8, S_n = 90, find n and a_n.
 Answer BB38: (n/2)[4 + 8(n - 1)] = 90 ⇒ 4n² - 2n - 90 = 0 ⇒ 2n² - n - 45 = 0 ⇒ (2n + 9)(n - 5) = 0 ⇒ n = 5; a₅ = 2 + 4(8) = 34.
 
-[math10_eval_s09_p5] | lang=en | page=43
+[math10_eval_s09_p5] | lang=en | page=43 (43)
 ------------------------------------------------------------
 BB39. In an AP, given a = 8, a_n = 62, S_n = 210, find n and d.
 Answer BB39: 210 = (n/2)(8 + 62) = 35n ⇒ n = 6. 62 = 8 + 5d ⇒ d = 54/5 = 10.8.
 
 
 ############################################################
-SECTION: Class 10 Maths > Q&A > Exercise 5.4
+SECTION: Exercise 5.4 > Custom & Book-Back Q&A
+LESSON: Custom & Book-Back Q&A
+AUTHOR: NCERT | PAGES: 46
 ############################################################
-[math10_eval_s10] | lang=en | page=46
+[math10_eval_s10] | lang=en | page=46 (46)
 ------------------------------------------------------------
 BB40. Which term of the AP: 121, 117, 113, ... is its first negative term?
 Answer BB40: a_n = 121 + (n - 1)(-4) < 0 ⇒ 125 - 4n < 0 ⇒ n > 31.25 ⇒ n = 32 (32nd term, a₃₂ = -3).

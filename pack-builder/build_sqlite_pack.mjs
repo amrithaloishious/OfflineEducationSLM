@@ -720,8 +720,83 @@ function validateChunks(chunks, packName) {
   }
 }
 
+// ---------------- Lesson Metadata (Lesson Name, Page Range, Author) ----------------
+const TAMIL_LESSON_META = [
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'அன்னை மொழியே', lesson_name: 'கவிதைப்பேழை: அன்னை மொழியே', author: 'பாவலரேறு பெருஞ்சித்திரனார்', page: 2, page_range: '2-3' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'தமிழ்ச்சொல் வளம்', lesson_name: 'உரைநடை: தமிழ்ச்சொல் வளம்', author: 'தேவநேயப் பாவாணர்', page: 4, page_range: '4-7' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'இரட்டுற மொழிதல்', lesson_name: 'கவிதைப்பேழை: இரட்டுற மொழிதல்', author: 'சந்தக்கவிமணி தமிழழகனார்', page: 8, page_range: '8-9' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'உரைநடையின் அணிநலன்கள்', lesson_name: 'துணைப்பாடம்: உரைநடையின் அணிநலன்கள்', author: 'எழில்முதல்வன் (மா. இராமலிங்கம்)', page: 10, page_range: '10-13' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'எழுத்து, சொல்', lesson_name: 'இலக்கணம்: எழுத்து, சொல்', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 14, page_range: '14-16' },
+
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'கேட்கிறதா என் குரல்', lesson_name: 'உரைநடை: கேட்கிறதா என் குரல்!', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 23, page_range: '23-27' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'காற்றே வா', lesson_name: 'கவிதைப்பேழை: காற்றே வா!', author: 'மகாகவி பாரதியார்', page: 28, page_range: '28' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'முல்லைப்பாட்டு', lesson_name: 'கவிதைப்பேழை: முல்லைப்பாட்டு', author: 'நப்பூதனார்', page: 29, page_range: '29-30' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'புயலிலே ஒரு தோணி', lesson_name: 'துணைப்பாடம்: புயலிலே ஒரு தோணி', author: 'ப. சிங்காரம்', page: 31, page_range: '31-34' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'தொகைநிலைத் தொடர்கள்', lesson_name: 'இலக்கணம்: தொகைநிலைத் தொடர்கள்', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 35, page_range: '35-37' },
+
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'விருந்து போற்றுதும்', lesson_name: 'உரைநடை: விருந்து போற்றுதும்!', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 46, page_range: '46-50' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'காசிக்காண்டம்', lesson_name: 'கவிதைப்பேழை: காசிக்காண்டம்', author: 'அதிவீரராம பாண்டியர்', page: 51, page_range: '51-52' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'மலைபடுகடாம்', lesson_name: 'கவிதைப்பேழை: மலைபடுகடாம்', author: 'பெருங்கௌசிகனார்', page: 53, page_range: '53-54' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'கோபல்லபுரத்து மக்கள்', lesson_name: 'துணைப்பாடம்: கோபல்லபுரத்து மக்கள்', author: 'கி. ராஜநாராயணன்', page: 55, page_range: '55-57' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'தொகாநிலைத் தொடர்கள்', lesson_name: 'இலக்கணம்: தொகாநிலைத் தொடர்கள்', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 58, page_range: '58-60' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'திருக்குறள்', lesson_name: 'வாழ்வியல்: திருக்குறள்', author: 'திருவள்ளுவர்', page: 66, page_range: '66-70' },
+];
+
+const MATH_LESSON_META = [
+  { chapter: 'Chapter 1: Real Numbers', match: 'Chapter 1: Real Numbers', lesson_name: 'Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)', author: 'NCERT (National Council of Educational Research and Training)', page: 1, page_range: '1-9' },
+  { chapter: 'Chapter 2: Polynomials', match: 'Chapter 2: Polynomials', lesson_name: 'Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)', author: 'NCERT (National Council of Educational Research and Training)', page: 10, page_range: '10-23' },
+  { chapter: 'Chapter 5: Arithmetic Progressions', match: 'Chapter 5: Arithmetic Progressions', lesson_name: 'Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)', author: 'NCERT (National Council of Educational Research and Training)', page: 24, page_range: '24-47' },
+];
+
+function lookupMeta(c, metaList) {
+  const sec = c.section || '';
+  const ch = c.chapter || '';
+  for (const m of metaList) {
+    if (sec.includes(m.match) || ch.includes(m.match)) {
+      return { lesson_name: m.lesson_name, author: m.author, page_range: m.page_range };
+    }
+  }
+  return {
+    lesson_name: sec || ch,
+    author: c.content_language === 'ta' ? 'தமிழ்நாடு பாடநூல் கழகம்' : 'NCERT',
+    page_range: String(c.page || 1),
+  };
+}
+
+function buildMetaChunks(metaList, prefix, headingBase, lang) {
+  const chunks = [];
+  for (let i = 0; i < metaList.length; i++) {
+    const m = metaList[i];
+    const text =
+      lang === 'ta'
+        ? `பாடம் (Lesson): ${m.lesson_name}\nஇயல்: ${m.chapter}\nஆசிரியர் (Author): ${m.author}\nபக்க எண் (Page): ${m.page_range}`
+        : `Chapter / Lesson: ${m.chapter} — ${m.lesson_name}\nAuthor / Publisher: ${m.author}\nPage Number: ${m.page_range}`;
+    chunks.push({
+      chunk_id: `${prefix}_${String(i + 1).padStart(2, '0')}`,
+      chapter: m.chapter,
+      section: lang === 'ta' ? 'பாடம், ஆசிரியர், பக்க எண்' : 'Lesson, Author & Page',
+      heading_path: `${headingBase} > ${m.chapter} > ${m.lesson_name} (Page ${m.page_range})`,
+      page: m.page,
+      page_range: m.page_range,
+      lesson_name: m.lesson_name,
+      author: m.author,
+      content_language: lang,
+      text,
+    });
+  }
+  return chunks;
+}
+
 // ---------------- SQLite Writer ----------------
-function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = false, synEntries = [], queries = [] }) {
+function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = false, synEntries = [], queries = [], metaList = [] }) {
+  for (const c of allChunks) {
+    if (!c.author || !c.lesson_name || !c.page_range) {
+      const m = lookupMeta(c, metaList);
+      c.author = c.author || m.author;
+      c.lesson_name = c.lesson_name || m.lesson_name;
+      c.page_range = c.page_range || m.page_range;
+    }
+  }
   validateChunks(allChunks, path.basename(outPath));
 
   if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
@@ -732,14 +807,28 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
       chunk_id TEXT PRIMARY KEY,
       chapter TEXT,
       section TEXT,
+      lesson_name TEXT,
+      author TEXT,
       heading_path TEXT,
       page INTEGER,
+      page_range TEXT,
       content_language TEXT,
       text TEXT
+    );
+    CREATE TABLE lesson_index(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      chapter TEXT,
+      lesson_name TEXT,
+      author TEXT,
+      page_start INTEGER,
+      page_range TEXT,
+      content_language TEXT
     );
     CREATE VIRTUAL TABLE chunks_fts USING fts5(
       text,
       heading_path,
+      author,
+      lesson_name,
       content='chunks',
       content_rowid='rowid'
     );
@@ -759,8 +848,16 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
     );
   `);
 
+  const insertLesson = db.prepare(
+    'INSERT INTO lesson_index (chapter, lesson_name, author, page_start, page_range, content_language) VALUES (?, ?, ?, ?, ?, ?)'
+  );
+  const lang = includeMathGlossary ? 'en' : 'ta';
+  for (const m of metaList) {
+    insertLesson.run(m.chapter, m.lesson_name, m.author, m.page, m.page_range, lang);
+  }
+
   const insertChunk = db.prepare(
-    'INSERT INTO chunks (chunk_id, chapter, section, heading_path, page, content_language, text) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO chunks (chunk_id, chapter, section, lesson_name, author, heading_path, page, page_range, content_language, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   );
   const insertVec = db.prepare('INSERT INTO chunk_vec (chunk_id, embedding) VALUES (?, ?)');
   const zeroVec = Buffer.from(new Float32Array(384).buffer);
@@ -768,13 +865,24 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
 
   db.exec('BEGIN');
   for (const c of allChunks) {
-    insertChunk.run(c.chunk_id, c.chapter, c.section, c.heading_path, c.page, c.content_language, c.text);
+    insertChunk.run(
+      c.chunk_id,
+      c.chapter,
+      c.section,
+      c.lesson_name,
+      c.author,
+      c.heading_path,
+      c.page,
+      c.page_range,
+      c.content_language,
+      c.text
+    );
     insertVec.run(c.chunk_id, zeroVec);
     hasher.update(`${c.chunk_id}|${c.text}\n`);
   }
   db.exec('COMMIT');
 
-  db.exec('INSERT INTO chunks_fts(rowid, text, heading_path) SELECT rowid, text, heading_path FROM chunks;');
+  db.exec('INSERT INTO chunks_fts(rowid, text, heading_path, author, lesson_name) SELECT rowid, text, heading_path, author, lesson_name FROM chunks;');
 
   const findChunk = (kw, lang) => {
     const row = db
@@ -841,14 +949,18 @@ async function main() {
   const mathEvalChunks = extractEvalChunks(MATH_EVAL_TXT, 'math10_eval', 'Class 10 Maths', 'en');
   const { chunks: synChunks, entries: synEntries } = extractTamilSynonyms(TAMIL_SYN_TXT);
 
-  const allMath = [...mathChunks, ...mathEvalChunks];
-  const allTamil = [...tamilChunks, ...tamilEvalChunks, ...synChunks];
+  const mathMetaChunks = buildMetaChunks(MATH_LESSON_META, 'math10_meta', 'Class 10 Maths', 'en');
+  const tamilMetaChunks = buildMetaChunks(TAMIL_LESSON_META, 'tamil10_meta', 'Class 10 Tamil', 'ta');
+
+  const allMath = [...mathMetaChunks, ...mathChunks, ...mathEvalChunks];
+  const allTamil = [...tamilMetaChunks, ...tamilChunks, ...tamilEvalChunks, ...synChunks];
 
   buildSqlitePack(allMath, {
     outPath: MATH_SQLITE_OUT,
     packId: 'tn_std10_math_v1',
     includeMathGlossary: true,
     synEntries: [],
+    metaList: MATH_LESSON_META,
     queries: ['Euclid', 'Fundamental Theorem', 'polynomial', 'arithmetic progression', 'HCF'],
   });
 
@@ -857,6 +969,7 @@ async function main() {
     packId: 'tn_std10_tamil_v1',
     includeMathGlossary: false,
     synEntries,
+    metaList: TAMIL_LESSON_META,
     queries: ['அன்னை', 'விருந்து', 'விரிச்சி', 'சூரியன்', 'திருக்குறள்'],
   });
 }
