@@ -1,3 +1,39 @@
 <resources>
     <string name="app_name">OfflineEducationSLM</string>
+    <string name="app_title">Offline Study Helper</string>
+    <string name="status_ready">Active resource: %1$s</string>
+    <string name="input_placeholder">Ask your question…</string>
+    <string name="action_send">Send</string>
+    <string name="action_try_anyway">Try anyway</string>
+    <string name="action_show_debug">Debug</string>
+    <string name="action_hide_debug">Hide debug</string>
+    <string name="steps_heading">Steps</string>
+    <string name="citations_heading">Sources</string>
+    <string name="debug_panel_title">Debug Trace</string>
+    <string name="debug_empty">Ask a question to inspect intent, route, timings, and trace JSON.</string>
+    <string name="debug_intent">Intent: %1$s</string>
+    <string name="debug_route">Route: %1$s</string>
+    <string name="debug_fallback">Fallback code: %1$s</string>
+    <string name="debug_resource_check">Resource check: %1$s</string>
+    <string name="debug_subjects">Subject hints: %1$s</string>
+    <string name="debug_timings">Timings (ms): pre=%1$.2f  greet=%2$.2f  guard=%3$.2f  analyze=%4$.2f  res=%5$.2f  route=%6$.2f  total=%7$.2f</string>
+    <string name="debug_try_anyway_clicked">Try anyway tapped. Generation is not implemented yet in Phase 0/1.</string>
+
+    <!-- Student-facing canned and refusal messages (no internal codes) -->
+    <string name="reply_empty_input">Please enter a question to get started.</string>
+    <string name="reply_greeting">Hello! I\'m your offline study helper. Ask me a question from your Math or Tamil textbook.</string>
+    <string name="reply_short_input">Please type a complete question so I can help you.</string>
+    <string name="reply_multi_question">Please ask one question at a time so I can give you a clear answer.</string>
+    <string name="refusal_prompt_injection">I\'m here to help with your school subjects. Please ask a textbook or math question.</string>
+    <string name="refusal_unsafe">I can\'t help with that request. Let\'s focus on safe school study topics instead.</string>
+    <string name="refusal_off_topic">I can only help with school study topics like Math, Tamil, Science, and Social Studies.</string>
+
+    <!-- Student-facing fallback messages mapped from FallbackReason (no internal codes) -->
+    <string name="fallback_wrong_resource">This looks like a %1$s question. Please switch to the %1$s resource.</string>
+    <string name="fallback_wrong_resource_generic">This question seems to belong to a different resource. Please switch resources.</string>
+    <string name="fallback_not_covered">This topic isn\'t covered in this book.</string>
+    <string name="fallback_unsupported_math">I can\'t solve this type of math problem yet.</string>
+    <string name="fallback_uncertain">I found a few related passages, though I\'m not completely sure they answer your question.</string>
+    <string name="fallback_answer_rejected">I couldn\'t verify an answer, so here are the relevant textbook passages instead.</string>
+    <string name="fallback_error">Something went wrong while answering your question. Please try again.</string>
 </resources>

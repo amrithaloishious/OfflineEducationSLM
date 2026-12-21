@@ -1,0 +1,230 @@
+package com.education.offlineslm.pipeline
+
+import route.Router
+
+/**
+ * Orchestrates Phase 1 front pipeline (Page 1, Stages 1–5):
+ *   1. Pre-process (NFC, whitespace, split on ? / — / newlines, trim length)
+ *   1b. Greeting / short input / multi-question check
+ *   2. Input guard (rules only: prompt injection, unsafe, off-topic; school topics allowed)
+ *   3. Query analysis (script spans, intent, subject hints)
+ *   4. Resource check (rules first, then PackEvidenceProvider)
+ *   5. Router by intent -> stage handler stub
+ *
+ * Pure Kotlin — zero Android imports.
+ */
+class Pipeline(
+    val config: PipelineConfig = PipelineConfig.DEFAULT,
+    private val inputGuard: PipelineInputGuard = PipelineInputGuard(config),
+    private val queryAnalyzer: QueryAnalyzer = QueryAnalyzer(config),
+    private val evidenceProvider: PackEvidenceProvider = NoOpPackEvidenceProvider(),
+    private val resourceChecker: ResourceChecker = ResourceChecker(config, evidenceProvider),
+    private val router: Router = Router(),
+    private val mathEngine: MathEngineStage = StubMathEngineStage(),
+    private val wordProblemStage: WordProblemStage = StubWordProblemStage(),
+    private val tamilLookup: TamilLookupStage = StubTamilLookupStage(),
+    private val conceptRetrieval: ConceptRetrievalStage = StubConceptRetrievalStage(),
+) {
+    fun run(
+        question: String,
+        activePack: PackInfo,
+        installedPacks: List<PackInfo> = listOf(activePack),
+    ): PipelineResult {
+        val totalStart = System.nanoTime()
+        val notes = mutableListOf<String>()
+        val installedIds = installedPacks.map { it.id }
+
+        // Stage 1: Pre-process
+        val preStart = System.nanoTime()
+        val pre = PipelinePreprocessor.process(question, config)
+        val preMs = elapsedMs(preStart)
+        if (pre.truncated) {
+            notes += "Input trimmed to ${config.maxInputLength} code points (original ${pre.originalLength})."
+        }
+
+        // Stage 1b: Greeting / short input / multi-question
+        val greetStart = System.nanoTime()
+        val shortCircuit = GreetingAndShortInput.check(pre, config)
+        val greetMs = elapsedMs(greetStart)
+        if (shortCircuit is ShortCircuitResult.Reply) {
+            val totalMs = elapsedMs(totalStart)
+            notes += "Short-circuited: ${shortCircuit.reason}"
+            val trace = PipelineDebugTrace(
+                originalInput = question,
+                cleanedInput = pre.cleaned,
+                segments = pre.segments,
+                truncated = pre.truncated,
+                activePackId = activePack.id,
+                installedPackIds = installedIds,
+                guardResult = "SKIPPED",
+                resourceCheckResult = "SKIPPED",
+                outcome = shortCircuit.outcome,
+                timings = StageTimings(
+                    preprocessMs = preMs,
+                    greetingCheckMs = greetMs,
+                    totalMs = totalMs,
+                ),
+                stageNotes = notes,
+            )
+            return PipelineResult(
+                answerCard = AnswerCard(body = shortCircuit.body),
+                debugTrace = trace,
+                outcome = shortCircuit.outcome,
+            )
+        }
+
+        // Stage 2: Input guard (rules only)
+        val guardStart = System.nanoTime()
+        val guardResult = inputGuard.check(pre)
+        val guardMs = elapsedMs(guardStart)
+        if (guardResult is GuardResult.Refused) {
+            val outcome = when (guardResult.kind) {
+                RefusalKind.PROMPT_INJECTION -> PipelineOutcome.REFUSED_PROMPT_INJECTION
+                RefusalKind.UNSAFE -> PipelineOutcome.REFUSED_UNSAFE
+                RefusalKind.OFF_TOPIC -> PipelineOutcome.REFUSED_OFF_TOPIC
+            }
+            val body = when (guardResult.kind) {
+                RefusalKind.PROMPT_INJECTION -> config.friendlyPromptInjectionRefusal
+                RefusalKind.UNSAFE -> config.friendlyUnsafeRefusal
+                RefusalKind.OFF_TOPIC -> config.friendlyOffTopicRefusal
+            }
+            notes += "Refused by input guard: ${guardResult.reason}"
+            val trace = PipelineDebugTrace(
+                originalInput = question,
+                cleanedInput = pre.cleaned,
+                segments = pre.segments,
+                truncated = pre.truncated,
+                activePackId = activePack.id,
+                installedPackIds = installedIds,
+                guardResult = "REFUSED:${guardResult.reason}",
+                resourceCheckResult = "SKIPPED",
+                outcome = outcome,
+                timings = StageTimings(
+                    preprocessMs = preMs,
+                    greetingCheckMs = greetMs,
+                    inputGuardMs = guardMs,
+                    totalMs = elapsedMs(totalStart),
+                ),
+                stageNotes = notes,
+            )
+            return PipelineResult(
+                answerCard = AnswerCard(body = body),
+                debugTrace = trace,
+                outcome = outcome,
+            )
+        }
+
+        // Stage 3: Query analysis (rules only, no model)
+        val analysisStart = System.nanoTime()
+        val analysis = queryAnalyzer.analyze(pre.cleaned)
+        val analysisMs = elapsedMs(analysisStart)
+
+        // Stage 4: Resource check (rules first, then PackEvidenceProvider)
+        val resourceStart = System.nanoTime()
+        val (resourceResult, evidenceChecked) = resourceChecker.check(
+            question = pre.cleaned,
+            activePack = activePack,
+            installedPacks = installedPacks,
+            analysis = analysis,
+        )
+        val resourceMs = elapsedMs(resourceStart)
+
+        if (resourceResult is ResourceCheckResult.WrongResource) {
+            notes += "Resource mismatch: ${resourceResult.reason} -> ${resourceResult.suggestedPack.id}"
+            val trace = PipelineDebugTrace(
+                originalInput = question,
+                cleanedInput = pre.cleaned,
+                segments = pre.segments,
+                truncated = pre.truncated,
+                activePackId = activePack.id,
+                installedPackIds = installedIds,
+                guardResult = "ALLOWED",
+                scriptSpans = analysis.scriptSpans,
+                intent = analysis.intent,
+                intentReason = analysis.intentReason,
+                subjectHints = analysis.subjectHints,
+                resourceCheckResult = "WRONG_RESOURCE:${resourceResult.reason}",
+                evidenceChecked = evidenceChecked,
+                route = null,
+                fallbackReason = FallbackReason.WRONG_RESOURCE,
+                outcome = PipelineOutcome.WRONG_RESOURCE,
+                timings = StageTimings(
+                    preprocessMs = preMs,
+                    greetingCheckMs = greetMs,
+                    inputGuardMs = guardMs,
+                    queryAnalysisMs = analysisMs,
+                    resourceCheckMs = resourceMs,
+                    totalMs = elapsedMs(totalStart),
+                ),
+                stageNotes = notes,
+            )
+            return PipelineResult(
+                answerCard = AnswerCard(
+                    body = resourceResult.message,
+                    fallbackReason = FallbackReason.WRONG_RESOURCE,
+                    tryAnywayAvailable = false,
+                    suggestedSubject = resourceResult.suggestedPack.subject,
+                ),
+                debugTrace = trace,
+                outcome = PipelineOutcome.WRONG_RESOURCE,
+            )
+        }
+
+        val fitsReason = (resourceResult as ResourceCheckResult.FitsActivePack).reason
+
+        // Stage 5: Router by intent -> stage stub
+        val routeStart = System.nanoTime()
+        val targetRoute = router.routeIntent(analysis.intent)
+        val request = RouteRequest(
+            question = pre.cleaned,
+            activePack = activePack,
+            installedPacks = installedPacks,
+            analysis = analysis,
+        )
+        val card = when (targetRoute) {
+            Route.MATH_ENGINE -> mathEngine.solve(request)
+            Route.WORD_PROBLEM -> wordProblemStage.solve(request)
+            Route.TAMIL_LOOKUP -> tamilLookup.lookup(request)
+            Route.CONCEPT_RETRIEVAL -> conceptRetrieval.retrieveAndAnswer(request)
+        }
+        val routeMs = elapsedMs(routeStart)
+
+        val trace = PipelineDebugTrace(
+            originalInput = question,
+            cleanedInput = pre.cleaned,
+            segments = pre.segments,
+            truncated = pre.truncated,
+            activePackId = activePack.id,
+            installedPackIds = installedIds,
+            guardResult = "ALLOWED",
+            scriptSpans = analysis.scriptSpans,
+            intent = analysis.intent,
+            intentReason = analysis.intentReason,
+            subjectHints = analysis.subjectHints,
+            resourceCheckResult = fitsReason,
+            evidenceChecked = evidenceChecked,
+            route = targetRoute,
+            fallbackReason = card.fallbackReason,
+            outcome = PipelineOutcome.ROUTED,
+            timings = StageTimings(
+                preprocessMs = preMs,
+                greetingCheckMs = greetMs,
+                inputGuardMs = guardMs,
+                queryAnalysisMs = analysisMs,
+                resourceCheckMs = resourceMs,
+                routeMs = routeMs,
+                totalMs = elapsedMs(totalStart),
+            ),
+            stageNotes = notes,
+        )
+
+        return PipelineResult(
+            answerCard = card,
+            debugTrace = trace,
+            outcome = PipelineOutcome.ROUTED,
+        )
+    }
+
+    private fun elapsedMs(startNanos: Long): Double =
+        (System.nanoTime() - startNanos) / 1_000_000.0
+}

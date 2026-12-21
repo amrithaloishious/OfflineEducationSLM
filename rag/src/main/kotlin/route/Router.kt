@@ -1,5 +1,7 @@
 package route
 
+import com.education.offlineslm.pipeline.Intent
+import com.education.offlineslm.pipeline.Route as PipelineRoute
 import text.ExpressionText
 
 sealed interface Route {
@@ -40,6 +42,23 @@ class Router(
     private val policy: RoutingPolicy = RoutingPolicy.DEFAULT,
 ) {
 
+    /**
+     * v3 Architecture Stage 5: deterministic Intent -> Route mapping.
+     * - CALCULATION / EQUATION -> MATH_ENGINE
+     * - WORD_PROBLEM -> WORD_PROBLEM
+     * - DEFINITION / LESSON_FACT -> TAMIL_LOOKUP
+     * - CONCEPT -> CONCEPT_RETRIEVAL
+     */
+    fun routeIntent(intent: Intent): PipelineRoute = when (intent) {
+        Intent.CALCULATION, Intent.EQUATION -> PipelineRoute.MATH_ENGINE
+        Intent.WORD_PROBLEM -> PipelineRoute.WORD_PROBLEM
+        Intent.DEFINITION, Intent.LESSON_FACT -> PipelineRoute.TAMIL_LOOKUP
+        Intent.CONCEPT -> PipelineRoute.CONCEPT_RETRIEVAL
+    }
+
+    /**
+     * Legacy raw-string router kept until the v3 pipeline replaces all callers.
+     */
     fun route(raw: String): Route {
         val trimmedRaw = ExpressionText.normalize(raw).lowercase().trim()
         if (trimmedRaw.isEmpty()) {

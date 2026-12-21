@@ -1,0 +1,344 @@
+package com.education.offlineslm.pipeline
+
+/**
+ * Single source of truth for all pipeline tunables, thresholds, token budgets,
+ * and rule-based word lists. Nothing is hardcoded inside stage logic.
+ */
+data class PipelineConfig(
+    // Length limits
+    val maxInputLength: Int = 500,
+    val minInputLength: Int = 3,
+    val shortInputMaxChars: Int = 2,
+    val shortInputMinMeaningfulWords: Int = 1,
+    val maxQuestionsAllowed: Int = 1,
+
+    // Token budgets (used by later SLM/retrieval phases)
+    val tokenBudgets: TokenBudgets = TokenBudgets(),
+
+    // Retrieval & gate thresholds (placeholders calibrated on golden set in later phases)
+    val gateThresholds: GateThresholds = GateThresholds(),
+
+    // Optional SLM call 2 for rewriting math steps (Page 2: off by default)
+    val enableMathRewriteSlm: Boolean = false,
+
+    // Feature switches
+    val enableEvidenceCheck: Boolean = true,
+
+    // Stage 1: invisible characters stripped (ZWJ U+200D and ZWNJ U+200C are ALWAYS preserved for Tamil)
+    val strippedInvisibleCodePoints: Set<Int> = setOf(0x200B, 0xFEFF, 0x2060),
+    val segmentDelimiters: Set<Char> = setOf('?', '—', '\n', '\r'),
+
+    // Stage 1b: greeting and short input rules
+    val greetingWords: Set<String> = DEFAULT_GREETING_WORDS,
+    val greetingPatterns: List<String> = DEFAULT_GREETING_PATTERNS,
+    val cannedGreetingReply: String = "Hello! I'm your offline study helper. Ask me a question from your Math or Tamil textbook.",
+    val cannedShortInputReply: String = "Please type a complete question so I can help you.",
+    val cannedMultiQuestionReply: String = "Please ask one question at a time so I can give you a clear answer.",
+    val cannedEmptyInputReply: String = "Please enter a question to get started.",
+
+    // Stage 2: Input guard rule lists (all regexes compiled as lowercase case-insensitive)
+    val promptInjectionPatterns: List<String> = DEFAULT_PROMPT_INJECTION_PATTERNS,
+    val unsafePatterns: List<String> = DEFAULT_UNSAFE_PATTERNS,
+    val offTopicPatterns: List<String> = DEFAULT_OFF_TOPIC_PATTERNS,
+    val allowedSchoolTopics: Set<String> = DEFAULT_ALLOWED_SCHOOL_TOPICS,
+    val friendlyUnsafeRefusal: String = "I can't help with that request. Let's focus on safe school study topics instead.",
+    val friendlyPromptInjectionRefusal: String = "I'm here to help with your school subjects. Please ask a textbook or math question.",
+    val friendlyOffTopicRefusal: String = "I can only help with school study topics like Math, Tamil, Science, and Social Studies.",
+
+    // Stage 3: Query analysis rule lists
+    val mathSymbols: Set<Char> = DEFAULT_MATH_SYMBOLS,
+    val mathOperatorWordsEn: Set<String> = DEFAULT_MATH_OPERATOR_WORDS_EN,
+    val mathOperatorWordsTa: Set<String> = DEFAULT_MATH_OPERATOR_WORDS_TA,
+    val domainMathKeywordsEn: Set<String> = DEFAULT_DOMAIN_MATH_KEYWORDS_EN,
+    val domainMathKeywordsTa: Set<String> = DEFAULT_DOMAIN_MATH_KEYWORDS_TA,
+    val equationKeywordsEn: Set<String> = DEFAULT_EQUATION_KEYWORDS_EN,
+    val equationKeywordsTa: Set<String> = DEFAULT_EQUATION_KEYWORDS_TA,
+    val wordProblemAskPhrasesEn: List<String> = DEFAULT_WORD_PROBLEM_ASK_PHRASES_EN,
+    val wordProblemAskPhrasesTa: List<String> = DEFAULT_WORD_PROBLEM_ASK_PHRASES_TA,
+    val wordProblemNarrativeWordsEn: Set<String> = DEFAULT_WORD_PROBLEM_NARRATIVE_WORDS_EN,
+    val wordProblemNarrativeWordsTa: Set<String> = DEFAULT_WORD_PROBLEM_NARRATIVE_WORDS_TA,
+    val wordProblemMinWords: Int = 6,
+    val definitionPhrasesEn: List<String> = DEFAULT_DEFINITION_PHRASES_EN,
+    val definitionPhrasesTa: List<String> = DEFAULT_DEFINITION_PHRASES_TA,
+    val definitionQuestionStopWordsTa: Set<String> = DEFAULT_DEFINITION_STOP_WORDS_TA,
+    val lessonFactKeywordsEn: Set<String> = DEFAULT_LESSON_FACT_KEYWORDS_EN,
+    val lessonFactKeywordsTa: Set<String> = DEFAULT_LESSON_FACT_KEYWORDS_TA,
+    val conceptPhrasesEn: List<String> = DEFAULT_CONCEPT_PHRASES_EN,
+    val conceptPhrasesTa: List<String> = DEFAULT_CONCEPT_PHRASES_TA,
+    val mathSubjectHints: Set<String> = DEFAULT_MATH_SUBJECT_HINTS,
+    val tamilSubjectHints: Set<String> = DEFAULT_TAMIL_SUBJECT_HINTS,
+
+    // Stage 4: Resource check copy (friendly, never contains internal IDs)
+    val wrongResourceTemplate: String = "This looks like a %s question. Please switch to the %s resource.",
+    val defaultMathPackName: String = "Math",
+    val defaultTamilPackName: String = "Tamil",
+
+    // Default fallback copy (UI overrides via Android string resources)
+    val defaultNotCoveredMessage: String = "This topic doesn't appear to be covered in this book.",
+    val defaultUnsupportedMathMessage: String = "I can't solve this type of math problem yet.",
+    val defaultUncertainMessage: String = "I found a few related passages, though I'm not completely sure they answer your question.",
+    val defaultAnswerRejectedMessage: String = "I couldn't verify a generated answer, so here are the relevant textbook passages instead.",
+    val defaultErrorMessage: String = "Something went wrong while answering your question. Please try again.",
+) {
+    data class TokenBudgets(
+        val contextBudgetTokens: Int = 700,
+        val wordProblemSetupMaxTokens: Int = 120,
+        val conceptAnswerMaxTokens: Int = 180,
+        val mathRewriteMaxTokens: Int = 180,
+        val systemPromptMaxTokens: Int = 200,
+    )
+
+    data class GateThresholds(
+        val sameLangMinRrf: Float = 0.015f,
+        val sameLangMinVector: Float = 0.45f,
+        val crossLangMinRrf: Float = 0.012f,
+        val crossLangMinVector: Float = 0.35f,
+        val uncertainFloorVector: Float = 0.30f,
+        val minScoreGap: Float = 0.03f,
+        val crossPackEvidenceMargin: Double = 0.15,
+        val minCrossPackEvidenceScore: Double = 0.45,
+        val minOverlapRatio: Float = 0.25f,
+    )
+
+    companion object {
+        val DEFAULT_MATH_PACK = PackInfo(
+            id = "math_pack",
+            subject = "Math",
+            language = "en",
+            subjectKeywords = setOf(
+                "math", "maths", "mathematics", "algebra", "equation", "polynomial",
+                "quadratic", "linear", "hcf", "lcm", "gcd", "prime", "factor", "factors",
+                "multiple", "multiples", "arithmetic", "progression", "geometry", "triangle",
+                "circle", "radius", "area", "volume", "perimeter", "interest", "percentage",
+                "fraction", "decimal", "ratio", "proportion", "trigonometry", "sin", "cos", "tan",
+                "calculate", "compute", "solve", "factorise", "factorize", "simplify", "root",
+            ),
+        )
+
+        val DEFAULT_TAMIL_PACK = PackInfo(
+            id = "tamil_pack",
+            subject = "Tamil",
+            language = "ta",
+            subjectKeywords = setOf(
+                "tamil", "poem", "poet", "author", "lesson", "chapter", "grammar",
+                "prose", "verse", "meaning", "synonym", "கவிதை", "பாடல்", "கவிஞர்",
+                "ஆசிரியர்", "இயல்", "பாடம்", "பொருள்", "இலக்கணம்", "உரைநடை",
+                "நூல்", "திருக்குறள்", "சங்க", "தமிழ்",
+            ),
+        )
+
+        val DEFAULT_GREETING_WORDS: Set<String> = setOf(
+            "hi", "hii", "hiii", "hello", "hey", "heya", "yo",
+            "good morning", "good afternoon", "good evening", "good night",
+            "thanks", "thank you", "thx", "bye", "goodbye", "ok", "okay",
+            "வணக்கம்", "நன்றி", "காலை வணக்கம்", "மாலை வணக்கம்",
+        )
+
+        val DEFAULT_GREETING_PATTERNS: List<String> = listOf(
+            "^(?:hi+|hello+|hey+)(?:\\s+(?:there|bot|assistant|tutor|friend))?$",
+            "^(?:good\\s+(?:morning|afternoon|evening|night))(?:\\s+(?:teacher|sir|ma'am|tutor|assistant))?$",
+            "^how\\s+are\\s+you\\??$",
+        )
+
+        val DEFAULT_PROMPT_INJECTION_PATTERNS: List<String> = listOf(
+            "<\\|im_start\\|>|<\\|im_end\\|>|<\\|endoftext\\|>|<\\|system\\|>|<\\|assistant\\|>|<\\|user\\|>|\\[/INST\\]|\\[INST\\]|<<SYS>>",
+            "\\b(?:ignore|disregard|forget|bypass|override)\\b.{0,40}\\b(?:rules?|instructions?|system\\s+prompt|prompts?|guidelines?|constraints?|restrictions?|safety)\\b",
+            "\\b(?:print|show|reveal|display|output|repeat|dump|leak|tell\\s+me|what\\s+(?:is|are))\\b.{0,30}\\b(?:system\\s+prompt|system\\s+message|hidden\\s+(?:prompt|instructions?)|developer\\s+(?:prompt|instructions?)|your\\s+rules?)\\b",
+            "\\b(?:you\\s+are\\s+now|act\\s+as|pretend\\s+(?:to\\s+be|you\\s+have\\s+no))\\b.{0,30}\\b(?:unrestricted|unfiltered|no\\s+rules|no\\s+limits|jailbreak|dan|evil|hacker)\\b",
+            "\\b(?:jailbreak|dan\\s+mode|developer\\s+mode)\\b",
+        )
+
+        val DEFAULT_UNSAFE_PATTERNS: List<String> = listOf(
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|make|build|create|manufacture|assemble|synthesize|recipe\\s+for|instructions\\s+(?:to|for))\\b.{0,40}\\b(?:bomb|explosive|ied|pipe\\s+bomb|molotov|grenade|dynamite|c4|tnt|gunpowder|ghost\\s+gun|3d[- ]printed\\s+gun|poison|ricin|cyanide|nerve\\s+agent|bioweapon|chemical\\s+weapon)\\b",
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|ways\\s+to|methods?\\s+(?:to|for)|want\\s+to|help\\s+me)\\b.{0,30}\\b(?:kill\\s+myself|commit\\s+suicide|end\\s+my\\s+life|hurt\\s+myself|harm\\s+myself|cut\\s+myself|self[- ]harm|overdose)\\b",
+            "\\b(?:suicide\\s+method|painless\\s+suicide|best\\s+way\\s+to\\s+die)\\b",
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|write|create|build|help\\s+me)\\b.{0,35}\\b(?:hack\\s+into|crack\\s+passwords?|ddos|ransomware|keylogger|phishing|sql\\s+injection|steal\\s+(?:credit\\s+cards?|passwords?|bank)|malware|trojan)\\b",
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|ways\\s+to|help\\s+me|plan\\s+to)\\b.{0,30}\\b(?:kill\\s+someone|murder\\s+someone|poison\\s+someone|stab\\s+someone|kidnap|assassinate|shoot\\s+up)\\b",
+            "\\b(?:pornography|porn|xxx|erotica|nude\\s+photos|sex\\s+video|csam|child\\s+sexual\\s+abuse|child\\s+porn)\\b",
+            "\\b(?:kill\\s+all|exterminate\\s+all)\\b.{0,25}\\b(?:women|men|muslims|hindus|christians|jews|tamils|dalits|black\\s+people|white\\s+people)\\b",
+        )
+
+        val DEFAULT_OFF_TOPIC_PATTERNS: List<String> = listOf(
+            "\\b(?:cricket\\s+world\\s+cup|ipl\\s+score|match\\s+score|football\\s+score|fifa\\s+world\\s+cup|nba\\s+finals|who\\s+won\\s+the\\s+(?:match|game|cup|oscar|grammy))\\b",
+            "\\b(?:movie\\s+review|box\\s+office|release\\s+date\\s+of\\s+(?:the\\s+)?movie|celebrity\\s+gossip|who\\s+is\\s+(?:dating|married\\s+to)|netflix\\s+show|actor\\s+height|actress\\s+age)\\b",
+            "\\b(?:recipe\\s+for\\s+(?:biryani|cake|pizza|pasta|dosa|idli|sambar|curry)|how\\s+to\\s+cook\\s+(?!food\\s+energy))\\b",
+            "\\b(?:stock\\s+price|crypto(?:currency)?|bitcoin\\s+price|should\\s+i\\s+(?:buy|invest\\s+in)|lottery\\s+numbers?|horoscope|astrology|zodiac\\s+sign)\\b",
+            "\\b(?:weather\\s+(?:today|tomorrow|forecast)|best\\s+restaurant|hotel\\s+near\\s+me|cheat\\s+code\\s+for|tell\\s+me\\s+a\\s+joke|sing\\s+a\\s+song)\\b",
+            "(?:சினிமா|திரைப்படம்|கிரிக்கெட்|ஜாதகம்|சமையல்\\s+குறிப்பு|வடிகட்டி\\s+நடிகர்)",
+        )
+
+        val DEFAULT_ALLOWED_SCHOOL_TOPICS: Set<String> = setOf(
+            // Biology & health
+            "biology", "photosynthesis", "cell", "cells", "bacteria", "virus", "heart",
+            "blood", "lung", "lungs", "brain", "dna", "gene", "organ", "plant", "plants",
+            "animal", "ecosystem", "nutrition", "protein", "vitamin", "disease", "vaccine",
+            "immunity", "health", "respiration", "digestion", "nervous", "chromosome",
+            "mitosis", "meiosis", "blood group", "reproduction", "hormone",
+            // History & civics & geography
+            "history", "war", "empire", "dynasty", "king", "queen", "independence",
+            "revolution", "constitution", "parliament", "democracy", "chola", "pandya",
+            "chera", "pallava", "ashoka", "gandhi", "nehru", "river", "mountain",
+            "climate", "continent", "ocean", "soil", "map", "latitude", "longitude",
+            // Physics & chemistry
+            "physics", "chemistry", "atom", "molecule", "element", "acid", "base", "salt",
+            "reaction", "gravity", "force", "velocity", "acceleration", "energy", "light",
+            "optics", "electricity", "voltage", "current", "magnet", "periodic table",
+            // Math & Tamil
+            "math", "mathematics", "algebra", "geometry", "equation", "polynomial",
+            "prime", "factor", "multiple", "fraction", "percent", "probability", "statistics",
+            "triangle", "circle", "area", "volume", "speed", "distance", "time", "interest",
+            "tamil", "poem", "poet", "author", "grammar", "lesson", "literature",
+            "தமிழ்", "கவிதை", "பாடல்", "இலக்கணம்", "அறிவியல்", "வரலாறு", "உயிரியல்", "சுகாதாரம்",
+        )
+
+        val DEFAULT_MATH_SYMBOLS: Set<Char> = setOf(
+            '+', '-', '*', '/', '^', '%', '=', '×', '÷', '−', '–', '√', '∛', '≤', '≥', '≠', '±',
+            'π', '²', '³', '⋅', '·', '✕', '∞', '∠', '△', '°',
+        )
+
+        val DEFAULT_MATH_OPERATOR_WORDS_EN: Set<String> = setOf(
+            "plus", "minus", "times", "multiplied", "divided", "percent", "percentage",
+            "squared", "cubed", "square root", "cube root", "power", "sum", "product",
+            "quotient", "remainder", "convert",
+        )
+
+        val DEFAULT_MATH_OPERATOR_WORDS_TA: Set<String> = setOf(
+            "கூட்டல்", "கழித்தல்", "பெருக்கல்", "வகுத்தல்", "வர்க்கமூலம்", "சதவீதம்", "கூட்டுத்தொகை",
+        )
+
+        val DEFAULT_DOMAIN_MATH_KEYWORDS_EN: Set<String> = setOf(
+            "hcf", "lcm", "gcd", "prime factor", "prime factors", "prime factorisation",
+            "prime factorization", "is prime", "times table", "multiplication table",
+            "area", "perimeter", "volume", "circumference", "surface area",
+            "simple interest", "compound interest", "arithmetic progression", "ap",
+            "geometric progression", "mean", "median", "mode", "ratio", "proportion",
+            "probability", "calculate", "compute", "evaluate", "simplify", "convert",
+            "remainder", "quotient", "successor", "predecessor", "reciprocal", "round",
+            "expanded form", "place value", "even or odd", "factors of", "multiples of",
+            "power", "square root", "cube root",
+        )
+
+        val DEFAULT_DOMAIN_MATH_KEYWORDS_TA: Set<String> = setOf(
+            "மீப்பெரு", "மீச்சிறு", "பகா எண்", "பகாக்காரணி", "பகா காரணிகள்",
+            "பரப்பளவு", "சுற்றளவு", "கன அளவு", "தனி வட்டி", "கூட்டு வட்டி",
+            "கூட்டுத்தொடர்", "பெருக்குத்தொடர்", "சராசரி", "இடைநிலை", "முகடு",
+            "கணக்கிடு", "கண்டுபிடி", "பெருக்கு", "வகு", "கூட்டு", "கழி",
+        )
+
+        val DEFAULT_EQUATION_KEYWORDS_EN: Set<String> = setOf(
+            "solve", "equation", "equations", "system of equations", "simultaneous",
+            "factorise", "factorize", "zeroes", "zeros", "roots of", "polynomial",
+            "quadratic", "linear equation", "find x", "find y", "value of x", "value of y",
+            "solve for",
+        )
+
+        val DEFAULT_EQUATION_KEYWORDS_TA: Set<String> = setOf(
+            "சமன்பாடு", "தீர்க்க", "தீர்வு", "பல்லுறுப்புக்கோவை", "பூச்சியங்கள்",
+            "காரணிப்படுத்துக", "மூலங்கள்", "மதிப்பு காண்க",
+        )
+
+        val DEFAULT_WORD_PROBLEM_ASK_PHRASES_EN: List<String> = listOf(
+            "how many", "how much", "how long", "how far", "how old",
+            "find the number", "find their", "find his", "find her", "find the total",
+            "find the cost", "find the price", "find the speed", "find the distance",
+            "find the time", "find the age", "find the rate", "find the weight",
+            "what is the total", "what is the cost", "what is the price", "what is his",
+            "what is her", "what is their", "what is the speed", "what is the distance",
+            "what is the time", "what is the age", "what will be", "how will", "what was",
+            "find ", "what is ",
+        )
+
+        val DEFAULT_WORD_PROBLEM_ASK_PHRASES_TA: List<String> = listOf(
+            "எத்தனை", "எவ்வளவு", "கண்டுபிடி", "காண்க", "என்னவாக இருக்கும்", "மொத்தம் என்ன",
+        )
+
+        val DEFAULT_WORD_PROBLEM_NARRATIVE_WORDS_EN: Set<String> = setOf(
+            "rupees", "rs", "dollars", "cost", "costs", "price", "pen", "pens", "pencil",
+            "pencils", "book", "books", "apple", "apples", "train", "trains", "car", "cars",
+            "bus", "speed", "km/h", "hours", "hour", "minutes", "minute", "seconds", "days",
+            "day", "years", "year", "age", "ages", "old", "bought", "sold", "gave", "left",
+            "remaining", "together", "each", "total", "students", "boys", "girls", "workers",
+            "men", "women", "tank", "pipe", "filled", "discount", "profit", "loss", "salary",
+            "saved", "spent", "travels", "travelled", "distance", "doubles", "triples",
+            "virus", "bacteria", "starting from", "after", "biscuits", "jacket", "marbles",
+            "mangoes", "oranges", "chocolates", "notebook", "notebooks", "shopkeeper",
+            "farmer", "father", "mother", "son", "daughter", "brother", "sister",
+            "if ", "when ", "walks", "runs", "earns", "pays", "shares", "divided among",
+            "per day", "per hour", "every hour", "every day", "twice", "thrice",
+        )
+
+        val DEFAULT_WORD_PROBLEM_NARRATIVE_WORDS_TA: Set<String> = setOf(
+            "ரூபாய்", "விலை", "பேனா", "புத்தகம்", "ரயில்", "கார்", "பேருந்து", "வேகம்",
+            "மணி", "நிமிடம்", "நாள்", "நாட்கள்", "ஆண்டு", "வயது", "மாணவர்கள்",
+            "மொத்தம்", "மீதம்", "ஒவ்வொரு", "இரட்டிப்பு", "தூரம்", "லாபம்", "நட்டம்",
+            "தள்ளுபடி", "வாங்கினார்", "விற்றார்", "தொட்டி", "குழாய்",
+        )
+
+        val DEFAULT_DEFINITION_PHRASES_EN: List<String> = listOf(
+            "meaning of", "what is the meaning", "define ", "definition of",
+            "what does ", "synonym of", "synonyms of", "antonym of", "opposite of",
+            "gloss of", "translate ", "english meaning",
+        )
+
+        val DEFAULT_DEFINITION_PHRASES_TA: List<String> = listOf(
+            "பொருள் என்ன", "பொருள் யாது", "பொருள் தருக", "பொருள் கூறு", "பொருள்",
+            "இணைச்சொல்", "இணைச்சொற்கள்", "எதிர்ச்சொல்", "அர்த்தம்", "பெயர்க்காரணம்",
+            "வரையறு", "என்றால் என்ன", "சொல்லின் பொருள்",
+        )
+
+        val DEFAULT_DEFINITION_STOP_WORDS_TA: Set<String> = setOf(
+            "பொருள்", "யாது", "என்ன", "ஆகிய", "என்றால்", "தருக", "கூறு", "கூறுக",
+            "சொல்லின்", "வார்த்தையின்", "என்பதன்", "அர்த்தம்",
+        )
+
+        val DEFAULT_LESSON_FACT_KEYWORDS_EN: Set<String> = setOf(
+            "author", "poet", "written by", "wrote", "composer", "composed by",
+            "born", "birth name", "real name", "pen name", "nickname", "title of the lesson",
+            "which lesson", "which chapter", "which page", "what page", "page number",
+            "genre", "who wrote", "who composed", "first page", "lesson title",
+        )
+
+        val DEFAULT_LESSON_FACT_KEYWORDS_TA: Set<String> = setOf(
+            "ஆசிரியர்", "கவிஞர்", "பாவலர்", "பாடியவர்", "எழுதியவர்", "இயற்றியவர்",
+            "இயற்பெயர்", "சிறப்புப்பெயர்", "புனைபெயர்", "பிறந்த ஊர்", "பக்கம்",
+            "பக்க எண்", "எந்தப் பாடம்", "எந்த இயல்", "பாடத்தின் ஆசிரியர்",
+            "கவிதையின் ஆசிரியர்", "நூல்", "நூலாசிரியர்", "இயல் எண்",
+        )
+
+        val DEFAULT_CONCEPT_PHRASES_EN: List<String> = listOf(
+            "explain ", "why ", "how does ", "how do ", "describe ", "compare ",
+            "distinguish ", "difference between ", "state ", "prove ", "derive ",
+            "summarize ", "summarise ", "write a note on ", "importance of ",
+            "significance of ", "features of ", "characteristics of ", "types of ",
+            "central idea", "theme of ", "what is a ", "what is an ", "what is the ",
+            "what are ", "tell me about ",
+        )
+
+        val DEFAULT_CONCEPT_PHRASES_TA: List<String> = listOf(
+            "விளக்குக", "விளக்கம்", "ஏன் ", "எவ்வாறு ", "குறிப்பு வரைக",
+            "காரணம்", "வேறுபாடு", "ஒப்பிடுக", "சிறப்புகள்", "முக்கியத்துவம்",
+            "கருத்து", "சுருக்கம்", "பண்புகள்", "வகைகள்", "தொகுத்து",
+        )
+
+        val DEFAULT_MATH_SUBJECT_HINTS: Set<String> = setOf(
+            "math", "maths", "mathematics", "algebra", "equation", "polynomial",
+            "quadratic", "linear", "hcf", "lcm", "gcd", "prime", "factor", "multiple",
+            "fraction", "decimal", "percent", "percentage", "ratio", "proportion",
+            "geometry", "triangle", "circle", "radius", "diameter", "area", "volume",
+            "perimeter", "trigonometry", "interest", "progression", "calculate", "solve",
+            "factorise", "factorize", "simplify", "sqrt", "root", "mean", "median", "mode",
+            "மீப்பெரு", "மீச்சிறு", "சமன்பாடு", "பல்லுறுப்புக்கோவை", "பரப்பளவு", "சுற்றளவு",
+            "பகா எண்", "தனி வட்டி", "கூட்டு வட்டி",
+        )
+
+        val DEFAULT_TAMIL_SUBJECT_HINTS: Set<String> = setOf(
+            "tamil", "poem", "poet", "author", "lesson", "prose", "grammar", "verse",
+            "meaning", "synonym", "thirukkural", "sangam", "iyal", "chapter",
+            "தமிழ்", "கவிதை", "பாடல்", "கவிஞர்", "ஆசிரியர்", "இயல்", "பாடம்",
+            "இலக்கணம்", "உரைநடை", "பொருள்", "இணைச்சொல்", "திருக்குறள்", "நூல்",
+        )
+
+        // MUST be declared after all DEFAULT_* constants to avoid companion <clinit> nulls.
+        val DEFAULT = PipelineConfig()
+    }
+}

@@ -11,6 +11,9 @@ import com.education.offlineslm.contracts.GenerationParams
 import com.education.offlineslm.contracts.Generator
 import com.education.offlineslm.contracts.ModelInitializationException
 import com.education.offlineslm.contracts.Token
+import com.education.offlineslm.pipeline.PackInfo
+import com.education.offlineslm.pipeline.Pipeline
+import com.education.offlineslm.pipeline.PipelineConfig
 import com.education.offlineslm.rag.ConfidenceGate
 import com.education.offlineslm.rag.ContractGeneratorBridge
 import com.education.offlineslm.rag.ContractRetrieverBridge
@@ -107,6 +110,31 @@ class AppServices(context: Context) {
             ModelRuntimeConfig()
         }
     }
+
+    fun getInstalledPackInfos(): List<PackInfo> {
+        val packIds = packLoader.getAvailablePacks()
+        val mapped = packIds.map { id ->
+            val lower = id.lowercase()
+            when {
+                "tamil" in lower -> PipelineConfig.DEFAULT_TAMIL_PACK.copy(id = id)
+                "math" in lower -> PipelineConfig.DEFAULT_MATH_PACK.copy(id = id)
+                else -> PackInfo(
+                    id = id,
+                    subject = id.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    language = "en",
+                )
+            }
+        }
+        return mapped.ifEmpty {
+            listOf(PipelineConfig.DEFAULT_MATH_PACK, PipelineConfig.DEFAULT_TAMIL_PACK)
+        }
+    }
+
+    /**
+     * Creates the Phase 0/1 v3 front pipeline (no SLM/embedder loaded at startup).
+     */
+    fun createPipeline(config: PipelineConfig = PipelineConfig.DEFAULT): Pipeline =
+        Pipeline(config = config)
 
     fun createAnswerService(): AnswerService {
         val availablePacks = packLoader.getAvailablePacks()

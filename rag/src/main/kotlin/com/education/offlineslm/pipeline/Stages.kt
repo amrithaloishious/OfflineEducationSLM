@@ -1,0 +1,92 @@
+package com.education.offlineslm.pipeline
+
+/**
+ * Stage contracts for Pages 2 and 3 of the v3 architecture.
+ * Phase 0/1 ships stub implementations returning clearly marked "not implemented yet" AnswerCards
+ * and no cross-pack evidence. Later phases plug real implementations into these interfaces.
+ */
+
+/** Page 2 Path A: Deterministic math engine (no SLM). */
+interface MathEngineStage {
+    fun solve(request: RouteRequest): AnswerCard
+}
+
+/** Page 2 Path B: Word-problem setup (SLM grammar) + exact solver. */
+interface WordProblemStage {
+    fun solve(request: RouteRequest): AnswerCard
+}
+
+/** Page 3 Paths A & B: Tamil glossary/synonym lookup and lesson-fact table lookup (no SLM). */
+interface TamilLookupStage {
+    fun lookup(request: RouteRequest): AnswerCard
+}
+
+/** Page 3 Path C: Active-pack hybrid retrieval + gate + answer mode + output checks. */
+interface ConceptRetrievalStage {
+    fun retrieveAndAnswer(request: RouteRequest): AnswerCard
+}
+
+/** Page 1 Stage 4: Cross-pack evidence comparison invoked after rule-based resource checks. */
+interface PackEvidenceProvider {
+    fun compareEvidence(
+        question: String,
+        activePack: PackInfo,
+        installedPacks: List<PackInfo>,
+        analysis: QueryAnalysis,
+    ): List<PackEvidence>
+}
+
+// ---------- Default Phase 0/1 Stubs ----------
+
+class StubMathEngineStage : MathEngineStage {
+    override fun solve(request: RouteRequest): AnswerCard = AnswerCard(
+        body = "Math engine is not implemented yet. Your ${request.analysis.intent.name.lowercase()} question reached the math engine route.",
+        steps = listOf("Route reached: Math engine (deterministic, no model)"),
+        fallbackReason = null,
+        tryAnywayAvailable = false,
+    )
+}
+
+class StubWordProblemStage : WordProblemStage {
+    override fun solve(request: RouteRequest): AnswerCard = AnswerCard(
+        body = "Word problem solver is not implemented yet. Your question reached the word problem route.",
+        steps = listOf("Route reached: Word problem (equation setup + exact solver)"),
+        fallbackReason = null,
+        tryAnywayAvailable = false,
+    )
+}
+
+class StubTamilLookupStage : TamilLookupStage {
+    override fun lookup(request: RouteRequest): AnswerCard {
+        val kind = when (request.analysis.intent) {
+            Intent.DEFINITION -> "Tamil glossary/synonym lookup"
+            Intent.LESSON_FACT -> "Tamil lesson fact table lookup"
+            else -> "Tamil lookup"
+        }
+        return AnswerCard(
+            body = "$kind is not implemented yet. Your question reached the Tamil lookup route.",
+            steps = listOf("Route reached: $kind (verbatim, no model)"),
+            fallbackReason = null,
+            tryAnywayAvailable = false,
+        )
+    }
+}
+
+class StubConceptRetrievalStage : ConceptRetrievalStage {
+    override fun retrieveAndAnswer(request: RouteRequest): AnswerCard = AnswerCard(
+        body = "Concept retrieval is not implemented yet. Your question reached the concept retrieval route.",
+        steps = listOf("Route reached: Concept retrieval (hybrid search + gate)"),
+        fallbackReason = null,
+        tryAnywayAvailable = false,
+    )
+}
+
+/** Stub returning no evidence for all packs. */
+class NoOpPackEvidenceProvider : PackEvidenceProvider {
+    override fun compareEvidence(
+        question: String,
+        activePack: PackInfo,
+        installedPacks: List<PackInfo>,
+        analysis: QueryAnalysis,
+    ): List<PackEvidence> = emptyList()
+}

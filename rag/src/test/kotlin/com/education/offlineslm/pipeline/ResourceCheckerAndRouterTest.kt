@@ -1,0 +1,139 @@
+package com.education.offlineslm.pipeline
+
+import route.Router
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ResourceCheckerAndRouterTest {
+
+    private val mathPack = PipelineConfig.DEFAULT_MATH_PACK
+    private val tamilPack = PipelineConfig.DEFAULT_TAMIL_PACK
+    private val installedPacks = listOf(mathPack, tamilPack)
+    private val pipeline = Pipeline()
+    private val router = Router()
+
+    // ---- Resource Check ----
+
+    @Test
+    fun `math expression in tamil pack returns WRONG_RESOURCE suggesting Math`() {
+        val res = pipeline.run("Calculate 12 * (7 + 5)", tamilPack, installedPacks)
+        assertEquals(PipelineOutcome.WRONG_RESOURCE, res.outcome)
+        assertEquals(FallbackReason.WRONG_RESOURCE, res.answerCard.fallbackReason)
+        assertEquals("Math", res.answerCard.suggestedSubject)
+        assertEquals("This looks like a Math question. Please switch to the Math resource.", res.answerCard.body)
+        assertEquals(FallbackReason.WRONG_RESOURCE, res.debugTrace.fallbackReason)
+        assertNull(res.debugTrace.route)
+    }
+
+    @Test
+    fun `tamil script question in math pack returns WRONG_RESOURCE suggesting Tamil`() {
+        val res = pipeline.run("‘கழனி’ பொருள் என்ன?", mathPack, installedPacks)
+        assertEquals(PipelineOutcome.WRONG_RESOURCE, res.outcome)
+        assertEquals(FallbackReason.WRONG_RESOURCE, res.answerCard.fallbackReason)
+        assertEquals("Tamil", res.answerCard.suggestedSubject)
+        assertEquals("This looks like a Tamil question. Please switch to the Tamil resource.", res.answerCard.body)
+    }
+
+    @Test
+    fun `tamil digits arithmetic stays in math pack`() {
+        val res = pipeline.run("௧௨ + ௩", mathPack, installedPacks)
+        assertEquals(PipelineOutcome.ROUTED, res.outcome)
+        assertEquals(Route.MATH_ENGINE, res.debugTrace.route)
+        assertNull(res.answerCard.fallbackReason)
+    }
+
+    @Test
+    fun `correct pack passes through resource check`() {
+        val mathRes = pipeline.run("Solve 2x + 3 = 7", mathPack, installedPacks)
+        assertEquals(PipelineOutcome.ROUTED, mathRes.outcome)
+        assertEquals(Route.MATH_ENGINE, mathRes.debugTrace.route)
+        assertTrue(mathRes.debugTrace.evidenceChecked)
+
+        val tamilRes = pipeline.run("கவிதையின் ஆசிரியர் யார்?", tamilPack, installedPacks)
+        assertEquals(PipelineOutcome.ROUTED, tamilRes.outcome)
+        assertEquals(Route.TAMIL_LOOKUP, tamilRes.debugTrace.route)
+        assertTrue(tamilRes.debugTrace.evidenceChecked)
+    }
+
+    @Test
+    fun `evidence provider is invoked after rules pass and can trigger WRONG_RESOURCE`() {
+        var invoked = false
+        val fakeProvider = object : PackEvidenceProvider {
+            override fun compareEvidence(
+                question: String,
+                activePack: PackInfo,
+                installedPacks: List<PackInfo>,
+                analysis: QueryAnalysis,
+            ): List<PackEvidence> {
+                invoked = true
+                return listOf(
+                    PackEvidence(mathPack, score = 0.12),
+                    PackEvidence(tamilPack, score = 0.85),
+                )
+            }
+        }
+        val customPipeline = Pipeline(evidenceProvider = fakeProvider)
+        val res = customPipeline.run("Explain Sangam literature", mathPack, installedPacks)
+
+        assertTrue(invoked)
+        assertEquals(PipelineOutcome.WRONG_RESOURCE, res.outcome)
+        assertEquals(FallbackReason.WRONG_RESOURCE, res.answerCard.fallbackReason)
+        assertEquals("Tamil", res.answerCard.suggestedSubject)
+    }
+
+    // ---- Router intent mapping ----
+
+    @Test
+    fun `every intent maps to the expected route`() {
+        assertEquals(Route.MATH_ENGINE, router.routeIntent(Intent.CALCULATION))
+        assertEquals(Route.MATH_ENGINE, router.routeIntent(Intent.EQUATION))
+        assertEquals(Route.WORD_PROBLEM, router.routeIntent(Intent.WORD_PROBLEM))
+        assertEquals(Route.TAMIL_LOOKUP, router.routeIntent(Intent.DEFINITION))
+        assertEquals(Route.TAMIL_LOOKUP, router.routeIntent(Intent.LESSON_FACT))
+        assertEquals(Route.CONCEPT_RETRIEVAL, router.routeIntent(Intent.CONCEPT))
+    }
+
+    @Test
+    fun `each intent reaches the matching route stub through Pipeline`() {
+        val cases = listOf(
+            Triple("What is 15% of 240?", mathPack, Route.MATH_ENGINE),
+            Triple("Solve 2x + 3 = 7", mathPack, Route.MATH_ENGINE),
+            Triple("3 pens cost 15 rupees. How much do 7 pens cost?", mathPack, Route.WORD_PROBLEM),
+            Triple("கழனி பொருள் என்ன?", tamilPack, Route.TAMIL_LOOKUP),
+            Triple("‘காற்றே வா’ கவிதையை இயற்றியவர் யார்?", tamilPack, Route.TAMIL_LOOKUP),
+            Triple("Explain prime numbers", mathPack, Route.CONCEPT_RETRIEVAL),
+        )
+        for ((q, pack, expectedRoute) in cases) {
+            val res = pipeline.run(q, pack, installedPacks)
+            assertEquals(PipelineOutcome.ROUTED, res.outcome, "question: $q")
+            assertEquals(expectedRoute, res.debugTrace.route, "question: $q")
+            assertTrue(res.answerCard.body.contains("not implemented yet", ignoreCase = true))
+        }
+    }
+
+    // ---- Citation & DebugTrace JSON ----
+
+    @Test
+    fun `citation format contains readable text only`() {
+        val c = Citation.format("Class 10 Tamil", "Lesson 1", 14)
+        assertEquals("Class 10 Tamil › Lesson 1 › p.14", c.text)
+    }
+
+    @Test
+    fun `debug trace serializes to JSON with required keys`() {
+        val res = pipeline.run("Solve 2x + 3 = 7", mathPack, installedPacks)
+        val json = res.debugTrace.toJson()
+        assertNotNull(json)
+        assertTrue(json.contains("\"cleanedInput\""))
+        assertTrue(json.contains("\"segments\""))
+        assertTrue(json.contains("\"scriptSpans\""))
+        assertTrue(json.contains("\"intent\": \"EQUATION\""))
+        assertTrue(json.contains("\"route\": \"MATH_ENGINE\""))
+        assertTrue(json.contains("\"timings\""))
+        assertTrue(json.contains("\"subjectHints\""))
+        assertTrue(json.contains("\"resourceCheckResult\""))
+    }
+}

@@ -1,0 +1,893 @@
+{
+  "version": "32.8.8",
+  "pages": [
+    {
+      "id": "v3-pg1",
+      "name": "1 - Overall pipeline",
+      "cells": [
+        {
+          "id": "1",
+          "type": "layer"
+        },
+        {
+          "id": "p1t",
+          "type": "node",
+          "parent": "1",
+          "label": "Page 1: Overall pipeline (rules decide the route first; the SLM is used only where it helps)",
+          "html": "<b>Page 1: Overall pipeline (rules decide the route first; the SLM is used only where it helps)</b>"
+        },
+        {
+          "id": "a0",
+          "type": "node",
+          "parent": "1",
+          "label": "User question\nplus the active pack and the list of installed packs",
+          "html": "<b>User question</b><br>plus the active pack and the list of installed packs"
+        },
+        {
+          "id": "a1",
+          "type": "node",
+          "parent": "1",
+          "label": "1. Pre-process\nNormalise Unicode (NFC) and spaces, split on ? — and new lines, trim length.",
+          "html": "<b>1. Pre-process</b><br>Normalise Unicode (NFC) and spaces, split on ? — and new lines, trim length."
+        },
+        {
+          "id": "g1",
+          "type": "node",
+          "parent": "1",
+          "label": "Greeting or very short input → canned reply. Several questions in one → ask for one at a time."
+        },
+        {
+          "id": "a2",
+          "type": "node",
+          "parent": "1",
+          "label": "2. Input guard (rules)\nUnsafe or off-topic → friendly refusal. Allow school topics (biology, history, health).",
+          "html": "<b>2. Input guard (rules)</b><br>Unsafe or off-topic → friendly refusal. Allow school topics (biology, history, health)."
+        },
+        {
+          "id": "ref",
+          "type": "node",
+          "parent": "1",
+          "label": "Refused → friendly message in the answer card"
+        },
+        {
+          "id": "a3",
+          "type": "node",
+          "parent": "1",
+          "label": "3. Query analysis (rules, no model)\nScript spans (Tamil, English), intent (calculation, equation, word problem, definition, lesson fact, concept), subject hints.",
+          "html": "<b>3. Query analysis (rules, no model)</b><br>Script spans (Tamil, English), intent (calculation, equation, word problem, definition, lesson fact, concept), subject hints."
+        },
+        {
+          "id": "a4",
+          "type": "node",
+          "parent": "1",
+          "label": "4. Resource check\nRules first: maths symbols in the Tamil pack, Tamil script in the Math pack. Then compare the best evidence across installed packs.",
+          "html": "<b>4. Resource check</b><br>Rules first: maths symbols in the Tamil pack, Tamil script in the Math pack. Then compare the best evidence across installed packs."
+        },
+        {
+          "id": "wr",
+          "type": "node",
+          "parent": "1",
+          "label": "WRONG_RESOURCE\n\"This looks like a Math question. Please switch to the Math resource.\"",
+          "html": "<b>WRONG_RESOURCE</b><br>\"This looks like a Math question. Please switch to the Math resource.\""
+        },
+        {
+          "id": "a5",
+          "type": "node",
+          "parent": "1",
+          "label": "5. Router by intent",
+          "html": "<b>5. Router by intent</b>"
+        },
+        {
+          "id": "R1",
+          "type": "node",
+          "parent": "1",
+          "label": "A. Math engine (deterministic)\nStrict parser → exact solver → verify → template answer. Supported operations only. No SLM. (page 2)",
+          "html": "<b>A. Math engine (deterministic)</b><br>Strict parser → exact solver → verify → template answer. Supported operations only. No SLM. (page 2)"
+        },
+        {
+          "id": "R2",
+          "type": "node",
+          "parent": "1",
+          "label": "B. Word problem\nThe SLM sets up the equation only, in a restricted format. The same parser and engine solve it. The template answer shows the setup. (page 2)",
+          "html": "<b>B. Word problem</b><br>The SLM sets up the equation only, in a restricted format. The same parser and engine solve it. The template answer shows the setup. (page 2)"
+        },
+        {
+          "id": "R3",
+          "type": "node",
+          "parent": "1",
+          "label": "C. Tamil definitions and lesson facts (no SLM)\nGlossary and synonym lookup; lesson table for author, poet and page. Verbatim answer with source. (page 3)",
+          "html": "<b>C. Tamil definitions and lesson facts (no SLM)</b><br>Glossary and synonym lookup; lesson table for author, poet and page. Verbatim answer with source. (page 3)"
+        },
+        {
+          "id": "R4",
+          "type": "node",
+          "parent": "1",
+          "label": "D. Concept retrieval\nHybrid search in the active pack → gate → answer mode: SLM English answer, or extractive Tamil answer. (page 3)",
+          "html": "<b>D. Concept retrieval</b><br>Hybrid search in the active pack → gate → answer mode: SLM English answer, or extractive Tamil answer. (page 3)"
+        },
+        {
+          "id": "tail",
+          "type": "node",
+          "parent": "1",
+          "label": "Output checks (model-written text only)\nOverlap with cited chunks · allowed numbers · script check · no LaTeX · NOT_FOUND handling. Retry once only for format errors.",
+          "html": "<b>Output checks (model-written text only)</b><br>Overlap with cited chunks · allowed numbers · script check · no LaTeX · NOT_FOUND handling. Retry once only for format errors."
+        },
+        {
+          "id": "ans",
+          "type": "node",
+          "parent": "1",
+          "label": "Answer card  Answer or steps · readable citations (Class 10 Tamil › Lesson 1 › p.14) · \"Try anyway\" button for uncertain matches · no internal IDs or codes",
+          "html": "<b>Answer card</b>  Answer or steps · readable citations (Class 10 Tamil › Lesson 1 › p.14) · \"Try anyway\" button for uncertain matches · no internal IDs or codes"
+        },
+        {
+          "id": "fbp",
+          "type": "node",
+          "parent": "1",
+          "label": "Fallback reasons (friendly text for students; internal codes only in the debug panel)\nWRONG_RESOURCE → switch resource · NOT_COVERED → \"not in this book\", no unrelated passages · UNSUPPORTED_MATH → \"can't solve this type yet\" plus similar examples · UNCERTAIN → best passages and a \"Try anyway\" button, generate only after the tap · ANSWER_REJECTED → show the passages · ERROR → retry message",
+          "html": "<b>Fallback reasons</b> (friendly text for students; internal codes only in the debug panel)<br>WRONG_RESOURCE → switch resource · NOT_COVERED → \"not in this book\", no unrelated passages · UNSUPPORTED_MATH → \"can't solve this type yet\" plus similar examples · UNCERTAIN → best passages and a \"Try anyway\" button, generate only after the tap · ANSWER_REJECTED → show the passages · ERROR → retry message"
+        },
+        {
+          "id": "crp",
+          "type": "node",
+          "parent": "1",
+          "label": "Cross-cutting\nDebug trace for every question (intent, lanes, scores, gate, prompt, raw output, timings) · warm up the embedder at app start · load the SLM lazily · keep SLM prompts short and call the SLM only where needed, because each call costs tens of seconds on your phone · one token budget per prompt",
+          "html": "<b>Cross-cutting</b><br>Debug trace for every question (intent, lanes, scores, gate, prompt, raw output, timings) · warm up the embedder at app start · load the SLM lazily · keep SLM prompts short and call the SLM only where needed, because each call costs tens of seconds on your phone · one token budget per prompt"
+        },
+        {
+          "id": "leg",
+          "type": "node",
+          "parent": "1",
+          "label": "Legend: blue = input and output · yellow = rules and routing · green = deterministic, no model · orange = SLM involved · red = checks and refusals"
+        },
+        {
+          "id": "e1",
+          "type": "edge",
+          "parent": "1",
+          "source": "a0",
+          "target": "a1"
+        },
+        {
+          "id": "e2",
+          "type": "edge",
+          "parent": "1",
+          "source": "a1",
+          "target": "a2"
+        },
+        {
+          "id": "e3",
+          "type": "edge",
+          "parent": "1",
+          "source": "a2",
+          "target": "a3"
+        },
+        {
+          "id": "e4",
+          "type": "edge",
+          "parent": "1",
+          "source": "a3",
+          "target": "a4"
+        },
+        {
+          "id": "e5",
+          "type": "edge",
+          "parent": "1",
+          "source": "a4",
+          "target": "a5",
+          "label": "fits the active pack"
+        },
+        {
+          "id": "e6",
+          "type": "edge",
+          "parent": "1",
+          "source": "a4",
+          "target": "wr",
+          "label": "other pack fits better"
+        },
+        {
+          "id": "e7",
+          "type": "edge",
+          "parent": "1",
+          "source": "a1",
+          "target": "g1"
+        },
+        {
+          "id": "e8",
+          "type": "edge",
+          "parent": "1",
+          "source": "a2",
+          "target": "ref"
+        },
+        {
+          "id": "e9",
+          "type": "edge",
+          "parent": "1",
+          "source": "a5",
+          "target": "R1",
+          "label": "calculation or equation"
+        },
+        {
+          "id": "e10",
+          "type": "edge",
+          "parent": "1",
+          "source": "a5",
+          "target": "R2",
+          "label": "word problem"
+        },
+        {
+          "id": "e11",
+          "type": "edge",
+          "parent": "1",
+          "source": "a5",
+          "target": "R3",
+          "label": "definition or lesson fact"
+        },
+        {
+          "id": "e12",
+          "type": "edge",
+          "parent": "1",
+          "source": "a5",
+          "target": "R4",
+          "label": "concept question"
+        },
+        {
+          "id": "e13",
+          "type": "edge",
+          "parent": "1",
+          "source": "R4",
+          "target": "tail"
+        },
+        {
+          "id": "e14",
+          "type": "edge",
+          "parent": "1",
+          "source": "R1",
+          "target": "ans"
+        },
+        {
+          "id": "e15",
+          "type": "edge",
+          "parent": "1",
+          "source": "R2",
+          "target": "ans"
+        },
+        {
+          "id": "e16",
+          "type": "edge",
+          "parent": "1",
+          "source": "R3",
+          "target": "ans"
+        },
+        {
+          "id": "e17",
+          "type": "edge",
+          "parent": "1",
+          "source": "tail",
+          "target": "ans"
+        }
+      ]
+    },
+    {
+      "id": "v3-pg2",
+      "name": "2 - Math paths",
+      "cells": [
+        {
+          "id": "1",
+          "type": "layer"
+        },
+        {
+          "id": "p2t",
+          "type": "node",
+          "parent": "1",
+          "label": "Page 2: Math paths. Numbers always come from the engine, never from the SLM",
+          "html": "<b>Page 2: Math paths. Numbers always come from the engine, never from the SLM</b>"
+        },
+        {
+          "id": "m1",
+          "type": "node",
+          "parent": "1",
+          "label": "Input from the router: expression, equation, system or polynomial task",
+          "html": "<b>Input</b> from the router: expression, equation, system or polynomial task"
+        },
+        {
+          "id": "m2",
+          "type": "node",
+          "parent": "1",
+          "label": "1. Normalise maths text\n× ÷ − ^ √ symbols, implicit multiplication (3x), fractions, spaces, Tamil digits",
+          "html": "<b>1. Normalise maths text</b><br>× ÷ − ^ √ symbols, implicit multiplication (3x), fractions, spaces, Tamil digits"
+        },
+        {
+          "id": "m3",
+          "type": "node",
+          "parent": "1",
+          "label": "2. Strict parser → typed task\narithmetic · percentage · linear equation · system · polynomial (factorise, zeroes, roots)",
+          "html": "<b>2. Strict parser → typed task</b><br>arithmetic · percentage · linear equation · system · polynomial (factorise, zeroes, roots)"
+        },
+        {
+          "id": "mu",
+          "type": "node",
+          "parent": "1",
+          "label": "UNSUPPORTED_MATH\n\"I can't solve this type yet.\" Optionally show similar worked examples from the textbook (retrieval only, no generation).",
+          "html": "<b>UNSUPPORTED_MATH</b><br>\"I can't solve this type yet.\" Optionally show similar worked examples from the textbook (retrieval only, no generation)."
+        },
+        {
+          "id": "m4",
+          "type": "node",
+          "parent": "1",
+          "label": "3. Exact solver\nFractions, not floats. Records every step.",
+          "html": "<b>3. Exact solver</b><br>Fractions, not floats. Records every step."
+        },
+        {
+          "id": "m5",
+          "type": "node",
+          "parent": "1",
+          "label": "4. Verify\nSubstitute the answer back into the original, or recompute arithmetic a second way. If it fails → UNSUPPORTED_MATH.",
+          "html": "<b>4. Verify</b><br>Substitute the answer back into the original, or recompute arithmetic a second way. If it fails → UNSUPPORTED_MATH."
+        },
+        {
+          "id": "m6",
+          "type": "node",
+          "parent": "1",
+          "label": "5. Template verbaliser\nSteps and final answer in plain English. No model.",
+          "html": "<b>5. Template verbaliser</b><br>Steps and final answer in plain English. No model."
+        },
+        {
+          "id": "m7",
+          "type": "node",
+          "parent": "1",
+          "label": "Answer card: steps and answer",
+          "html": "<b>Answer card</b>: steps and answer"
+        },
+        {
+          "id": "n1",
+          "type": "node",
+          "parent": "1",
+          "label": "For word problems the verbaliser prints \"My setup: 2x + 3 = 11\" first, so a wrong setup is visible to the student."
+        },
+        {
+          "id": "o1",
+          "type": "node",
+          "parent": "1",
+          "label": "Optional, off by default: SLM call 2\nRewrites the steps in friendly words. Every number in its output must come from the allowed set (question, setup, steps, answer). If not, use the template.",
+          "html": "<b>Optional, off by default: SLM call 2</b><br>Rewrites the steps in friendly words. Every number in its output must come from the allowed set (question, setup, steps, answer). If not, use the template."
+        },
+        {
+          "id": "w1",
+          "type": "node",
+          "parent": "1",
+          "label": "Word problem detected\nnumbers + narrative + an ask word (how many, find, what is)",
+          "html": "<b>Word problem detected</b><br>numbers + narrative + an ask word (how many, find, what is)"
+        },
+        {
+          "id": "w2",
+          "type": "node",
+          "parent": "1",
+          "label": "SLM call 1: set up only\nShort fixed prompt with 3 worked examples. Output restricted by a grammar to unknowns and equations. Short prompt, short output.",
+          "html": "<b>SLM call 1: set up only</b><br>Short fixed prompt with 3 worked examples. Output restricted by a grammar to unknowns and equations. Short prompt, short output."
+        },
+        {
+          "id": "w3",
+          "type": "node",
+          "parent": "1",
+          "label": "Parse the equations\nSame strict parser as the engine. Reject anything that does not parse.",
+          "html": "<b>Parse the equations</b><br>Same strict parser as the engine. Reject anything that does not parse."
+        },
+        {
+          "id": "w4",
+          "type": "node",
+          "parent": "1",
+          "label": "Sanity checks\nEquations match unknowns · result is finite · \"how many\" → non-negative whole number · units kept",
+          "html": "<b>Sanity checks</b><br>Equations match unknowns · result is finite · \"how many\" → non-negative whole number · units kept"
+        },
+        {
+          "id": "w5",
+          "type": "node",
+          "parent": "1",
+          "label": "Hand over to the engine\nSame exact solver and verification (steps 3 and 4)",
+          "html": "<b>Hand over to the engine</b><br>Same exact solver and verification (steps 3 and 4)"
+        },
+        {
+          "id": "wf",
+          "type": "node",
+          "parent": "1",
+          "label": "Setup rejected\n\"I couldn't set this problem up reliably.\" Show similar solved textbook examples instead of guessing.",
+          "html": "<b>Setup rejected</b><br>\"I couldn't set this problem up reliably.\" Show similar solved textbook examples instead of guessing."
+        },
+        {
+          "id": "why",
+          "type": "node",
+          "parent": "1",
+          "label": "Why this design\n1. A small model can misread numbers or arithmetic, so every number shown comes from the exact solver and passes a substitution check.\n2. The SLM is used once, for a short task whose output is restricted to a format the parser can verify. It never writes the final numbers.\n3. Anything that cannot be parsed, sanity-checked or verified stops with a clear message instead of a confident wrong answer.",
+          "html": "<b>Why this design</b><br>1. A small model can misread numbers or arithmetic, so every number shown comes from the exact solver and passes a substitution check.<br>2. The SLM is used once, for a short task whose output is restricted to a format the parser can verify. It never writes the final numbers.<br>3. Anything that cannot be parsed, sanity-checked or verified stops with a clear message instead of a confident wrong answer."
+        },
+        {
+          "id": "me1",
+          "type": "edge",
+          "parent": "1",
+          "source": "m1",
+          "target": "m2"
+        },
+        {
+          "id": "me2",
+          "type": "edge",
+          "parent": "1",
+          "source": "m2",
+          "target": "m3"
+        },
+        {
+          "id": "me3",
+          "type": "edge",
+          "parent": "1",
+          "source": "m3",
+          "target": "m4"
+        },
+        {
+          "id": "me4",
+          "type": "edge",
+          "parent": "1",
+          "source": "m4",
+          "target": "m5"
+        },
+        {
+          "id": "me5",
+          "type": "edge",
+          "parent": "1",
+          "source": "m5",
+          "target": "m6"
+        },
+        {
+          "id": "me6",
+          "type": "edge",
+          "parent": "1",
+          "source": "m6",
+          "target": "m7"
+        },
+        {
+          "id": "me7",
+          "type": "edge",
+          "parent": "1",
+          "source": "m3",
+          "target": "mu",
+          "label": "cannot parse"
+        },
+        {
+          "id": "me8",
+          "type": "edge",
+          "parent": "1",
+          "source": "n1",
+          "target": "m6"
+        },
+        {
+          "id": "me9",
+          "type": "edge",
+          "parent": "1",
+          "source": "m6",
+          "target": "o1",
+          "label": "optional"
+        },
+        {
+          "id": "me10",
+          "type": "edge",
+          "parent": "1",
+          "source": "o1",
+          "target": "m7"
+        },
+        {
+          "id": "we1",
+          "type": "edge",
+          "parent": "1",
+          "source": "w1",
+          "target": "w2"
+        },
+        {
+          "id": "we2",
+          "type": "edge",
+          "parent": "1",
+          "source": "w2",
+          "target": "w3"
+        },
+        {
+          "id": "we3",
+          "type": "edge",
+          "parent": "1",
+          "source": "w3",
+          "target": "w4",
+          "label": "parses"
+        },
+        {
+          "id": "we4",
+          "type": "edge",
+          "parent": "1",
+          "source": "w4",
+          "target": "w5",
+          "label": "passes"
+        },
+        {
+          "id": "we5",
+          "type": "group",
+          "parent": "1"
+        },
+        {
+          "id": "we6",
+          "type": "group",
+          "parent": "1",
+          "label": "fails"
+        },
+        {
+          "id": "we7",
+          "type": "group",
+          "parent": "1",
+          "label": "fails"
+        }
+      ]
+    },
+    {
+      "id": "v3-pg3",
+      "name": "3 - Tamil and retrieval paths",
+      "cells": [
+        {
+          "id": "1",
+          "type": "layer"
+        },
+        {
+          "id": "p3t",
+          "type": "node",
+          "parent": "1",
+          "label": "Page 3: Tamil and concept retrieval paths (same-language and cross-language)",
+          "html": "<b>Page 3: Tamil and concept retrieval paths (same-language and cross-language)</b>"
+        },
+        {
+          "id": "top",
+          "type": "node",
+          "parent": "1",
+          "label": "Router sends the question here as: definition · lesson fact · concept",
+          "html": "<b>Router</b> sends the question here as: definition · lesson fact · concept"
+        },
+        {
+          "id": "A1",
+          "type": "node",
+          "parent": "1",
+          "label": "Tamil definition\nExtract the terms: Tamil spans minus question words (பொருள், யாது, என்ன, ஆகிய)",
+          "html": "<b>Tamil definition</b><br>Extract the terms: Tamil spans minus question words (பொருள், யாது, என்ன, ஆகிய)"
+        },
+        {
+          "id": "A2",
+          "type": "node",
+          "parent": "1",
+          "label": "Glossary lookup per term: exact match, then synonym index (இணைச்சொற்கள்), including reverse lookup (கழனி → வயல்)"
+        },
+        {
+          "id": "A3",
+          "type": "node",
+          "parent": "1",
+          "label": "Found: answer from the entry, verbatim: meaning, synonyms, English gloss, source → answer card",
+          "html": "<b>Found:</b> answer from the entry, verbatim: meaning, synonyms, English gloss, source → answer card"
+        },
+        {
+          "id": "A4",
+          "type": "node",
+          "parent": "1",
+          "label": "Not found: keyword search for the term in chunks and show the sentence that contains it (extractive) → answer card",
+          "html": "<b>Not found:</b> keyword search for the term in chunks and show the sentence that contains it (extractive) → answer card"
+        },
+        {
+          "id": "B1",
+          "type": "node",
+          "parent": "1",
+          "label": "Lesson fact (author, poet, page)\nFind the lesson title in the question: full-text search on lesson titles, Tamil and English",
+          "html": "<b>Lesson fact</b> (author, poet, page)<br>Find the lesson title in the question: full-text search on lesson titles, Tamil and English"
+        },
+        {
+          "id": "B2",
+          "type": "node",
+          "parent": "1",
+          "label": "Read author, genre and first page from the lessons table in the pack",
+          "html": "Read author, genre and first page from the <b>lessons</b> table in the pack"
+        },
+        {
+          "id": "B3",
+          "type": "node",
+          "parent": "1",
+          "label": "Answer verbatim with source: lesson, author, page → answer card",
+          "html": "<b>Answer verbatim with source:</b> lesson, author, page → answer card"
+        },
+        {
+          "id": "B4",
+          "type": "node",
+          "parent": "1",
+          "label": "No title match → treat as a concept question (right-hand column)",
+          "html": "<b>No title match</b> → treat as a concept question (right-hand column)"
+        },
+        {
+          "id": "C1",
+          "type": "node",
+          "parent": "1",
+          "label": "Concept question: query builder (active pack only)\nSplit Tamil and English spans · expand with glossary terms (Tamil ↔ English) · keep the question type",
+          "html": "<b>Concept question: query builder</b> (active pack only)<br>Split Tamil and English spans · expand with glossary terms (Tamil ↔ English) · keep the question type"
+        },
+        {
+          "id": "C2a",
+          "type": "node",
+          "parent": "1",
+          "label": "Keyword lane (BM25)\nTamil spans on chunk text · English words on title_en and summary_en · concept and example chunks",
+          "html": "<b>Keyword lane (BM25)</b><br>Tamil spans on chunk text · English words on title_en and summary_en · concept and example chunks"
+        },
+        {
+          "id": "C2b",
+          "type": "node",
+          "parent": "1",
+          "label": "Vector lane\nEmbed the whole query with Granite 97M R2 · same chunk types",
+          "html": "<b>Vector lane</b><br>Embed the whole query with Granite 97M R2 · same chunk types"
+        },
+        {
+          "id": "C3",
+          "type": "node",
+          "parent": "1",
+          "label": "Fuse with RRF → top 4 chunks",
+          "html": "<b>Fuse with RRF</b> → top 4 chunks"
+        },
+        {
+          "id": "C4",
+          "type": "node",
+          "parent": "1",
+          "label": "Gate on real evidence\nIn both lanes? Gap to the next score? Keyword evidence? Thresholds per question type, calibrated on the golden set (same-language and cross-language separately)",
+          "html": "<b>Gate on real evidence</b><br>In both lanes? Gap to the next score? Keyword evidence? Thresholds per question type, calibrated on the golden set (same-language and cross-language separately)"
+        },
+        {
+          "id": "f1",
+          "type": "node",
+          "parent": "1",
+          "label": "FAIL\nNOT_COVERED, or WRONG_RESOURCE if another pack fits better → answer card",
+          "html": "<b>FAIL</b><br>NOT_COVERED, or WRONG_RESOURCE if another pack fits better → answer card"
+        },
+        {
+          "id": "u1",
+          "type": "node",
+          "parent": "1",
+          "label": "UNCERTAIN\nShow best passages and \"Try anyway\"; generate only after the tap",
+          "html": "<b>UNCERTAIN</b><br>Show best passages and \"Try anyway\"; generate only after the tap"
+        },
+        {
+          "id": "p1",
+          "type": "node",
+          "parent": "1",
+          "label": "PASS\n→ context builder",
+          "html": "<b>PASS</b><br>→ context builder"
+        },
+        {
+          "id": "C5",
+          "type": "node",
+          "parent": "1",
+          "label": "Context builder\nTop 2-3 clean chunks inside the token budget. Drop garbled and exercise-only chunks.",
+          "html": "<b>Context builder</b><br>Top 2-3 clean chunks inside the token budget. Drop garbled and exercise-only chunks."
+        },
+        {
+          "id": "M1",
+          "type": "node",
+          "parent": "1",
+          "label": "English question, English content\nSLM writes a short English answer",
+          "html": "<b>English question, English content</b><br>SLM writes a short English answer"
+        },
+        {
+          "id": "M2",
+          "type": "node",
+          "parent": "1",
+          "label": "English question, Tamil content\nSLM explains in English. If the output checks fail, show the Tamil passage with its citation",
+          "html": "<b>English question, Tamil content</b><br>SLM explains in English. If the output checks fail, show the Tamil passage with its citation"
+        },
+        {
+          "id": "M3",
+          "type": "node",
+          "parent": "1",
+          "label": "Tamil question, Tamil content\nExtractive: best sentence(s) verbatim plus glossary gloss (Qwen3 0.6B Tamil output was unreliable in your logs)",
+          "html": "<b>Tamil question, Tamil content</b><br>Extractive: best sentence(s) verbatim plus glossary gloss (Qwen3 0.6B Tamil output was unreliable in your logs)"
+        },
+        {
+          "id": "C7",
+          "type": "node",
+          "parent": "1",
+          "label": "Output checks (model-written text only)\nOverlap with cited chunks · allowed numbers · script check · no LaTeX · NOT_FOUND. Retry once only for format errors; otherwise show the passages.",
+          "html": "<b>Output checks (model-written text only)</b><br>Overlap with cited chunks · allowed numbers · script check · no LaTeX · NOT_FOUND. Retry once only for format errors; otherwise show the passages."
+        },
+        {
+          "id": "C8",
+          "type": "node",
+          "parent": "1",
+          "label": "Answer card",
+          "html": "<b>Answer card</b>"
+        },
+        {
+          "id": "packp",
+          "type": "node",
+          "parent": "1",
+          "label": "Pack must contain (Data and Packs role)\n\nchunks.chunk_type: concept · example · exercise · qa (qa only on very close matches)\nchunks.title_en and summary_en for every Tamil chunk, searchable and embedded: the bridge for English questions\nlessons table: lesson_id, title_ta, title_en, author, genre, chapter, first_page\nglossary with synonym index: term, synonym, meaning_ta, meaning_en\nClean text: repaired formulas, no mid-sentence cuts\nmeta: embedder_id, plus subject keywords used by the resource check",
+          "html": "<b>Pack must contain (Data and Packs role)</b><br><br>chunks.chunk_type: concept · example · exercise · qa (qa only on very close matches)<br>chunks.title_en and summary_en for every Tamil chunk, searchable and embedded: the bridge for English questions<br>lessons table: lesson_id, title_ta, title_en, author, genre, chapter, first_page<br>glossary with synonym index: term, synonym, meaning_ta, meaning_en<br>Clean text: repaired formulas, no mid-sentence cuts<br>meta: embedder_id, plus subject keywords used by the resource check"
+        },
+        {
+          "id": "xl",
+          "type": "node",
+          "parent": "1",
+          "label": "Why cross-language should work better\nEnglish questions match the English title and summary stored with each Tamil chunk. Tamil words in a question are searched as exact Tamil terms. Glossary entries expand the query instead of competing as evidence in the ranking.",
+          "html": "<b>Why cross-language should work better</b><br>English questions match the English title and summary stored with each Tamil chunk. Tamil words in a question are searched as exact Tamil terms. Glossary entries expand the query instead of competing as evidence in the ranking."
+        },
+        {
+          "id": "x1",
+          "type": "edge",
+          "parent": "1",
+          "source": "top",
+          "target": "A1",
+          "label": "definition"
+        },
+        {
+          "id": "x2",
+          "type": "edge",
+          "parent": "1",
+          "source": "top",
+          "target": "B1",
+          "label": "lesson fact"
+        },
+        {
+          "id": "x3",
+          "type": "edge",
+          "parent": "1",
+          "source": "top",
+          "target": "C1",
+          "label": "concept"
+        },
+        {
+          "id": "xa1",
+          "type": "edge",
+          "parent": "1",
+          "source": "A1",
+          "target": "A2"
+        },
+        {
+          "id": "xa2",
+          "type": "edge",
+          "parent": "1",
+          "source": "A2",
+          "target": "A3",
+          "label": "found"
+        },
+        {
+          "id": "xa3",
+          "type": "group",
+          "parent": "1",
+          "label": "not found"
+        },
+        {
+          "id": "xb1",
+          "type": "edge",
+          "parent": "1",
+          "source": "B1",
+          "target": "B2",
+          "label": "title found"
+        },
+        {
+          "id": "xb2",
+          "type": "edge",
+          "parent": "1",
+          "source": "B2",
+          "target": "B3"
+        },
+        {
+          "id": "xb3",
+          "type": "group",
+          "parent": "1",
+          "label": "no match"
+        },
+        {
+          "id": "xc1",
+          "type": "edge",
+          "parent": "1",
+          "source": "C1",
+          "target": "C2a"
+        },
+        {
+          "id": "xc2",
+          "type": "edge",
+          "parent": "1",
+          "source": "C1",
+          "target": "C2b"
+        },
+        {
+          "id": "xc3",
+          "type": "edge",
+          "parent": "1",
+          "source": "C2a",
+          "target": "C3"
+        },
+        {
+          "id": "xc4",
+          "type": "edge",
+          "parent": "1",
+          "source": "C2b",
+          "target": "C3"
+        },
+        {
+          "id": "xc5",
+          "type": "edge",
+          "parent": "1",
+          "source": "C3",
+          "target": "C4"
+        },
+        {
+          "id": "xc6",
+          "type": "edge",
+          "parent": "1",
+          "source": "C4",
+          "target": "f1"
+        },
+        {
+          "id": "xc7",
+          "type": "edge",
+          "parent": "1",
+          "source": "C4",
+          "target": "u1"
+        },
+        {
+          "id": "xc8",
+          "type": "edge",
+          "parent": "1",
+          "source": "C4",
+          "target": "p1"
+        },
+        {
+          "id": "xc9",
+          "type": "edge",
+          "parent": "1",
+          "source": "p1",
+          "target": "C5"
+        },
+        {
+          "id": "xc10",
+          "type": "edge",
+          "parent": "1",
+          "source": "C5",
+          "target": "M1"
+        },
+        {
+          "id": "xc11",
+          "type": "edge",
+          "parent": "1",
+          "source": "C5",
+          "target": "M2"
+        },
+        {
+          "id": "xc12",
+          "type": "edge",
+          "parent": "1",
+          "source": "C5",
+          "target": "M3"
+        },
+        {
+          "id": "xc13",
+          "type": "edge",
+          "parent": "1",
+          "source": "M1",
+          "target": "C7"
+        },
+        {
+          "id": "xc14",
+          "type": "edge",
+          "parent": "1",
+          "source": "M2",
+          "target": "C7"
+        },
+        {
+          "id": "xc15",
+          "type": "edge",
+          "parent": "1",
+          "source": "C7",
+          "target": "C8"
+        },
+        {
+          "id": "xc16",
+          "type": "edge",
+          "parent": "1",
+          "source": "M3",
+          "target": "C8"
+        }
+      ]
+    }
+  ]
+}
