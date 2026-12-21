@@ -32,6 +32,10 @@ data class PipelineConfig(
     // Stage 1: invisible characters stripped (ZWJ U+200D and ZWNJ U+200C are ALWAYS preserved for Tamil)
     val strippedInvisibleCodePoints: Set<Int> = setOf(0x200B, 0xFEFF, 0x2060),
     val segmentDelimiters: Set<Char> = setOf('?', '—', '\n', '\r'),
+    val imperativeFollowUpPatterns: List<String> = DEFAULT_IMPERATIVE_FOLLOW_UP_PATTERNS,
+
+    // Phase 3 + 4: Tamil deterministic lookup, keyword search, and similar examples config
+    val tamilLookup: TamilLookupConfig = TamilLookupConfig(),
 
     // Stage 1b: greeting and short input rules
     val greetingWords: Set<String> = DEFAULT_GREETING_WORDS,
@@ -104,6 +108,35 @@ data class PipelineConfig(
         val crossPackEvidenceMargin: Double = 0.15,
         val minCrossPackEvidenceScore: Double = 0.45,
         val minOverlapRatio: Float = 0.25f,
+    )
+
+    data class TamilLookupConfig(
+        val lookupLatencyBudgetMs: Long = 50L,
+        val lessonTitleMatchThreshold: Double = 0.55,
+        val minKeywordScore: Double = 0.2,
+        val maxKeywordResults: Int = 5,
+        val maxSimilarExamples: Int = 3,
+        val bm25K1: Double = 1.2,
+        val bm25B: Double = 0.75,
+        val minStemLength: Int = 3,
+        val tamilSuffixes: List<String> = DEFAULT_TAMIL_SUFFIXES,
+        val definitionStopWordsTa: Set<String> = DEFAULT_DEFINITION_STOP_WORDS_TA,
+        val definitionExtraNoiseWordsTa: Set<String> = DEFAULT_DEFINITION_NOISE_WORDS_TA,
+        val lessonFieldKeywordsAuthorTa: Set<String> = DEFAULT_LESSON_FIELD_AUTHOR_TA,
+        val lessonFieldKeywordsAuthorEn: Set<String> = DEFAULT_LESSON_FIELD_AUTHOR_EN,
+        val lessonFieldKeywordsGenreTa: Set<String> = DEFAULT_LESSON_FIELD_GENRE_TA,
+        val lessonFieldKeywordsGenreEn: Set<String> = DEFAULT_LESSON_FIELD_GENRE_EN,
+        val lessonFieldKeywordsPageTa: Set<String> = DEFAULT_LESSON_FIELD_PAGE_TA,
+        val lessonFieldKeywordsPageEn: Set<String> = DEFAULT_LESSON_FIELD_PAGE_EN,
+        val lessonFieldKeywordsChapterTa: Set<String> = DEFAULT_LESSON_FIELD_CHAPTER_TA,
+        val lessonFieldKeywordsChapterEn: Set<String> = DEFAULT_LESSON_FIELD_CHAPTER_EN,
+        val lessonTitleStopWordsTa: Set<String> = DEFAULT_LESSON_TITLE_STOP_WORDS_TA,
+        val lessonTitleStopWordsEn: Set<String> = DEFAULT_LESSON_TITLE_STOP_WORDS_EN,
+        val searchStopWordsTa: Set<String> = DEFAULT_SEARCH_STOP_WORDS_TA,
+        val searchStopWordsEn: Set<String> = DEFAULT_SEARCH_STOP_WORDS_EN,
+        val notCoveredMessage: String = "This information is not in this book.",
+        val invalidPackMessage: String = "This study pack couldn't be loaded because it is incomplete or damaged.",
+        val similarExamplesHeader: String = "Similar solved examples from your textbook",
     )
 
     companion object {
@@ -351,6 +384,89 @@ data class PipelineConfig(
             "meaning", "synonym", "thirukkural", "sangam", "iyal", "chapter",
             "தமிழ்", "கவிதை", "பாடல்", "கவிஞர்", "ஆசிரியர்", "இயல்", "பாடம்",
             "இலக்கணம்", "உரைநடை", "பொருள்", "இணைச்சொல்", "திருக்குறள்", "நூல்",
+        )
+
+        val DEFAULT_IMPERATIVE_FOLLOW_UP_PATTERNS: List<String> = listOf(
+            "^(?:சான்றுடன்|எடுத்துக்காட்டுடன்|சான்றுகளோடு|உதாரணத்துடன்)\\s+(?:விளக்குக|கூறுக|எழுதுக|விவரிக்க|தருக|காட்டுக)\\.?$",
+            "^(?:ஓர்|ஒரு|இரு|இரண்டு|சில)?\\s*(?:சான்று|சான்றுகள்|எடுத்துக்காட்டு|எடுத்துக்காட்டுகள்|உதாரணம்)\\s+(?:தருக|கூறுக|எழுதுக|காட்டுக)\\.?$",
+            "^(?:விளக்குக|விவரிக்க|சுருக்கமாக\\s+(?:விளக்குக|எழுதுக)|குறிப்பு\\s+வரைக)\\.?$",
+            "^(?:explain\\s+with\\s+(?:an?\\s+)?examples?|give\\s+(?:an?\\s+|two\\s+)?examples?|with\\s+(?:an?\\s+)?examples?|show\\s+(?:your\\s+)?steps|show\\s+working|justify\\s+your\\s+answer)\\.?$",
+        )
+
+        // Longest-first light Tamil suffix list for index & query stemming (pure data).
+        val DEFAULT_TAMIL_SUFFIXES: List<String> = listOf(
+            "ஆகியவற்றின்", "ஆகியவற்றை", "ஆகியோர்", "களிலிருந்து", "க்களில்", "ங்களில்",
+            "ிலிருந்து", "களுடன்", "க்களின்", "ங்களின்", "ங்களை", "க்களை", "களிடம்",
+            "ங்களில்", "களின்", "களை", "களில்", "களால்", "களுக்கு", "க்கள", "ங்கள்",
+            "களின்", "களை", "ஆனது", "என்பது", "என்பதன்", "உடைய", "அதன்", "இன்",
+            "க்கு", "ஐக்", "ஆல்", "ஓடு", "உடன்", "இடம்", "இல்", "கள்", "க்கள்",
+            "மும்", "னும்", "யும்", "வும்", "ும்", "த்தின்", "த்தை", "த்தில்",
+            "த்தால்", "த்திற்கு", "த்திலிருந்து", "த்தின்", "ற்று", "ந்து",
+            "ன்", "ம்", "த்", "க்", "ப்", "ஐ",
+        )
+
+        val DEFAULT_DEFINITION_NOISE_WORDS_TA: Set<String> = setOf(
+            "ஆகியவற்றின்", "ஆகியவற்றை", "ஆகியோர்", "ஆகிய", "என்பதன்", "என்ற", "என்னும்",
+            "சொல்லுக்கு", "சொல்லுக்குப்", "சொற்களின்", "சொற்களுக்கு", "சொல்லின்",
+            "பொருளும்", "பொருளை", "பொருள்", "அர்த்தம்", "விளக்கம்", "எழுதி", "தருக",
+            "கூறுக", "எழுதுக", "குறிக்கின்றன", "குறிக்கும்", "எதைக்", "எவற்றைக்",
+            "வண்ணம்", "இட்ட", "இத்தொடரில்", "வரும்", "இந்த", "அந்த", "ஒரு", "ஓர்",
+            "மற்றும்", "உள்ள", "ஆகும்", "இவை", "அவை", "எது", "எவை",
+        )
+
+        val DEFAULT_LESSON_FIELD_AUTHOR_TA: Set<String> = setOf(
+            "ஆசிரியர்", "கவிஞர்", "பாவலர்", "பாடியவர்", "எழுதியவர்", "இயற்றியவர்",
+            "இயற்பெயர்", "நூலாசிரியர்", "படைப்பாளர்", "யார்",
+        )
+        val DEFAULT_LESSON_FIELD_AUTHOR_EN: Set<String> = setOf(
+            "author", "poet", "written by", "wrote", "composer", "composed by", "who wrote",
+            "real name", "birth name", "pen name",
+        )
+        val DEFAULT_LESSON_FIELD_GENRE_TA: Set<String> = setOf(
+            "வகை", "இலக்கிய வகை", "கவிதைப்பேழை", "உரைநடை", "துணைப்பாடம்", "இலக்கணம்",
+            "வாழ்வியல்", "புதினம்", "சிறுகதை", "நூல் வகை", "genre",
+        )
+        val DEFAULT_LESSON_FIELD_GENRE_EN: Set<String> = setOf(
+            "genre", "type", "category", "form", "prose", "poem", "grammar", "supplementary",
+        )
+        val DEFAULT_LESSON_FIELD_PAGE_TA: Set<String> = setOf(
+            "பக்கம்", "பக்க எண்", "எந்தப் பக்கம்", "எந்த பக்கம்", "தொடங்கும் பக்கம்",
+        )
+        val DEFAULT_LESSON_FIELD_PAGE_EN: Set<String> = setOf(
+            "page", "page number", "which page", "what page", "starts on", "first page",
+        )
+        val DEFAULT_LESSON_FIELD_CHAPTER_TA: Set<String> = setOf(
+            "இயல்", "எந்த இயல்", "எந்தப் பாடம்", "எந்த பாடம்", "இயல் எண்", "அலகு",
+        )
+        val DEFAULT_LESSON_FIELD_CHAPTER_EN: Set<String> = setOf(
+            "chapter", "unit", "which chapter", "which unit", "which lesson", "iyal",
+        )
+
+        val DEFAULT_LESSON_TITLE_STOP_WORDS_TA: Set<String> = setOf(
+            "பாடம்", "பாடத்தின்", "கவிதை", "கவிதையின்", "உரைநடை", "உரைநடையின்",
+            "நூல்", "நூலின்", "என்ற", "என்னும்", "ஆசிரியர்", "இயற்றியவர்", "எழுதியவர்",
+            "பாடியவர்", "யார்", "என்ன", "எது", "எந்த", "பக்கம்", "பக்க", "எண்", "இயல்",
+            "வகை", "பற்றி", "குறித்து", "இடம்பெறும்", "வருகிறது",
+        )
+        val DEFAULT_LESSON_TITLE_STOP_WORDS_EN: Set<String> = setOf(
+            "who", "is", "was", "are", "the", "of", "a", "an", "in", "on", "at", "for",
+            "to", "by", "wrote", "written", "author", "poet", "lesson", "poem", "chapter",
+            "unit", "page", "number", "genre", "type", "which", "what", "does", "start",
+            "starts", "from", "this", "book", "about", "find", "tell", "me",
+        )
+
+        val DEFAULT_SEARCH_STOP_WORDS_TA: Set<String> = setOf(
+            "என்ன", "யாது", "யார்", "எது", "எவை", "எந்த", "எத்தனை", "எவ்வளவு", "எவ்வாறு",
+            "எங்கே", "எப்போது", "ஏன்", "ஒரு", "ஓர்", "அந்த", "இந்த", "என்ற", "என்னும்",
+            "ஆகிய", "ஆகும்", "உள்ள", "மற்றும்", "பற்றி", "குறித்து", "தருக", "கூறுக",
+            "எழுதுக", "விளக்குக", "பொருள்", "பக்கம்", "எண்", "மதிப்பெண்",
+        )
+        val DEFAULT_SEARCH_STOP_WORDS_EN: Set<String> = setOf(
+            "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+            "what", "who", "where", "when", "why", "how", "which", "of", "in", "on",
+            "at", "to", "for", "with", "from", "by", "as", "and", "or", "but", "if",
+            "this", "that", "these", "those", "it", "its", "do", "does", "did",
+            "find", "solve", "calculate", "compute", "give", "show", "me", "please",
         )
 
         // MUST be declared after all DEFAULT_* constants to avoid companion <clinit> nulls.

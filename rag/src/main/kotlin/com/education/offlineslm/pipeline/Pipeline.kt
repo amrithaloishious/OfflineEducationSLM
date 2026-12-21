@@ -25,6 +25,7 @@ class Pipeline(
     private val mathEngine: MathEngineStage = DeterministicMathEngineStage(
         engine = MathEngine(config.mathLimits),
         similarExamplesProvider = similarExamplesProvider,
+        maxSimilarExamples = config.tamilLookup.maxSimilarExamples,
     ),
     private val wordProblemStage: WordProblemStage = StubWordProblemStage(),
     private val tamilLookup: TamilLookupStage = StubTamilLookupStage(),
@@ -177,9 +178,11 @@ class Pipeline(
 
         val fitsReason = (resourceResult as ResourceCheckResult.FitsActivePack).reason
 
-        // Stage 5: Router by intent -> stage stub
+        // Stage 5: Router by intent -> stage handler (with fall-through support)
         val routeStart = System.nanoTime()
         val targetRoute = router.routeIntent(analysis.intent)
+        var finalRoute = targetRoute
+        val routeChain = mutableListOf(targetRoute.name)
         val request = RouteRequest(
             question = pre.cleaned,
             activePack = activePack,
@@ -187,6 +190,7 @@ class Pipeline(
             analysis = analysis,
         )
         var mathOutput: MathStageOutput? = null
+        var tamilOutput: TamilLookupOutput? = null
         val card = when (targetRoute) {
             Route.MATH_ENGINE -> {
                 val output = mathEngine.solveWithTrace(request)
@@ -194,10 +198,23 @@ class Pipeline(
                 output.answerCard
             }
             Route.WORD_PROBLEM -> wordProblemStage.solve(request)
-            Route.TAMIL_LOOKUP -> tamilLookup.lookup(request)
+            Route.TAMIL_LOOKUP -> {
+                val output = tamilLookup.lookupWithTrace(request)
+                tamilOutput = output
+                if (output.fallThroughToConcept) {
+                    notes += "TAMIL_LOOKUP fell through to CONCEPT_RETRIEVAL (${output.lookupLane ?: "no_match"})."
+                    finalRoute = Route.CONCEPT_RETRIEVAL
+                    routeChain += Route.CONCEPT_RETRIEVAL.name
+                    conceptRetrieval.retrieveAndAnswer(request)
+                } else {
+                    output.answerCard
+                }
+            }
             Route.CONCEPT_RETRIEVAL -> conceptRetrieval.retrieveAndAnswer(request)
         }
         val routeMs = elapsedMs(routeStart)
+        val lookupMs = tamilOutput?.lookupMs
+        val lookupBudgetExceeded = lookupMs?.let { it > config.tamilLookup.lookupLatencyBudgetMs }
 
         val trace = PipelineDebugTrace(
             originalInput = question,
@@ -213,7 +230,12 @@ class Pipeline(
             subjectHints = analysis.subjectHints,
             resourceCheckResult = fitsReason,
             evidenceChecked = evidenceChecked,
-            route = targetRoute,
+            route = finalRoute,
+            routeChain = routeChain,
+            lookupLane = tamilOutput?.lookupLane,
+            matchedEntryKeys = tamilOutput?.matchedEntryKeys.orEmpty(),
+            lookupMs = lookupMs,
+            lookupBudgetExceeded = lookupBudgetExceeded,
             fallbackReason = card.fallbackReason,
             outcome = PipelineOutcome.ROUTED,
             mathTaskType = mathOutput?.taskType,

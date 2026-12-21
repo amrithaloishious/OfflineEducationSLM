@@ -107,6 +107,26 @@ class PreprocessorAndGuardTest {
         assertEquals(Intent.LESSON_FACT, res.debugTrace.intent)
     }
 
+    @Test
+    fun `imperative follow-up after question mark is merged and not MULTI_QUESTION`() {
+        val q = "‘அன்மொழித்தொகை’ என்றால் என்ன? சான்றுடன் விளக்குக."
+        val pre = PipelinePreprocessor.process(q)
+        assertEquals(1, pre.segments.size, "Expected merged single segment, got: ${pre.segments}")
+        val res = pipeline.run(q, tamilPack, allPacks)
+        assertEquals(PipelineOutcome.ROUTED, res.outcome)
+
+        val en = "What is a prime number? Give an example."
+        val preEn = PipelinePreprocessor.process(en)
+        assertEquals(1, preEn.segments.size, "Expected merged English segment, got: ${preEn.segments}")
+    }
+
+    @Test
+    fun `two explicit question marks remain MULTI_QUESTION`() {
+        val q = "‘முல்லைப்பாட்டு’ எத்தனை அடிகளைக் கொண்டது? அதன் ஆசிரியர் யார்?"
+        val res = pipeline.run(q, tamilPack, allPacks)
+        assertEquals(PipelineOutcome.MULTI_QUESTION, res.outcome)
+    }
+
     // ---- Stage 2: Input Guard ----
 
     @Test

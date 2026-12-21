@@ -5,11 +5,12 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * Runs every question from all golden sets (JSONL + Math MD + Tamil MD) through the
- * Phase 1 front pipeline and writes a route-first report backed by `golden_route_labels.json`.
+ * front pipeline and writes a route-first report backed by single-format `golden_route_labels.json`.
  *
  * IMPORTANT: This test intentionally does NOT fail on routing/intent mismatches.
  */
@@ -22,7 +23,12 @@ class GoldenSetReportTest {
         val entries = GoldenSetLoader.loadAll(goldenDir)
         assertTrue(entries.isNotEmpty(), "Expected golden set entries in $goldenDir")
 
-        val sidecarLabels = loadRouteLabels(goldenDir.resolve("golden_route_labels.json"))
+        val sidecarLabels = GoldenSetLoader.loadRouteLabels(goldenDir.resolve("golden_route_labels.json"))
+        assertEquals(
+            entries.size,
+            sidecarLabels.size,
+            "Expected every golden entry (${entries.size}) to have a {route, expectedOutcome} label (${sidecarLabels.size})",
+        )
 
         val mathPack = PipelineConfig.DEFAULT_MATH_PACK
         val tamilPack = PipelineConfig.DEFAULT_TAMIL_PACK
@@ -32,34 +38,50 @@ class GoldenSetReportTest {
         data class Row(
             val entry: GoldenEvalEntry,
             val expectedRouteLabel: String, // Route name or "UNLABELED"
+            val expectedOutcome: String, // Outcome name or "UNLABELED"
             val expectedIntent: Intent?,
             val result: PipelineResult,
             val routeMatched: Boolean?,
+            val outcomeMatched: Boolean?,
             val intentMatched: Boolean?,
         )
 
         val rows = entries.map { entry ->
             val activePack = if (entry.packId == tamilPack.id) tamilPack else mathPack
             val result = pipeline.run(entry.question, activePack, allPacks)
-            val expectedRouteLabel = sidecarLabels[entry.id] ?: "UNLABELED"
-            val routeMatched = if (expectedRouteLabel == "UNLABELED") {
+            val label = sidecarLabels[entry.id] ?: GoldenRouteLabel("UNLABELED", "UNLABELED")
+            val routeMatched = if (label.route == "UNLABELED") {
                 null
             } else {
-                result.debugTrace.route?.name == expectedRouteLabel
+                result.debugTrace.route?.name == label.route
+            }
+            val outcomeMatched = if (label.expectedOutcome == "UNLABELED") {
+                null
+            } else {
+                result.outcome.name == label.expectedOutcome
             }
             val expectedIntent = inferExpectedIntent(entry)
             val intentMatched = expectedIntent?.let { expected ->
                 result.debugTrace.intent == expected
             }
-            Row(entry, expectedRouteLabel, expectedIntent, result, routeMatched, intentMatched)
+            Row(
+                entry,
+                label.route,
+                label.expectedOutcome,
+                expectedIntent,
+                result,
+                routeMatched,
+                outcomeMatched,
+                intentMatched,
+            )
         }
 
         val bySource = rows.groupBy { it.entry.sourceFile }
         val byOutcome = rows.groupingBy { it.result.outcome.name }.eachCount()
         val byRoute = rows.groupingBy { it.result.debugTrace.route?.name ?: "(no route)" }.eachCount()
-        val byPredictedIntent = rows.groupingBy { it.result.debugTrace.intent?.name ?: "(short-circuit/refused)" }.eachCount()
 
-        val unlabeledCount = rows.count { it.expectedRouteLabel == "UNLABELED" }
+        val unlabeledRouteCount = rows.count { it.expectedRouteLabel == "UNLABELED" }
+        val unlabeledOutcomeCount = rows.count { it.expectedOutcome == "UNLABELED" }
         val labeledRouteRows = rows.filter { it.expectedRouteLabel != "UNLABELED" }
         val routeMatchedCount = labeledRouteRows.count { it.routeMatched == true }
         val routeAcc = if (labeledRouteRows.isNotEmpty()) {
@@ -72,92 +94,66 @@ class GoldenSetReportTest {
             Triple(lbl, ok to group.size, pct)
         }
 
-        val labeledIntentRows = rows.filter { it.expectedIntent != null }
-        val intentMatchedCount = labeledIntentRows.count { it.intentMatched == true }
-        val intentAcc = if (labeledIntentRows.isNotEmpty()) {
-            100.0 * intentMatchedCount / labeledIntentRows.size
-        } else 0.0
+        val tamilLookupRows = labeledRouteRows.filter { it.expectedRouteLabel == Route.TAMIL_LOOKUP.name }
+        val tamilLookupHits = tamilLookupRows.count { it.routeMatched == true }
+        val tamilLookupMisses = tamilLookupRows.filter { it.routeMatched == false }
 
-        val intentAccuracyByExpected = labeledIntentRows.groupBy { it.expectedIntent!! }.toSortedMap().map { (intent, group) ->
-            val ok = group.count { it.intentMatched == true }
-            val pct = if (group.isNotEmpty()) 100.0 * ok / group.size else 0.0
-            Triple(intent, ok to group.size, pct)
-        }
-
-        val flaggedOutcomes = setOf(
+        val unexpectedOutcomes = rows.filter { it.outcomeMatched == false }
+        val refusedOutcomes = setOf(
             PipelineOutcome.REFUSED_PROMPT_INJECTION,
             PipelineOutcome.REFUSED_OFF_TOPIC,
             PipelineOutcome.REFUSED_UNSAFE,
-            PipelineOutcome.MULTI_QUESTION,
-            PipelineOutcome.WRONG_RESOURCE,
         )
-        val flaggedRows = rows.filter { it.result.outcome in flaggedOutcomes }
+        val refusedRows = rows.filter { it.result.outcome in refusedOutcomes }
 
         val report = buildString {
-            appendLine("=== Golden Set Front-Pipeline Routing Report (Route-First) ===")
+            appendLine("=== Golden Set Front-Pipeline Routing Report (Single-Format Labels) ===")
             appendLine("Total questions evaluated: ${rows.size}")
             bySource.forEach { (file, list) -> appendLine("  - $file: ${list.size}") }
-            appendLine("UNLABELED route count: $unlabeledCount")
+            appendLine("UNLABELED route count: $unlabeledRouteCount/${rows.size}")
+            appendLine("UNLABELED expectedOutcome count: $unlabeledOutcomeCount/${rows.size}")
             appendLine()
 
-            appendLine("--- PRIMARY: Route Accuracy (labeled subset: ${labeledRouteRows.size} questions; EQUATION & CALCULATION -> MATH_ENGINE) ---")
+            appendLine("--- PRIMARY: Route Accuracy (labeled subset: ${labeledRouteRows.size}/${rows.size}) ---")
             appendLine("Overall ROUTE accuracy: $routeMatchedCount/${labeledRouteRows.size} (${fmt(routeAcc)}%)")
             for ((lbl, counts, pct) in routeAccuracyByExpected) {
                 appendLine("  $lbl: ${counts.first}/${counts.second} (${fmt(pct)}%)")
             }
             appendLine()
 
-            val routeMismatches = labeledRouteRows.filter { it.routeMatched == false }
-            appendLine("--- Route Mismatches (${routeMismatches.size}) ---")
-            for (r in routeMismatches) {
+            appendLine("--- TAMIL_LOOKUP Accuracy & Misses ($tamilLookupHits/${tamilLookupRows.size}) ---")
+            for (r in tamilLookupMisses) {
                 val got = r.result.debugTrace.route?.name ?: r.result.outcome.name
-                appendLine("  [${r.entry.id}] expectedRoute=${r.expectedRouteLabel} got=$got intent=${r.result.debugTrace.intent} | ${r.entry.question.take(110)}")
+                appendLine("  [${r.entry.id}] got=$got intent=${r.result.debugTrace.intent} | ${r.entry.question}")
             }
             appendLine()
 
-            appendLine("--- SECONDARY: Intent Accuracy (inferred subset: ${labeledIntentRows.size} questions) ---")
-            appendLine("Overall INTENT accuracy: $intentMatchedCount/${labeledIntentRows.size} (${fmt(intentAcc)}%)")
-            for ((intent, counts, pct) in intentAccuracyByExpected) {
-                appendLine("  ${intent.name}: ${counts.first}/${counts.second} (${fmt(pct)}%)")
+            appendLine("--- UNEXPECTED Outcomes (${unexpectedOutcomes.size}) ---")
+            for (r in unexpectedOutcomes.sortedBy { it.entry.id }) {
+                val reason = r.result.debugTrace.stageNotes.joinToString("; ").ifBlank { r.result.debugTrace.guardResult }
+                appendLine(
+                    "  [${r.entry.id}] expected=${r.expectedOutcome} got=${r.result.outcome} | " +
+                        "reason=$reason | ${r.entry.question}"
+                )
             }
             appendLine()
 
-            appendLine("--- Outcomes ---")
+            appendLine("--- All Refused Questions (full text, ${refusedRows.size}) ---")
+            for (r in refusedRows.sortedBy { it.result.outcome.name }) {
+                val reason = r.result.debugTrace.stageNotes.joinToString("; ").ifBlank { r.result.debugTrace.guardResult }
+                appendLine("  [${r.entry.id}] ${r.result.outcome} (expected=${r.expectedOutcome}) | reason=$reason | ${r.entry.question}")
+            }
+            appendLine()
+
+            appendLine("--- Actual Outcomes ---")
             byOutcome.entries.sortedByDescending { it.value }.forEach { (k, v) ->
                 appendLine("  $k: $v")
             }
             appendLine()
 
-            appendLine("--- Routes ---")
+            appendLine("--- Actual Routes ---")
             byRoute.entries.sortedByDescending { it.value }.forEach { (k, v) ->
                 appendLine("  $k: $v")
-            }
-            appendLine()
-
-            appendLine("--- Predicted Intents ---")
-            byPredictedIntent.entries.sortedByDescending { it.value }.forEach { (k, v) ->
-                appendLine("  $k: $v")
-            }
-            appendLine()
-
-            appendLine("--- Flagged Questions: Refused / MULTI_QUESTION / WRONG_RESOURCE (${flaggedRows.size}) ---")
-            for (r in flaggedRows.sortedBy { it.result.outcome.name }) {
-                val reason = r.result.debugTrace.stageNotes.joinToString("; ").ifBlank { r.result.debugTrace.guardResult }
-                appendLine("  [${r.entry.id}] ${r.result.outcome} | reason=$reason | type=${r.entry.rawType} | ${r.entry.question}")
-            }
-            appendLine()
-
-            appendLine("--- Per-Question Table ---")
-            for (r in rows) {
-                val intentStr = r.result.debugTrace.intent?.name ?: "-"
-                val routeStr = r.result.debugTrace.route?.name ?: "-"
-                val fbStr = r.result.debugTrace.fallbackReason?.name ?: "-"
-                appendLine(
-                    "${r.entry.id}\t${r.entry.sourceFile}\t${r.entry.rawType}\t" +
-                        "expectedRoute=${r.expectedRouteLabel}\toutcome=${r.result.outcome}\t" +
-                        "intent=$intentStr\troute=$routeStr\tfallback=$fbStr\t" +
-                        "q=${r.entry.question.replace("\n", " ")}"
-                )
             }
         }
 
@@ -165,27 +161,23 @@ class GoldenSetReportTest {
         Files.createDirectories(reportPath.parent)
         Files.writeString(reportPath, report, Charsets.UTF_8)
 
-        println("=== Golden Set Route-First Summary ===")
-        println("Total: ${rows.size} | Labeled routes: ${labeledRouteRows.size} | UNLABELED: $unlabeledCount")
-        println("PRIMARY Route accuracy: $routeMatchedCount/${labeledRouteRows.size} (${fmt(routeAcc)}%)")
-        for ((lbl, counts, pct) in routeAccuracyByExpected) {
-            println("  $lbl: ${counts.first}/${counts.second} (${fmt(pct)}%)")
+        println("=== Golden Set Summary ===")
+        println("Total: ${rows.size} | UNLABELED routes: $unlabeledRouteCount/${rows.size} | UNLABELED outcomes: $unlabeledOutcomeCount/${rows.size}")
+        println("Route accuracy: $routeMatchedCount/${labeledRouteRows.size} (${fmt(routeAcc)}%)")
+        println("TAMIL_LOOKUP: $tamilLookupHits/${tamilLookupRows.size} (misses: ${tamilLookupMisses.size})")
+        for (r in tamilLookupMisses) {
+            val got = r.result.debugTrace.route?.name ?: r.result.outcome.name
+            println("  MISS [${r.entry.id}] got=$got intent=${r.result.debugTrace.intent} | ${r.entry.question}")
         }
-        println("SECONDARY Intent accuracy: $intentMatchedCount/${labeledIntentRows.size} (${fmt(intentAcc)}%)")
-        println("Outcomes: $byOutcome")
-        println("Flagged (${flaggedRows.size}):")
-        for (r in flaggedRows.sortedBy { it.result.outcome.name }) {
-            val reason = r.result.debugTrace.stageNotes.joinToString("; ").ifBlank { r.result.debugTrace.guardResult }
-            println("  [${r.entry.id}] ${r.result.outcome} | $reason | ${r.entry.question}")
+        println("UNEXPECTED outcomes (${unexpectedOutcomes.size}):")
+        for (r in unexpectedOutcomes.sortedBy { it.entry.id }) {
+            println("  [${r.entry.id}] expected=${r.expectedOutcome} got=${r.result.outcome} | ${r.entry.question}")
+        }
+        println("Refused (${refusedRows.size}):")
+        for (r in refusedRows.sortedBy { it.result.outcome.name }) {
+            println("  [${r.entry.id}] ${r.result.outcome} (expected=${r.expectedOutcome}) | ${r.entry.question}")
         }
         println("Report written to: $reportPath")
-    }
-
-    private fun loadRouteLabels(path: Path): Map<String, String> {
-        if (!Files.exists(path)) return emptyMap()
-        val text = Files.readString(path, Charsets.UTF_8)
-        val entryRegex = Regex("\"([^\"]+)\"\\s*:\\s*\"([^\"]+)\"")
-        return entryRegex.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
     }
 
     private fun inferExpectedIntent(entry: GoldenEvalEntry): Intent? {

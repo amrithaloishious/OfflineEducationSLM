@@ -48,6 +48,11 @@ data class PipelineDebugTrace(
     val resourceCheckResult: String = "NOT_RUN",
     val evidenceChecked: Boolean = false,
     val route: Route? = null,
+    val routeChain: List<String> = emptyList(),
+    val lookupLane: String? = null,
+    val matchedEntryKeys: List<String> = emptyList(),
+    val lookupMs: Double? = null,
+    val lookupBudgetExceeded: Boolean? = null,
     val fallbackReason: FallbackReason? = null,
     val outcome: PipelineOutcome = PipelineOutcome.ROUTED,
     val mathTaskType: String? = null,
@@ -83,6 +88,11 @@ data class PipelineDebugTrace(
             append(ind).append("\"resourceCheckResult\":").append(sp).append(jsonString(resourceCheckResult)).append(',').append(nl)
             append(ind).append("\"evidenceChecked\":").append(sp).append(evidenceChecked).append(',').append(nl)
             append(ind).append("\"route\":").append(sp).append(route?.let { jsonString(it.name) } ?: "null").append(',').append(nl)
+            append(ind).append("\"routeChain\":").append(sp).append(jsonStringArray(routeChain)).append(',').append(nl)
+            append(ind).append("\"lookupLane\":").append(sp).append(lookupLane?.let { jsonString(it) } ?: "null").append(',').append(nl)
+            append(ind).append("\"matchedEntryKeys\":").append(sp).append(jsonStringArray(matchedEntryKeys)).append(',').append(nl)
+            append(ind).append("\"lookupMs\":").append(sp).append(lookupMs?.let { String.format(Locale.US, "%.3f", it) } ?: "null").append(',').append(nl)
+            append(ind).append("\"lookupBudgetExceeded\":").append(sp).append(lookupBudgetExceeded?.toString() ?: "null").append(',').append(nl)
             append(ind).append("\"fallbackReason\":").append(sp).append(fallbackReason?.let { jsonString(it.name) } ?: "null").append(',').append(nl)
             append(ind).append("\"outcome\":").append(sp).append(jsonString(outcome.name)).append(',').append(nl)
             append(ind).append("\"mathTaskType\":").append(sp).append(mathTaskType?.let { jsonString(it) } ?: "null").append(',').append(nl)

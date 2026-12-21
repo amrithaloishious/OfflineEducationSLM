@@ -66,21 +66,26 @@ fun ChatScreen(
     val context = LocalContext.current
     val tryAnywayClickedText = stringResource(R.string.debug_try_anyway_clicked)
     val installedPacks = remember(appServices) { appServices.getInstalledPackInfos() }
+    val hasInvalidPack = remember(appServices) { appServices.hasInvalidPack }
+    val packDiagnostics = remember(appServices) { appServices.packDiagnostics }
     val pipeline = remember(appServices) { appServices.createPipeline() }
 
-    var selectedPack by remember(installedPacks) { mutableStateOf(installedPacks.first()) }
+    var selectedPack by remember(installedPacks) {
+        mutableStateOf(installedPacks.firstOrNull())
+    }
     var question by remember { mutableStateOf("") }
     var showDebugPanel by remember { mutableStateOf(false) }
     var latestTrace by remember { mutableStateOf<PipelineDebugTrace?>(null) }
     val messages = remember { mutableStateListOf<PipelineChatEntry>() }
 
     fun submitQuery(rawQuery: String) {
+        val active = selectedPack ?: return
         val asked = rawQuery
         if (asked.isBlank()) return
         messages.add(PipelineChatEntry(text = asked.trim(), isUser = true))
         val result = pipeline.run(
             question = asked,
-            activePack = selectedPack,
+            activePack = active,
             installedPacks = installedPacks,
         )
         latestTrace = result.debugTrace
@@ -110,7 +115,10 @@ fun ChatScreen(
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
-                    text = stringResource(R.string.status_ready, selectedPack.subject),
+                    text = stringResource(
+                        R.string.status_ready,
+                        selectedPack?.subject ?: stringResource(R.string.no_packs_available),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -123,13 +131,29 @@ fun ChatScreen(
             }
         }
 
+        if (hasInvalidPack) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.invalid_pack_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(8.dp),
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         // Student-facing resource chips show readable subjects only (never internal pack IDs).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             installedPacks.forEach { pack ->
                 FilterChip(
-                    selected = pack.id == selectedPack.id,
+                    selected = pack.id == selectedPack?.id,
                     onClick = { selectedPack = pack },
                     label = { Text(pack.subject) },
                 )
@@ -139,6 +163,7 @@ fun ChatScreen(
         AnimatedVisibility(visible = showDebugPanel) {
             DebugTracePanel(
                 trace = latestTrace,
+                packDiagnostics = packDiagnostics,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
@@ -282,7 +307,13 @@ private fun AnswerCardView(
                 if (card != null && card.citations.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.citations_heading),
+                        text = stringResource(
+                            if (card.fallbackReason == FallbackReason.UNSUPPORTED_MATH) {
+                                R.string.similar_examples_heading
+                            } else {
+                                R.string.citations_heading
+                            }
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -342,6 +373,7 @@ private fun AnswerCardView(
 @Composable
 private fun DebugTracePanel(
     trace: PipelineDebugTrace?,
+    packDiagnostics: List<String>,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -355,6 +387,21 @@ private fun DebugTracePanel(
                 text = stringResource(R.string.debug_panel_title),
                 style = MaterialTheme.typography.titleSmall,
             )
+            if (packDiagnostics.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.debug_pack_status),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                packDiagnostics.forEach { line ->
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider()
+            }
             Spacer(modifier = Modifier.height(4.dp))
             if (trace == null) {
                 Text(
@@ -402,6 +449,24 @@ private fun DebugTracePanel(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (trace.routeChain.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.debug_route_chain, trace.routeChain.joinToString(" -> ")),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (trace.lookupLane != null || trace.lookupMs != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.debug_lookup,
+                            trace.lookupLane ?: "none",
+                            trace.lookupMs?.let { "%.2f".format(it) } ?: "0.00",
+                            trace.lookupBudgetExceeded?.toString() ?: "n/a",
+                            trace.matchedEntryKeys.ifEmpty { listOf("none") }.joinToString(", "),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (trace.mathTaskType != null || trace.mathVerificationMethod != null) {
                     Text(
                         text = stringResource(

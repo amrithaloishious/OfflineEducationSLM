@@ -11,6 +11,9 @@ import com.education.offlineslm.contracts.GenerationParams
 import com.education.offlineslm.contracts.Generator
 import com.education.offlineslm.contracts.ModelInitializationException
 import com.education.offlineslm.contracts.Token
+import com.education.offlineslm.pack.KeywordSimilarExamplesProvider
+import com.education.offlineslm.pack.PackLoadResult
+import com.education.offlineslm.pack.PackRepository
 import com.education.offlineslm.pipeline.PackInfo
 import com.education.offlineslm.pipeline.Pipeline
 import com.education.offlineslm.pipeline.PipelineConfig
@@ -19,6 +22,7 @@ import com.education.offlineslm.rag.ContractGeneratorBridge
 import com.education.offlineslm.rag.ContractRetrieverBridge
 import com.education.offlineslm.rag.HybridRetriever
 import com.education.offlineslm.rag.StubRetriever
+import com.education.offlineslm.tamil.TamilLookupStageImpl
 import com.offlineeducationslm.pack.PackLoader
 import contracts.AnswerService
 import kotlinx.coroutines.flow.Flow
@@ -111,30 +115,80 @@ class AppServices(context: Context) {
         }
     }
 
-    fun getInstalledPackInfos(): List<PackInfo> {
-        val packIds = packLoader.getAvailablePacks()
-        val mapped = packIds.map { id ->
-            val lower = id.lowercase()
-            when {
-                "tamil" in lower -> PipelineConfig.DEFAULT_TAMIL_PACK.copy(id = id)
-                "math" in lower -> PipelineConfig.DEFAULT_MATH_PACK.copy(id = id)
-                else -> PackInfo(
-                    id = id,
-                    subject = id.replace('_', ' ').replaceFirstChar { it.uppercase() },
-                    language = "en",
-                )
+    private val loadedRepositories = linkedMapOf<String, PackRepository>()
+    private val packLoadResults = mutableListOf<PackLoadResult>()
+    @Volatile
+    private var packsInitialized = false
+
+    val hasInvalidPack: Boolean
+        get() {
+            ensurePacksLoaded()
+            return packLoadResults.any { !it.isUsable }
+        }
+
+    val packDiagnostics: List<String>
+        get() {
+            ensurePacksLoaded()
+            return packLoadResults.flatMap { res ->
+                buildList {
+                    add("${res.sourceFileName}: ${res.status}")
+                    res.validation.errors.forEach { add("  ERROR: $it") }
+                    res.validation.warnings.forEach { add("  WARN: $it") }
+                }
             }
         }
-        return mapped.ifEmpty {
-            listOf(PipelineConfig.DEFAULT_MATH_PACK, PipelineConfig.DEFAULT_TAMIL_PACK)
+
+    @Synchronized
+    private fun ensurePacksLoaded() {
+        if (packsInitialized) return
+        loadedRepositories.clear()
+        packLoadResults.clear()
+        val preferred = packLoader.getPreferredAvailablePacks()
+        for (packId in preferred) {
+            val result = packLoader.openRepository(packId)
+            packLoadResults += result
+            if (result.isUsable) {
+                val meta = result.meta!!
+                loadedRepositories[meta.packId] = result.repository!!
+                result.validation.warnings.forEach { Log.w(TAG, "${result.sourceFileName}: $it") }
+            } else {
+                Log.e(TAG, "Pack rejected (${result.sourceFileName}): ${result.validation.errors}")
+            }
         }
+        packsInitialized = true
     }
 
     /**
-     * Creates the Phase 0/1 v3 front pipeline (no SLM/embedder loaded at startup).
+     * Returns [PackInfo] for all valid/adapted installed packs with `subjectKeywords` read directly
+     * from pack `meta` (no hardcoded keyword lists).
      */
-    fun createPipeline(config: PipelineConfig = PipelineConfig.DEFAULT): Pipeline =
-        Pipeline(config = config)
+    fun getInstalledPackInfos(): List<PackInfo> {
+        ensurePacksLoaded()
+        return loadedRepositories.values.map { it.meta.toPackInfo() }
+    }
+
+    /**
+     * Creates the v3 pipeline with deterministic MathEngine, TamilLookupStageImpl,
+     * and KeywordSimilarExamplesProvider (no SLM/embedder loaded at startup).
+     */
+    fun createPipeline(config: PipelineConfig = PipelineConfig.DEFAULT): Pipeline {
+        ensurePacksLoaded()
+        val similarProvider = KeywordSimilarExamplesProvider(
+            mathRepositoryProvider = {
+                loadedRepositories.values.firstOrNull { it.meta.toPackInfo().isMathPack }
+            },
+            config = config.tamilLookup,
+        )
+        val tamilLookup = TamilLookupStageImpl(
+            repositoryProvider = { pack -> loadedRepositories[pack.id] },
+            config = config.tamilLookup,
+        )
+        return Pipeline(
+            config = config,
+            similarExamplesProvider = similarProvider,
+            tamilLookup = tamilLookup,
+        )
+    }
 
     fun createAnswerService(): AnswerService {
         val availablePacks = packLoader.getAvailablePacks()

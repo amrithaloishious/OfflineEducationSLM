@@ -20,6 +20,15 @@ data class GoldenEvalEntry(
 )
 
 /**
+ * Single-format sidecar label from `golden_set/golden_route_labels.json`.
+ * Each entry is `{ "route": "<ROUTE|UNLABELED>", "expectedOutcome": "<OUTCOME|UNLABELED>" }`.
+ */
+data class GoldenRouteLabel(
+    val route: String,
+    val expectedOutcome: String,
+)
+
+/**
  * Loads existing golden question sets without modifying their format.
  * Reuses [eval.GoldenSet] for JSONL and adds Markdown parsing for the Math & Tamil eval docs.
  */
@@ -202,6 +211,29 @@ object GoldenSetLoader {
             )
         }
         return result
+    }
+
+    /**
+     * Loads the single-format `golden_route_labels.json` where every entry must be an object:
+     * `{ "route": "...", "expectedOutcome": "..." }`. No legacy string format is accepted.
+     */
+    fun loadRouteLabels(path: Path): Map<String, GoldenRouteLabel> {
+        require(Files.exists(path)) { "Golden route labels file not found: $path" }
+        val text = Files.readString(path, Charsets.UTF_8)
+        val entryRegex = Regex(
+            "\"([^\"]+)\"\\s*:\\s*\\{\\s*\"route\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"expectedOutcome\"\\s*:\\s*\"([^\"]+)\"\\s*\\}"
+        )
+        val parsed = linkedMapOf<String, GoldenRouteLabel>()
+        for (m in entryRegex.findAll(text)) {
+            parsed[m.groupValues[1]] = GoldenRouteLabel(
+                route = m.groupValues[2],
+                expectedOutcome = m.groupValues[3],
+            )
+        }
+        require(parsed.isNotEmpty()) {
+            "No valid {route, expectedOutcome} entries parsed from $path"
+        }
+        return parsed
     }
 
     private fun unescapeMarkdown(s: String): String = s

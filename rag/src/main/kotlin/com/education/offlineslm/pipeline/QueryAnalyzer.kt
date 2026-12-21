@@ -159,10 +159,9 @@ class QueryAnalyzer(
             return Intent.EQUATION to "equation_keyword"
         }
 
-        // 7. Calculation: arithmetic expression (digits + math symbol/operator word) or domain math keyword + digits.
-        val hasRealMathOp = normalizedMath.any { it in REAL_OPERATORS } ||
-            LOWER_TIMES_X.containsMatchIn(normalizedMath) ||
-            (hasMathSymbols && normalizedMath.contains('-'))
+        // 7. Calculation: requires a real math expression (operator between operands or equation),
+        // not a digit or hyphen inside a name such as "CRISPR-Cas9".
+        val hasRealMathOp = hasRealMathExpression(normalizedMath)
         if (hasDigits && hasRealMathOp && !hasTamil) {
             return Intent.CALCULATION to "digits_and_operator"
         }
@@ -248,7 +247,12 @@ class QueryAnalyzer(
         private val SPACES = Regex("\\s+")
         private val VARIABLE_REGEX = Regex("[a-z]")
         private val VAR_POWER_REGEX = Regex("\\b[a-z]\\s*\\^\\s*\\d+|[a-z][²³]|\\d+[a-z]\\b")
-        private val REAL_OPERATORS = setOf('+', '*', '/', '^', '%', '=')
+        private val BINARY_ADD_MUL_POW = Regex("(?<=[\\d)a-z])\\s*[+*×÷^]\\s*(?=[\\d(a-z−-])")
+        private val BINARY_DIV = Regex("(?<=\\d)\\s*/\\s*(?=[\\d(a-z])|(?<=[\\d)a-z])\\s*/\\s*(?=\\d)")
+        private val BINARY_MINUS = Regex("(?<=[\\d)])\\s*[-−–]\\s*(?=[\\d(])")
+        private val EQUATION_OP = Regex("(?<=[\\d)a-z])\\s*=\\s*(?=[\\d(a-z−-])")
+        private val PREFIX_ROOT = Regex("(?:[√∛]|\\bsqrt|\\bcbrt)\\s*[\\d(a-z]")
+        private val PERCENT_NUMBER = Regex("\\d\\s*%")
         private val LOWER_TIMES_X = Regex("(?<=[\\d)])\\s*[x×]\\s*(?=[\\d(])")
         private val WHAT_IS_SIMPLE_TERM = Regex("^what\\s+(?:is|are)\\s+(?:an?|the)?\\s*[a-z][a-z\\s'-]+$")
         private val EXPLICIT_CONCEPT_START = Regex(
@@ -258,6 +262,28 @@ class QueryAnalyzer(
             "(?:பக்கங்கள்|பக்கம்|pages?|pp\\.|p\\.)\\s*$",
             RegexOption.IGNORE_CASE,
         )
+
+        /**
+         * Returns true only when [text] contains an actual math expression — an operator between
+         * operands, an equation (`=`), a root (`√`), a numeric percentage (`%`), or numeric `x`/`×` —
+         * and NOT a digit or hyphen inside a name/identifier like `CRISPR-Cas9` or `COVID-19`.
+         */
+        fun hasRealMathExpression(text: String): Boolean {
+            val norm = ExpressionText.normalize(text).lowercase()
+            if (EQUATION_OP.containsMatchIn(norm)) return true
+            if (PREFIX_ROOT.containsMatchIn(norm)) return true
+            if (BINARY_ADD_MUL_POW.containsMatchIn(norm)) return true
+            if (BINARY_DIV.containsMatchIn(norm)) return true
+            if (LOWER_TIMES_X.containsMatchIn(norm)) return true
+            if (PERCENT_NUMBER.containsMatchIn(norm)) return true
+            val minusMatch = BINARY_MINUS.findAll(norm)
+            for (m in minusMatch) {
+                val idx = norm.indexOfAny(charArrayOf('-', '−', '–'), m.range.first)
+                if (idx >= 0 && norm[idx] == '–' && isPageRangeEnDash(norm, idx)) continue
+                return true
+            }
+            return false
+        }
 
         /**
          * Returns true when `text[index]` is an en-dash (`–`) sitting between digits

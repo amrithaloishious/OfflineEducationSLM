@@ -180,4 +180,37 @@ class ResourceCheckerAndRouterTest {
         assertTrue(json.contains("\"subjectHints\""))
         assertTrue(json.contains("\"resourceCheckResult\""))
     }
+
+    // ---- Part A regressions: hyphen/digit inside names must NOT trigger WRONG_RESOURCE ----
+
+    @Test
+    fun `hyphenated names like CRISPR-Cas9 do not trigger WRONG_RESOURCE in Tamil pack`() {
+        val cases = listOf(
+            "கிரிஸ்பர்-காஸ்9 (CRISPR-Cas9) மரபணு திருத்த முறை டிஎன்ஏ இழைகளை எவ்வாறு வெட்டுகிறது?",
+            "கோவிட்-19 (COVID-19) வைரஸ் எவ்வாறு பரவுகிறது?",
+            "டிசிபி மற்றும் யுடிபி (TCP/UDP) வேறுபாடு என்ன?",
+            "லித்தியம்-அயன் மின்கலம் எவ்வாறு செயல்படுகிறது?",
+        )
+        for (q in cases) {
+            val res = pipeline.run(q, tamilPack, installedPacks)
+            assertTrue(
+                res.outcome != PipelineOutcome.WRONG_RESOURCE,
+                "Expected no WRONG_RESOURCE for '$q', got ${res.outcome} (${res.debugTrace.resourceCheckResult})",
+            )
+        }
+    }
+
+    @Test
+    fun `real math expressions still trigger WRONG_RESOURCE in Tamil pack`() {
+        val mathCases = listOf(
+            "15 - 7",
+            "2x + 3 = 7",
+            "24 + 18 என்ன?",
+            "√144 மதிப்பு என்ன?",
+        )
+        for (q in mathCases) {
+            val res = pipeline.run(q, tamilPack, installedPacks)
+            assertEquals(PipelineOutcome.WRONG_RESOURCE, res.outcome, "Expected WRONG_RESOURCE for '$q'")
+        }
+    }
 }

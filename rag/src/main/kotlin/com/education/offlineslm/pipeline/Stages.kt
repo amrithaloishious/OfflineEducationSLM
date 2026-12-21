@@ -41,9 +41,20 @@ interface WordProblemStage {
     fun solve(request: RouteRequest): AnswerCard
 }
 
+/** Output from [TamilLookupStage] carrying internal lookup trace metadata and fall-through signal. */
+data class TamilLookupOutput(
+    val answerCard: AnswerCard,
+    val lookupLane: String? = null,
+    val matchedEntryKeys: List<String> = emptyList(),
+    val fallThroughToConcept: Boolean = false,
+    val lookupMs: Double? = null,
+)
+
 /** Page 3 Paths A & B: Tamil glossary/synonym lookup and lesson-fact table lookup (no SLM). */
 interface TamilLookupStage {
     fun lookup(request: RouteRequest): AnswerCard
+    fun lookupWithTrace(request: RouteRequest): TamilLookupOutput =
+        TamilLookupOutput(answerCard = lookup(request))
 }
 
 /** Page 3 Path C: Active-pack hybrid retrieval + gate + answer mode + output checks. */
@@ -65,6 +76,7 @@ interface PackEvidenceProvider {
 class DeterministicMathEngineStage(
     private val engine: MathEngine = MathEngine(),
     private val similarExamplesProvider: SimilarExamplesProvider = EmptySimilarExamplesProvider(),
+    private val maxSimilarExamples: Int = PipelineConfig.DEFAULT.tamilLookup.maxSimilarExamples,
 ) : MathEngineStage {
     override fun solve(request: RouteRequest): AnswerCard = solveWithTrace(request).answerCard
 
@@ -91,7 +103,7 @@ class DeterministicMathEngineStage(
                 answerCard = AnswerCard(
                     body = result.friendlyMessage,
                     steps = emptyList(),
-                    citations = similarExamplesProvider.findSimilar(request.question, limit = 2),
+                    citations = similarExamplesProvider.findSimilar(request.question, limit = maxSimilarExamples),
                     fallbackReason = FallbackReason.UNSUPPORTED_MATH,
                     tryAnywayAvailable = false,
                 ),

@@ -19,6 +19,12 @@
     <string name="debug_timings">Timings (ms): pre=%1$.2f  greet=%2$.2f  guard=%3$.2f  analyze=%4$.2f  res=%5$.2f  route=%6$.2f  total=%7$.2f</string>
     <string name="debug_math_task">Math task: %1$s  steps=%2$s  engine=%3$s ms</string>
     <string name="debug_math_verify">Math verify: %1$s  passed=%2$s  approx=%3$s</string>
+    <string name="debug_route_chain">Route chain: %1$s</string>
+    <string name="debug_lookup">Lookup: lane=%1$s  ms=%2$s  budgetExceeded=%3$s  keys=%4$s</string>
+    <string name="debug_pack_status">Packs:</string>
+    <string name="similar_examples_heading">Similar solved examples from your textbook</string>
+    <string name="invalid_pack_notice">One of your study packs couldn\'t be loaded because it is incomplete or damaged.</string>
+    <string name="no_packs_available">No valid study packs are currently loaded.</string>
     <string name="badge_approximate">Approximate</string>
     <string name="debug_try_anyway_clicked">Try anyway tapped. Generation is not implemented yet in Phase 0/1.</string>
 
@@ -34,7 +40,7 @@
     <!-- Student-facing fallback messages mapped from FallbackReason (no internal codes) -->
     <string name="fallback_wrong_resource">This looks like a %1$s question. Please switch to the %1$s resource.</string>
     <string name="fallback_wrong_resource_generic">This question seems to belong to a different resource. Please switch resources.</string>
-    <string name="fallback_not_covered">This topic isn\'t covered in this book.</string>
+    <string name="fallback_not_covered">This information isn\'t in this book.</string>
     <string name="fallback_unsupported_math">I can\'t solve this type of math problem yet.</string>
     <string name="fallback_uncertain">I found a few related passages, though I\'m not completely sure they answer your question.</string>
     <string name="fallback_answer_rejected">I couldn\'t verify an answer, so here are the relevant textbook passages instead.</string>

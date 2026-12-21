@@ -20,8 +20,8 @@ class ResourceChecker(
         val mathPack = installedPacks.firstOrNull { it.isMathPack } ?: PipelineConfig.DEFAULT_MATH_PACK
         val tamilPack = installedPacks.firstOrNull { it.isTamilPack } ?: PipelineConfig.DEFAULT_TAMIL_PACK
 
-        // Rule 1: Math symbols/expression inside the Tamil pack.
-        if (activePack.isTamilPack && isClearlyMathForTamilPack(analysis)) {
+        // Rule 1: Real math expression inside the Tamil pack (not incidental digits/hyphens like CRISPR-Cas9).
+        if (activePack.isTamilPack && isClearlyMathForTamilPack(question, analysis)) {
             val subjectName = mathPack.subject.ifBlank { config.defaultMathPackName }
             return ResourceCheckResult.WrongResource(
                 suggestedPack = mathPack,
@@ -78,14 +78,14 @@ class ResourceChecker(
         return ResourceCheckResult.FitsActivePack("fits_active_pack") to false
     }
 
-    private fun isClearlyMathForTamilPack(analysis: QueryAnalysis): Boolean {
+    private fun isClearlyMathForTamilPack(question: String, analysis: QueryAnalysis): Boolean {
+        val hasRealExpr = QueryAnalyzer.hasRealMathExpression(question)
         if (analysis.hasTamil) {
-            // Only flag as math in Tamil pack if there's an explicit math operator/equation expression
-            // rather than incidental numbers (like lesson/page numbers or Tamil question text).
-            return analysis.hasMathSymbols && analysis.hasDigits &&
+            // Require a real math expression (operator between operands or equation) AND math intent.
+            return hasRealExpr && analysis.hasDigits &&
                 analysis.intent in setOf(Intent.CALCULATION, Intent.EQUATION)
         }
-        return (analysis.hasMathSymbols && analysis.hasDigits) ||
+        return (hasRealExpr && analysis.hasDigits) ||
             analysis.intent in setOf(Intent.CALCULATION, Intent.EQUATION, Intent.WORD_PROBLEM)
     }
 }

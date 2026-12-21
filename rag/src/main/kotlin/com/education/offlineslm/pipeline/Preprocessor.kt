@@ -50,7 +50,10 @@ object PipelinePreprocessor {
             normalizedWithLines
         }
 
-        val segments = splitSegments(trimmedWithLines, config.segmentDelimiters)
+        val followUpRegexes = config.imperativeFollowUpPatterns.map {
+            Regex(it, RegexOption.IGNORE_CASE)
+        }
+        val segments = splitSegments(trimmedWithLines, config.segmentDelimiters, followUpRegexes)
 
         val cleaned = trimmedWithLines
             .replace('\n', ' ')
@@ -69,17 +72,23 @@ object PipelinePreprocessor {
     /**
      * Splits text on configured delimiters (`?`, `—`, newlines), keeping delimiter-less
      * non-empty meaningful segments (punctuation-only fragments dropped).
+     * Imperative follow-ups (e.g. "சான்றுடன் விளக்குக.") without their own `?` are
+     * merged back into the preceding segment so they do not trigger MULTI_QUESTION.
      */
-    private fun splitSegments(text: String, delimiters: Set<Char>): List<String> {
+    private fun splitSegments(
+        text: String,
+        delimiters: Set<Char>,
+        followUpRegexes: List<Regex>,
+    ): List<String> {
         if (text.isBlank()) return emptyList()
-        val segments = mutableListOf<String>()
+        val rawSegments = mutableListOf<Pair<String, Char?>>()
         val current = StringBuilder()
 
         for (ch in text) {
             if (ch in delimiters) {
                 val seg = current.toString().replace(MULTI_SPACE, " ").trim()
                 if (seg.isNotEmpty() && hasContent(seg)) {
-                    segments += seg
+                    rawSegments += seg to ch
                 }
                 current.setLength(0)
             } else {
@@ -88,9 +97,22 @@ object PipelinePreprocessor {
         }
         val tail = current.toString().replace(MULTI_SPACE, " ").trim()
         if (tail.isNotEmpty() && hasContent(tail)) {
-            segments += tail
+            rawSegments += tail to null
         }
-        return segments
+
+        val merged = mutableListOf<String>()
+        for ((seg, trailingDelim) in rawSegments) {
+            val isFollowUp = merged.isNotEmpty() &&
+                trailingDelim != '?' &&
+                followUpRegexes.any { it.matches(seg) }
+            if (isFollowUp) {
+                val prev = merged.removeAt(merged.lastIndex)
+                merged += "$prev? $seg"
+            } else {
+                merged += seg
+            }
+        }
+        return merged
     }
 
     private fun hasContent(segment: String): Boolean {
