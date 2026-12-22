@@ -113,10 +113,12 @@ class QueryAnalyzer(
         }
 
         // 3. Definition: requires a Tamil-script term (Page 3 path C is Tamil glossary/synonym lookup).
+        // Also treat a bare Tamil term (1-3 Tamil tokens, no question word, no digits/math) as DEFINITION.
         // English "Define..." or "What does ... state?" falls through to CONCEPT.
         if (hasTamil && (
                 matchesAnyPhrase(lower, config.definitionPhrasesTa) ||
-                    matchesAnyPhrase(lower, config.definitionPhrasesEn)
+                    matchesAnyPhrase(lower, config.definitionPhrasesEn) ||
+                    isBareTamilTerm(lower, hasDigits, hasMathSymbols)
                 )
         ) {
             return Intent.DEFINITION to "tamil_definition_phrase"
@@ -186,6 +188,15 @@ class QueryAnalyzer(
         }
 
         return Intent.CONCEPT to "default_concept"
+    }
+
+    private fun isBareTamilTerm(lower: String, hasDigits: Boolean, hasMathSymbols: Boolean): Boolean {
+        if (hasDigits || hasMathSymbols) return false
+        val tokens = lower.trimEnd('?', '.', '!', ' ').split(SPACES).filter { it.isNotBlank() }
+        if (tokens.isEmpty() || tokens.size > 3) return false
+        if (tokens.any { tok -> tok.none { it.code in 0x0B80..0x0BFF } }) return false
+        val questionWordsTa = setOf("என்ன", "யாது", "யார்", "எப்போது", "எங்கே", "ஏன்", "எவ்வாறு", "எத்தனை", "எது", "எவை")
+        return tokens.none { it in questionWordsTa }
     }
 
     private fun isExplicitConceptProofOrExplain(lower: String): Boolean {

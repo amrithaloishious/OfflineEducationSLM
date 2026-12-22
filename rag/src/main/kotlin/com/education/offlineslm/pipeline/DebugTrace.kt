@@ -86,9 +86,13 @@ data class ConceptRetrievalTrace(
     val gateVerdict: String = "",
     val gateReason: String = "",
     val chosenContextChunkIds: List<String> = emptyList(),
+    val chosenContextTokens: Int? = null,
     val answerMode: String = "NONE",
     val promptTokens: Int? = null,
     val rawSlmOutput: String? = null,
+    val slmStopReason: String? = null,
+    val slmGeneratedTokens: Int? = null,
+    val promptTruncated: Boolean = false,
     val outputCheckResults: List<String> = emptyList(),
     val timings: ConceptTimingsTrace = ConceptTimingsTrace(),
 ) {
@@ -208,6 +212,9 @@ data class PipelineDebugTrace(
     val mathEngineMs: Double? = null,
     val wordProblemTrace: WordProblemTrace? = null,
     val conceptTrace: ConceptRetrievalTrace? = null,
+    val bookMatch: String = "NONE",
+    val bookMatchScore: Double? = null,
+    val bookMatchChunkId: String? = null,
     val timings: StageTimings = StageTimings(),
     val stageNotes: List<String> = emptyList(),
 ) {

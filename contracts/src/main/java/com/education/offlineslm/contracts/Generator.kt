@@ -31,8 +31,20 @@ data class GenerationParams(
     val grammar: String? = null
 )
 
+enum class StopReason {
+    EOS,
+    MAX_TOKENS,
+    STOP_STRING,
+    GRAMMAR,
+    CANCEL,
+    ERROR,
+}
+
 data class Token(
-    val text: String
+    val text: String,
+    val isFinal: Boolean = false,
+    val stopReason: StopReason? = null,
+    val generatedTokens: Int? = null,
 )
 
 class GenerationOutOfMemoryException(

@@ -326,6 +326,8 @@ class AppServices(context: Context) {
                     firstTokenMs = firstTokenMs ?: totalMs,
                     totalMs = totalMs,
                     promptTokens = promptTokens,
+                    generatedTokens = generator.lastGeneratedTokens,
+                    stopReason = generator.lastStopReason.name,
                 )
             } finally {
                 onLoadingChanged(false)
@@ -385,6 +387,7 @@ class AppServices(context: Context) {
             wordProblemStage = wordProblemStage,
             tamilLookup = tamilLookup,
             conceptRetrieval = conceptRetrieval,
+            repositoryProvider = repoProvider,
         )
     }
 

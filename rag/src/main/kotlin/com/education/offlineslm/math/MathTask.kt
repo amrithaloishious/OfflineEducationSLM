@@ -486,6 +486,7 @@ sealed interface SolvedValue {
         val unit: String? = null,
         val label: String? = null,
         val isExact: Boolean = false,
+        val exactSurd: ExactSurd? = null,
     ) : SolvedValue
     data class FinanceValue(
         val isCompound: Boolean,

@@ -77,16 +77,29 @@ data class Citation(
 }
 
 /**
+ * A single textbook passage shown under "From the book" on an [AnswerCard].
+ */
+data class BookPassage(
+    val snippet: String,
+    val fullText: String,
+    val bestSentence: String = "",
+    val citation: Citation? = null,
+)
+
+/**
  * Student-facing answer payload returned by the pipeline and every route handler.
  */
 data class AnswerCard(
     val body: String,
     val steps: List<String> = emptyList(),
     val citations: List<Citation> = emptyList(),
+    val passages: List<BookPassage> = emptyList(),
     val fallbackReason: FallbackReason? = null,
     val tryAnywayAvailable: Boolean = false,
     val suggestedSubject: String? = null,
     val isApproximate: Boolean = false,
+    val canShowMore: Boolean = false,
+    val fullBody: String? = null,
 )
 
 /**

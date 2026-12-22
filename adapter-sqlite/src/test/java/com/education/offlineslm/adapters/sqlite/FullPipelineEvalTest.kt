@@ -109,6 +109,7 @@ class FullPipelineEvalTest {
                 evidenceProvider = evidenceProvider,
                 config = config,
             ),
+            repositoryProvider = repoProvider,
         )
 
         val goldenDir = repoRoot.resolve("golden_set")
@@ -153,7 +154,7 @@ class FullPipelineEvalTest {
 
             val chosenIds = concept?.chosenContextChunkIds.orEmpty()
             val chosenTexts = chosenIds.mapNotNull { cid -> activeRepo.getChunkById(cid)?.text }
-            val contextTokensUsed = chosenTexts.sumOf { slm.countTokens(it) }
+            val contextTokensUsed = concept?.chosenContextTokens ?: chosenTexts.sumOf { slm.countTokens(it) }
 
             val slmMetrics = slm.lastCallMetrics
             val ttftMs = slmMetrics?.firstTokenMs ?: concept?.timings?.slmFirstTokenMs
@@ -311,8 +312,35 @@ class LlamaServerConceptSlm(
         lastCallMetrics = null
     }
 
+    private val tokenizeEndpoint = endpoint.replace("/v1/chat/completions", "/tokenize")
+    private val tokCache = HashMap<String, Int>()
+
     override fun countTokens(text: String): Int {
         if (text.isEmpty()) return 0
+        tokCache[text]?.let { return it }
+        return try {
+            val payload = "{\"content\":${jstr(text)}}"
+            val req = HttpRequest.newBuilder()
+                .uri(URI.create(tokenizeEndpoint))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build()
+            val resp = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            if (resp.statusCode() == 200) {
+                val m = Regex("\"tokens\"\\s*:\\s*\\[([^\\]]*)]").find(resp.body())
+                val cnt = if (m == null || m.groupValues[1].isBlank()) 0 else m.groupValues[1].split(',').size
+                tokCache[text] = cnt
+                cnt
+            } else {
+                fallbackCount(text)
+            }
+        } catch (_: Throwable) {
+            fallbackCount(text)
+        }
+    }
+
+    private fun fallbackCount(text: String): Int {
         var ascii = 0
         var nonAscii = 0
         for (ch in text) {

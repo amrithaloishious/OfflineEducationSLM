@@ -63,7 +63,7 @@ object MathNormalizer {
         while (text.isNotEmpty() && text.last() in charArrayOf('?', '.')) {
             text = text.dropLast(1).trimEnd()
         }
-        if (text.endsWith('=') && text.count { it == '=' } == 1) {
+        if (text.endsWith('=')) {
             text = text.dropLast(1).trimEnd()
         }
 

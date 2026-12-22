@@ -69,7 +69,12 @@ object DomainMathVerifier {
                     is SolvedValue.ApproxDecimal -> {
                         val target = DomainMathHelpers.rationalToBigDecimal(task.value)
                         val raised = value.value.pow(n, mc)
-                        val ok = closeRelativeOrAbs(raised, target, tol)
+                        val approxOk = closeRelativeOrAbs(raised, target, tol)
+                        val surdOk = value.exactSurd?.let { s ->
+                            n == 2 && s.rational.isZero &&
+                                s.sqrtCoeff * s.sqrtCoeff * Rational.of(s.radicand) == task.value
+                        } ?: true
+                        val ok = approxOk && surdOk
                         VerificationResult("approx_root_power_back", ok, if (ok) "r^$n ≈ ${task.value} within tolerance" else "Mismatch: $raised vs $target")
                     }
                     else -> VerificationResult("root_type_check", false, "Unexpected value type for root")

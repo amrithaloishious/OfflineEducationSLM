@@ -100,12 +100,30 @@ object TamilDefinitionRoute {
             val hit = chunkHits.first()
             val lesson = hit.chunk.lessonId?.let { repository.getLessonById(it) }
             val citation = CitationBuilder.fromChunk(repository.meta, hit.chunk, lesson)
+            val sel = com.education.offlineslm.retrieval.BestSentenceSelector.select(
+                text = hit.chunk.text,
+                queryTerms = terms.ifEmpty { listOf(question) },
+                corpusTexts = chunkHits.map { it.chunk.text },
+                isGeneric = true,
+            )
+            val headline = if (sel.score >= PipelineConfig.DEFAULT.retrieval.headlineMinScore) {
+                sel.bestSentence
+            } else {
+                ""
+            }
+            val passage = com.education.offlineslm.pipeline.BookPassage(
+                snippet = sel.windowSnippet.ifBlank { hit.chunk.text.trim() },
+                fullText = hit.chunk.text.trim(),
+                bestSentence = sel.bestSentence,
+                citation = citation,
+            )
             val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000.0
             return TamilLookupOutput(
                 answerCard = AnswerCard(
-                    body = hit.bestSentence,
+                    body = headline,
                     steps = emptyList(),
                     citations = listOf(citation),
+                    passages = listOf(passage),
                     fallbackReason = null,
                     tryAnywayAvailable = false,
                 ),

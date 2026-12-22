@@ -139,9 +139,13 @@ class ConceptRetrievalStageImpl(
 
         fun makeTrace(
             chosenIds: List<String> = emptyList(),
+            chosenTokens: Int? = null,
             mode: AnswerMode = AnswerMode.NONE,
             promptTokens: Int? = null,
             rawSlm: String? = null,
+            stopReason: String? = null,
+            generatedTokens: Int? = null,
+            promptTruncated: Boolean = false,
             checks: List<String> = emptyList(),
             contextMs: Double = 0.0,
             firstTokMs: Double? = null,
@@ -186,9 +190,13 @@ class ConceptRetrievalStageImpl(
                 gateVerdict = gateEval.verdict.name,
                 gateReason = gateEval.reason,
                 chosenContextChunkIds = chosenIds,
+                chosenContextTokens = chosenTokens,
                 answerMode = mode.name,
                 promptTokens = promptTokens,
                 rawSlmOutput = rawSlm,
+                slmStopReason = stopReason,
+                slmGeneratedTokens = generatedTokens,
+                promptTruncated = promptTruncated,
                 outputCheckResults = checks,
                 timings = ConceptTimingsTrace(
                     embedMs = vectorOut.embedMs,
@@ -230,12 +238,16 @@ class ConceptRetrievalStageImpl(
             )
         }
 
-        // C5: Context Builder (top 2-3 clean chunks inside token budget, drop garbled/exercise)
+        // C5: Context Builder (top 2-3 clean chunks inside token budget, drop garbled/exercise/low-score)
         val ctxStart = System.nanoTime()
+        val queryTermsForSelect = (builtQuery.expandedTamilTerms + builtQuery.expandedEnglishTerms).distinct()
+        val isGenericQ = BestSentenceSelector.isGenericQuestion(request.question, request.analysis)
         val cleanContext = ConceptContextBuilder.build(
             fused = fused,
             config = config,
             tokenCounter = slm::countTokens,
+            queryTerms = queryTermsForSelect,
+            isGenericQuestion = isGenericQ,
         )
         val contextMs = elapsedMs(ctxStart)
 
@@ -252,7 +264,27 @@ class ConceptRetrievalStageImpl(
 
         val citations = buildCitations(repo, cleanContext)
         val chosenIds = cleanContext.map { it.chunk.chunkId }
-        val passages = formatPassages(cleanContext)
+        val chosenTokens = cleanContext.sumOf { slm.countTokens(it.chunk.text) }
+        val corpusTexts = cleanContext.map { it.chunk.text }
+        val bookPassages = cleanContext.map { cand ->
+            val lesson = cand.chunk.lessonId?.let { repo.getLessonById(it) }
+            val cit = CitationBuilder.fromChunk(repo.meta, cand.chunk, lesson)
+            val expandedFull = NeighbourExpander.expand(cand.chunk, repo, config.bookMatch.neighbourExpansionMaxChunks)
+            val sel = BestSentenceSelector.select(
+                text = cand.chunk.text,
+                queryTerms = queryTermsForSelect,
+                corpusTexts = corpusTexts,
+                isGeneric = isGenericQ,
+                config = config,
+            )
+            com.education.offlineslm.pipeline.BookPassage(
+                snippet = sel.windowSnippet.ifBlank { cand.chunk.text.trim() },
+                fullText = expandedFull,
+                bestSentence = sel.bestSentence,
+                citation = cit,
+            )
+        }
+        val passages = bookPassages.map { it.snippet }.filter { it.isNotEmpty() }
 
         // Gate UNCERTAIN without user tap -> return passages + tryAnywayAvailable (NO SLM CALL)
         if (gateEval.verdict == GateVerdict.UNCERTAIN && !forceGenerateOnUncertain) {
@@ -261,10 +293,11 @@ class ConceptRetrievalStageImpl(
                     body = config.defaultUncertainMessage,
                     steps = passages,
                     citations = citations,
+                    passages = bookPassages,
                     fallbackReason = FallbackReason.UNCERTAIN,
                     tryAnywayAvailable = true,
                 ),
-                trace = makeTrace(chosenIds = chosenIds, mode = AnswerMode.NONE, contextMs = contextMs),
+                trace = makeTrace(chosenIds = chosenIds, chosenTokens = chosenTokens, mode = AnswerMode.NONE, contextMs = contextMs),
             )
         }
 
@@ -284,6 +317,8 @@ class ConceptRetrievalStageImpl(
                 builtQuery = builtQuery,
                 contextChunks = cleanContext,
                 citations = citations,
+                bookPassages = bookPassages,
+                isGeneric = isGenericQ,
             )
             return ConceptStageOutput(
                 answerCard = extractive,
@@ -298,12 +333,27 @@ class ConceptRetrievalStageImpl(
 
         // Modes 1 & 2: SLM short English explanation + OutputValidator
         if (!slm.isAvailable) {
+            val topBest = bookPassages.firstOrNull()?.let { bp ->
+                BestSentenceSelector.select(
+                    text = bp.fullText,
+                    queryTerms = queryTermsForSelect,
+                    corpusTexts = corpusTexts,
+                    isGeneric = isGenericQ,
+                    config = config,
+                )
+            }
+            val headlineBody = if (topBest != null && topBest.score >= config.retrieval.headlineMinScore) {
+                topBest.bestSentence
+            } else {
+                ""
+            }
             return ConceptStageOutput(
                 answerCard = AnswerCard(
-                    body = config.defaultAnswerRejectedMessage,
+                    body = headlineBody,
                     steps = passages,
                     citations = citations,
-                    fallbackReason = FallbackReason.ANSWER_REJECTED,
+                    passages = bookPassages,
+                    fallbackReason = if (headlineBody.isEmpty()) FallbackReason.ANSWER_REJECTED else null,
                     tryAnywayAvailable = false,
                 ),
                 trace = makeTrace(
@@ -317,6 +367,9 @@ class ConceptRetrievalStageImpl(
 
         var promptTokens: Int? = null
         var rawOutput: String? = null
+        var stopReason: String? = null
+        var generatedTokens: Int? = null
+        var promptTruncated = false
         var firstTokMs: Double? = null
         var slmTotalMs: Double? = null
         var validationMs = 0.0
@@ -332,6 +385,14 @@ class ConceptRetrievalStageImpl(
                 tokenCounter = slm::countTokens,
                 retryFormatOnly = false,
             )
+            val estPromptTokens = slm.countTokens(slmRequest.systemPrompt) + slm.countTokens(slmRequest.userPrompt)
+            check(estPromptTokens + slmRequest.maxNewTokens <= config.tokenBudgets.maxContextTokens) {
+                "Prompt ($estPromptTokens) + maxNewTokens (${slmRequest.maxNewTokens}) exceeds n_ctx (${config.tokenBudgets.maxContextTokens})"
+            }
+            val rawChunksTokens = cleanContext.sumOf { slm.countTokens(it.chunk.text) }
+            if (rawChunksTokens > config.tokenBudgets.contextBudgetTokens) {
+                promptTruncated = true
+            }
             val genResult = slmMutex.withLock {
                 slm.generate(
                     request = slmRequest,
@@ -340,6 +401,8 @@ class ConceptRetrievalStageImpl(
             }
             promptTokens = genResult.promptTokens
             rawOutput = genResult.rawText
+            stopReason = genResult.stopReason
+            generatedTokens = genResult.generatedTokens
             firstTokMs = genResult.firstTokenMs
             slmTotalMs = genResult.totalMs
 
@@ -377,6 +440,8 @@ class ConceptRetrievalStageImpl(
                 }
                 promptTokens = retryResult.promptTokens
                 rawOutput = retryResult.rawText
+                stopReason = retryResult.stopReason
+                generatedTokens = retryResult.generatedTokens
                 slmTotalMs = genResult.totalMs + retryResult.totalMs
 
                 val vStart2 = System.nanoTime()
@@ -398,14 +463,20 @@ class ConceptRetrievalStageImpl(
                         body = rawOutput.trim(),
                         steps = emptyList(),
                         citations = citations,
+                        passages = bookPassages,
                         fallbackReason = null,
                         tryAnywayAvailable = false,
+                        canShowMore = (stopReason == "MAX_TOKENS" && bookPassages.isNotEmpty()),
                     ),
                     trace = makeTrace(
                         chosenIds = chosenIds,
+                        chosenTokens = chosenTokens,
                         mode = answerMode,
                         promptTokens = promptTokens,
                         rawSlm = rawOutput,
+                        stopReason = stopReason,
+                        generatedTokens = generatedTokens,
+                        promptTruncated = promptTruncated,
                         checks = checkResults,
                         contextMs = contextMs,
                         firstTokMs = firstTokMs,
@@ -416,12 +487,14 @@ class ConceptRetrievalStageImpl(
             }
 
             if (validation.isNotFound) {
+                val hasPassages = bookPassages.isNotEmpty()
                 return ConceptStageOutput(
                     answerCard = AnswerCard(
-                        body = config.defaultNotCoveredMessage,
+                        body = if (hasPassages) config.defaultAnswerRejectedMessage else config.defaultNotCoveredMessage,
                         steps = passages,
                         citations = citations,
-                        fallbackReason = FallbackReason.NOT_COVERED,
+                        passages = bookPassages,
+                        fallbackReason = if (hasPassages) FallbackReason.ANSWER_REJECTED else FallbackReason.NOT_COVERED,
                         tryAnywayAvailable = false,
                     ),
                     trace = makeTrace(
@@ -444,6 +517,7 @@ class ConceptRetrievalStageImpl(
                     body = config.defaultAnswerRejectedMessage,
                     steps = passages,
                     citations = citations,
+                    passages = bookPassages,
                     fallbackReason = FallbackReason.ANSWER_REJECTED,
                     tryAnywayAvailable = false,
                 ),
@@ -489,25 +563,34 @@ class ConceptRetrievalStageImpl(
         builtQuery: BuiltConceptQuery,
         contextChunks: List<FusedCandidate>,
         citations: List<Citation>,
+        bookPassages: List<com.education.offlineslm.pipeline.BookPassage>,
+        isGeneric: Boolean,
     ): AnswerCard {
-        val stemmedTerms = builtQuery.expandedTamilTerms
-            .flatMap { TamilKeywordSearch.tokenizeAndStem(it, config.tamilLookup, dropStopWords = false) }
-            .distinct()
+        val queryTerms = (builtQuery.expandedTamilTerms + builtQuery.expandedEnglishTerms).distinct()
+        val corpusTexts = contextChunks.map { it.chunk.text }
+
+        val scoredSentences = contextChunks.map { cand ->
+            BestSentenceSelector.select(
+                text = cand.chunk.text,
+                queryTerms = queryTerms,
+                corpusTexts = corpusTexts,
+                isGeneric = isGeneric,
+                config = config,
+            )
+        }
 
         val sentences = linkedSetOf<String>()
-        for (cand in contextChunks) {
+        for (sel in scoredSentences) {
             if (sentences.size >= config.retrieval.extractiveMaxSentences) break
-            val best = cand.bestSentence.takeIf { it.isNotBlank() }
-                ?: TamilKeywordSearch.extractBestSentence(cand.chunk.text, stemmedTerms, config.tamilLookup)
-            if (best.isNotBlank()) {
-                sentences += best.trim()
+            if (sel.score >= config.retrieval.headlineMinScore && sel.bestSentence.isNotBlank()) {
+                sentences += sel.bestSentence.trim()
             }
         }
 
         val body = if (sentences.isNotEmpty()) {
             sentences.joinToString("\n")
         } else {
-            contextChunks.first().chunk.text.trim()
+            ""
         }
 
         val glossSteps = builtQuery.matchedGlossaryEntries
@@ -524,6 +607,7 @@ class ConceptRetrievalStageImpl(
             body = body,
             steps = glossSteps,
             citations = citations,
+            passages = bookPassages,
             fallbackReason = null,
             tryAnywayAvailable = false,
         )

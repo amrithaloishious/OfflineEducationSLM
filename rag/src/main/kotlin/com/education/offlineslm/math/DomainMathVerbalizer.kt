@@ -42,7 +42,12 @@ object DomainMathVerbalizer {
             is SolvedValue.ApproxDecimal -> {
                 val numStr = DomainMathHelpers.formatDecimal(value.value, dp)
                 val unitPart = if (value.unit != null) " ${value.unit}" else ""
-                if (value.isExact) "$numStr$unitPart" else "approximately $numStr$unitPart"
+                when {
+                    value.exactSurd != null && !value.exactSurd.isPureRational ->
+                        "${value.exactSurd.formatExact()} ≈ $numStr$unitPart"
+                    value.isExact -> "$numStr$unitPart"
+                    else -> "approximately $numStr$unitPart"
+                }
             }
             is SolvedValue.FinanceValue -> {
                 val label = if (value.isCompound) "CI" else "SI"

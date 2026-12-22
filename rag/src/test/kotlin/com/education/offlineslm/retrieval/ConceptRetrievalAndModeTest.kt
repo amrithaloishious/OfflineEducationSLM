@@ -519,7 +519,7 @@ class ConceptRetrievalAndModeTest {
                 slm = slmM2Bad,
             )
         ).run("Explain hospitality in Tamil", tamilMeta.toPackInfo())
-        assertEquals(FallbackReason.NOT_COVERED, m2NotFound.answerCard.fallbackReason)
+        assertEquals(FallbackReason.ANSWER_REJECTED, m2NotFound.answerCard.fallbackReason)
         assertTrue(m2NotFound.answerCard.steps.any { it.contains("விருந்தோம்பல்") })
         assertTrue(m2NotFound.answerCard.citations.isNotEmpty())
 

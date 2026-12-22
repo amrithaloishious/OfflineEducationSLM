@@ -46,7 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import com.education.offlineslm.pipeline.AnswerCard
@@ -360,14 +364,72 @@ private fun AnswerCardView(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }
-                SelectionContainer {
-                    Text(
-                        text = body,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                var showFullBody by remember(card) { mutableStateOf(false) }
+                val displayBody = if (showFullBody && !card?.fullBody.isNullOrBlank()) {
+                    card!!.fullBody!!
+                } else {
+                    body
+                }
+                if (displayBody.isNotBlank()) {
+                    SelectionContainer {
+                        Text(
+                            text = displayBody,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                if (card != null && card.canShowMore && !card.fullBody.isNullOrBlank() && card.fullBody != body) {
+                    TextButton(onClick = { showFullBody = !showFullBody }) {
+                        Text(stringResource(if (showFullBody) R.string.action_show_less else R.string.action_show_more))
+                    }
                 }
 
-                if (card != null && card.steps.isNotEmpty()) {
+                if (card != null && card.passages.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.from_the_book_heading),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    card.passages.forEachIndexed { idx, passage ->
+                        var expanded by remember(passage) { mutableStateOf(false) }
+                        val textToShow = if (expanded) passage.fullText else passage.snippet
+                        val annotated = buildAnnotatedString {
+                            val best = passage.bestSentence
+                            val hitIdx = if (best.isNotBlank()) textToShow.indexOf(best) else -1
+                            if (hitIdx >= 0) {
+                                append(textToShow.substring(0, hitIdx))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                    append(best)
+                                }
+                                append(textToShow.substring(hitIdx + best.length))
+                            } else {
+                                append(textToShow)
+                            }
+                        }
+                        SelectionContainer {
+                            Text(
+                                text = annotated,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        passage.citation?.let { cit ->
+                            Text(
+                                text = cit.text,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (passage.fullText.length > passage.snippet.length) {
+                            TextButton(onClick = { expanded = !expanded }) {
+                                Text(stringResource(if (expanded) R.string.action_show_less else R.string.action_show_more))
+                            }
+                        }
+                        if (idx < card.passages.lastIndex) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                    }
+                } else if (card != null && card.steps.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.steps_heading),

@@ -35,6 +35,14 @@ class LlamaCppGenerator(
     private val stateLock = Any()
     private var nativeHandle: Long = 0L
 
+    @Volatile
+    var lastStopReason: com.education.offlineslm.contracts.StopReason = com.education.offlineslm.contracts.StopReason.EOS
+        private set
+
+    @Volatile
+    var lastGeneratedTokens: Int = 0
+        private set
+
     val isLoaded: Boolean
         get() = synchronized(stateLock) { nativeHandle != 0L }
 
@@ -120,6 +128,18 @@ class LlamaCppGenerator(
                 if (status != 0 && !cancelled.get()) {
                     throw IllegalStateException(describeNativeError(status))
                 }
+                val stopCode = backendProvider().lastStopReason(handle)
+                val genTokens = backendProvider().lastGeneratedTokens(handle)
+                lastStopReason = when {
+                    cancelled.get() -> com.education.offlineslm.contracts.StopReason.CANCEL
+                    stopCode == 1 -> com.education.offlineslm.contracts.StopReason.MAX_TOKENS
+                    stopCode == 2 -> com.education.offlineslm.contracts.StopReason.STOP_STRING
+                    stopCode == 3 -> com.education.offlineslm.contracts.StopReason.CANCEL
+                    stopCode == 4 -> com.education.offlineslm.contracts.StopReason.ERROR
+                    !params.grammar.isNullOrBlank() -> com.education.offlineslm.contracts.StopReason.GRAMMAR
+                    else -> com.education.offlineslm.contracts.StopReason.EOS
+                }
+                lastGeneratedTokens = genTokens
                 close()
             } catch (t: Throwable) {
                 close(t)

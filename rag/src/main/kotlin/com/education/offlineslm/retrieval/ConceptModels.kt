@@ -55,6 +55,8 @@ data class SlmGenerationResult(
     val firstTokenMs: Double,
     val totalMs: Double,
     val promptTokens: Int,
+    val generatedTokens: Int = 0,
+    val stopReason: String = "EOS",
 )
 
 object UnavailableConceptSlm : ConceptSlm {

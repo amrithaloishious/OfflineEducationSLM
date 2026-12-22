@@ -101,11 +101,28 @@ object DomainMathSolver {
                 } else {
                     val bd = DomainMathHelpers.rationalToBigDecimal(task.value)
                     val root = DomainMathHelpers.bigDecimalNthRoot(bd, n, DomainMathHelpers.MC_HIGH)
+                    val surd = if (n == 2 && task.value.signum > 0) {
+                        val combined = task.value.num.multiply(task.value.den)
+                        val (k, d) = Rational.simplifySqrt(combined)
+                        if (d > BigInteger.ONE) {
+                            ExactSurd(Rational.ZERO, Rational.of(k, task.value.den), d)
+                        } else {
+                            null
+                        }
+                    } else {
+                        null
+                    }
+                    val approxStr = DomainMathHelpers.formatDecimal(root, limits.decimalPlaces)
+                    val stepResult = if (surd != null) {
+                        "${surd.formatExact()} ≈ $approxStr"
+                    } else {
+                        "≈ $approxStr"
+                    }
                     addStep(
-                        "No exact rational $n-th root; compute via Newton's method",
-                        "≈ ${DomainMathHelpers.formatDecimal(root, limits.decimalPlaces)}",
+                        if (surd != null) "Simplify surd and compute decimal $n-th root" else "No exact rational $n-th root; compute via Newton's method",
+                        stepResult,
                     )
-                    SolvedValue.ApproxDecimal(root, isExact = false)
+                    SolvedValue.ApproxDecimal(root, isExact = false, exactSurd = surd)
                 }
             }
         }

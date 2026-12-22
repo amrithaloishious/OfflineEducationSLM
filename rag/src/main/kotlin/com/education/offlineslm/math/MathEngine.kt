@@ -1,8 +1,10 @@
 package com.education.offlineslm.math
 
+import com.education.offlineslm.pipeline.PipelineConfig
+
 /**
  * Deterministic exact Math Engine (Page 2, Path A — no SLM).
- * Pipeline: normalise -> strict parse -> exact solve (BigInteger) -> verify -> template verbalise.
+ * Pipeline: front-door extract -> normalise -> strict parse -> exact solve (BigInteger) -> verify -> template verbalise.
  *
  * Pure Kotlin, zero Android imports. Exposed API for Phase 7 word-problem reuse:
  * - [parse]
@@ -11,12 +13,16 @@ package com.education.offlineslm.math
  */
 class MathEngine(
     val limits: MathLimits = MathLimits(),
+    private val frontDoorConfig: PipelineConfig.MathFrontDoorConfig = PipelineConfig.DEFAULT.mathFrontDoor,
     private val parser: MathParser = MathParser(limits),
     private val solver: MathSolver = MathSolver(limits),
     private val verifier: MathVerifier = MathVerifier(limits),
     private val verbalizer: MathVerbalizer = MathVerbalizer(limits),
 ) {
-    fun parse(text: String): MathParseResult = parser.parse(text)
+    fun parse(text: String): MathParseResult {
+        val extracted = MathQueryExtractor.extract(text, parser, frontDoorConfig, limits)
+        return parser.parse(extracted.canonical)
+    }
 
     fun solve(task: Task, setupLine: String? = null): MathEngineResult {
         val start = System.nanoTime()
@@ -84,14 +90,25 @@ class MathEngine(
 
     fun solveText(text: String, setupLine: String? = null): MathEngineResult {
         val start = System.nanoTime()
-        return when (val parsed = parse(text)) {
+        val extracted = MathQueryExtractor.extract(text, parser, frontDoorConfig, limits)
+        return when (val parsed = parser.parse(extracted.canonical)) {
             is MathParseResult.Unsupported -> MathEngineResult.Unsupported(
                 reason = parsed.reason,
                 friendlyMessage = parsed.message,
                 engineMs = elapsedMs(start),
             )
             is MathParseResult.Parsed -> when (val res = solve(parsed.task, setupLine)) {
-                is MathEngineResult.Solved -> res.copy(engineMs = elapsedMs(start))
+                is MathEngineResult.Solved -> {
+                    val bodyWithReadAs = if (extracted.wasTransformed) {
+                        "I read this as: ${extracted.canonical}\n${res.verbalizedBody}"
+                    } else {
+                        res.verbalizedBody
+                    }
+                    res.copy(
+                        verbalizedBody = bodyWithReadAs,
+                        engineMs = elapsedMs(start),
+                    )
+                }
                 is MathEngineResult.Unsupported -> res.copy(engineMs = elapsedMs(start))
             }
         }

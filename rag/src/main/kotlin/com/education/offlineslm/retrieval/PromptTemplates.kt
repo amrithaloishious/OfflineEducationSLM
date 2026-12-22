@@ -49,7 +49,13 @@ object PromptTemplates {
             tokenCounter = tokenCounter,
         )
 
-        val contextBudget = config.tokenBudgets.contextBudgetTokens
+        val systemTokens = tokenCounter(systemPrompt)
+        val questionOverhead = tokenCounter("Textbook context:\n\nQuestion: ${question.trim()}\nAnswer in plain English (or reply NOT_FOUND):")
+        val maxPromptBudget = maxOf(64, config.tokenBudgets.maxContextTokens - config.tokenBudgets.conceptAnswerMaxTokens)
+        val contextBudget = minOf(
+            config.tokenBudgets.contextBudgetTokens,
+            maxOf(0, maxPromptBudget - systemTokens - questionOverhead),
+        )
         val contextBlock = buildString {
             var used = 0
             contextChunks.forEachIndexed { idx, cand ->
@@ -67,14 +73,15 @@ object PromptTemplates {
                     appendLine(chunk.text.trim())
                 }
                 val bodyTokens = tokenCounter(body)
-                if (used == 0 || used + bodyTokens <= contextBudget) {
-                    val trimmedBody = if (used == 0 && bodyTokens > contextBudget) {
-                        trimToTokenBudget(body, contextBudget, tokenCounter)
-                    } else {
-                        body
+                if (used + bodyTokens <= contextBudget) {
+                    append(body).appendLine()
+                    used += bodyTokens
+                } else if (used == 0 && contextBudget > 0) {
+                    val trimmedBody = trimToTokenBudget(body, contextBudget, tokenCounter)
+                    if (trimmedBody.isNotBlank()) {
+                        append(trimmedBody).appendLine()
+                        used += tokenCounter(trimmedBody)
                     }
-                    append(trimmedBody).appendLine()
-                    used += tokenCounter(trimmedBody)
                 }
             }
 

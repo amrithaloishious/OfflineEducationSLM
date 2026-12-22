@@ -16,6 +16,7 @@ data class PipelineConfig(
 
     // Deterministic Math Engine limits (Page 2)
     val mathLimits: MathLimits = MathLimits(),
+    val mathFrontDoor: MathFrontDoorConfig = MathFrontDoorConfig(),
 
     // Token budgets (used by retrieval & SLM phases)
     val tokenBudgets: TokenBudgets = TokenBudgets(),
@@ -42,6 +43,9 @@ data class PipelineConfig(
 
     // Phase 3 + 4: Tamil deterministic lookup, keyword search, and similar examples config
     val tamilLookup: TamilLookupConfig = TamilLookupConfig(),
+
+    // Book text exact/near matcher config (before intent routing)
+    val bookMatch: BookMatchConfig = BookMatchConfig(),
 
     // Phase 7: Word-problem setup (SLM call 1) + sanity checks
     val wordProblem: WordProblemConfig = WordProblemConfig(),
@@ -96,15 +100,16 @@ data class PipelineConfig(
     val defaultNotCoveredMessage: String = "This topic doesn't appear to be covered in this book.",
     val defaultUnsupportedMathMessage: String = "I can't solve this type of math problem yet.",
     val defaultUncertainMessage: String = "I found a few related passages, though I'm not completely sure they answer your question.",
-    val defaultAnswerRejectedMessage: String = "I couldn't verify a generated answer, so here are the relevant textbook passages instead.",
+    val defaultAnswerRejectedMessage: String = "I couldn't write a reliable answer, but these passages may help.",
     val defaultErrorMessage: String = "Something went wrong while answering your question. Please try again.",
 ) {
     data class TokenBudgets(
         val contextBudgetTokens: Int = 700,
         val wordProblemSetupMaxTokens: Int = 120,
-        val conceptAnswerMaxTokens: Int = 180,
+        val conceptAnswerMaxTokens: Int = 256,
         val mathRewriteMaxTokens: Int = 180,
         val systemPromptMaxTokens: Int = 200,
+        val maxContextTokens: Int = 2048,
     )
 
     data class RetrievalConfig(
@@ -118,6 +123,12 @@ data class PipelineConfig(
         val qaMinVectorScore: Float = 0.65f,
         val garbledReplacementCharMaxRatio: Double = 0.05,
         val garbledNonWordMaxRatio: Double = 0.45,
+        val headlineMinScore: Double = 0.35,
+        val minChunkSentenceScore: Double = 0.01,
+        val passageWindowRadius: Int = 1,
+        val definitionBoostPatternsEn: List<String> = listOf("is called", "is defined as", "means", "can be", "refers to"),
+        val definitionBoostPatternsTa: List<String> = listOf("என்பது", "எனப்படும்", "ஆகும்", "என்பன"),
+        val specificExamplePenaltyPatterns: List<String> = listOf("எ.கா", "எடுத்துக்காட்டு", "example", "வெண்பா", "நேரிசை", "இப்பாடலில்"),
         val garbledMinAlphaNumChars: Int = 20,
         val exerciseOnlyPrefixes: List<String> = DEFAULT_EXERCISE_ONLY_PREFIXES,
         val extractiveMaxSentences: Int = 3,
@@ -174,6 +185,14 @@ data class PipelineConfig(
         val checkStopWordsEn: Set<String> = DEFAULT_SEARCH_STOP_WORDS_EN,
     )
 
+    data class MathFrontDoorConfig(
+        val leadingWrappersEn: List<String> = DEFAULT_MATH_LEADING_WRAPPERS_EN,
+        val leadingWrappersTa: List<String> = DEFAULT_MATH_LEADING_WRAPPERS_TA,
+        val trailingWrappersEn: List<String> = DEFAULT_MATH_TRAILING_WRAPPERS_EN,
+        val trailingWrappersTa: List<String> = DEFAULT_MATH_TRAILING_WRAPPERS_TA,
+        val fillerWords: Set<String> = DEFAULT_MATH_FILLER_WORDS,
+    )
+
     data class WordProblemConfig(
         val allowTamilWordProblems: Boolean = false,
         val temperature: Float = 0.1f,
@@ -194,6 +213,15 @@ data class PipelineConfig(
         val systemPrompt: String = DEFAULT_WORD_PROBLEM_SYSTEM_PROMPT,
         val userPromptTemplate: String = DEFAULT_WORD_PROBLEM_USER_TEMPLATE,
         val gbnfGrammar: String = DEFAULT_WORD_PROBLEM_GBNF_GRAMMAR,
+    )
+
+    data class BookMatchConfig(
+        val minTokens: Int = 4,
+        val minChars: Int = 15,
+        val nearMatchMinSimilarity: Double = 0.82,
+        val candidateLimit: Int = 12,
+        val neighbourExpansionMaxChunks: Int = 2,
+        val exerciseMatchPrefixTemplate: String = "This question is in your textbook (%s)",
     )
 
     data class TamilLookupConfig(
@@ -666,6 +694,45 @@ data class PipelineConfig(
             eqline ::= expr "=" expr
             expr ::= [a-z0-9 +\-*/().]+
         """.trimIndent()
+
+        val DEFAULT_MATH_LEADING_WRAPPERS_EN: List<String> = listOf(
+            "please", "can you", "could you", "kindly", "tell me",
+            "what is the value of", "what's the value of", "what is the", "what's the",
+            "what is", "what's", "whats",
+            "find the value of", "find the", "find x,", "find x:", "find y,", "find y:",
+            "solve for x:", "solve for x,", "solve for y:", "solve for y,",
+            "solve for x", "solve for y",
+            "solve the equation:", "solve the equation", "solve the system:", "solve the system",
+            "calculate the", "compute the", "evaluate the",
+            "calculate", "compute", "evaluate", "determine", "work out", "simplify", "solve", "find",
+            "the value of", "value of",
+        )
+
+        val DEFAULT_MATH_LEADING_WRAPPERS_TA: List<String> = listOf(
+            "தயவுசெய்து", "கணக்கிடுக", "தீர்க்க", "தீர்வு காண்க", "மதிப்பு காண்க",
+            "சுருக்குக", "விடை காண்க", "என்பதன் மதிப்பு", "மதிப்பு", "காண்க",
+        )
+
+        val DEFAULT_MATH_TRAILING_WRAPPERS_EN: List<String> = listOf(
+            "please", "thanks", "thank you",
+            "using euclid's algorithm", "using euclid's division algorithm",
+            "using euclid algorithm", "using prime factorisation", "using prime factorization",
+            "by prime factorisation", "by prime factorization",
+        )
+
+        val DEFAULT_MATH_TRAILING_WRAPPERS_TA: List<String> = listOf(
+            "கணக்கிடுக", "தீர்க்க", "தீர்வு காண்க", "மதிப்பு காண்க", "சுருக்குக",
+            "விடை காண்க", "காண்க", "என்ன", "எவ்வளவு", "ஆகும்",
+        )
+
+        val DEFAULT_MATH_FILLER_WORDS: Set<String> = setOf(
+            "please", "can", "you", "could", "kindly", "tell", "me", "what", "is", "whats",
+            "the", "value", "of", "find", "calculate", "compute", "evaluate", "solve",
+            "simplify", "determine", "work", "out", "for", "equation", "expression",
+            "answer", "equals", "equal", "to", "a", "an", "in", "this", "given",
+            "கணக்கிடுக", "தீர்க்க", "தீர்வு", "மதிப்பு", "காண்க", "சுருக்குக", "விடை",
+            "என்ன", "எவ்வளவு", "ஆகும்", "என்பதன்", "தயவுசெய்து",
+        )
 
         // MUST be declared after all DEFAULT_* constants to avoid companion <clinit> nulls.
         val DEFAULT = PipelineConfig()

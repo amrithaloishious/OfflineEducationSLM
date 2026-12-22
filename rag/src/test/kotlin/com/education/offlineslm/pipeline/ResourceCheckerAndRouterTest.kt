@@ -147,7 +147,11 @@ class ResourceCheckerAndRouterTest {
             assertEquals(PipelineOutcome.ROUTED, res.outcome, "question: $q")
             assertEquals(expectedRoute, res.debugTrace.route, "question: $q")
             if (expectedRoute == Route.MATH_ENGINE) {
-                assertTrue(res.answerCard.body.startsWith("Answer:"), "question: $q, body: ${res.answerCard.body}")
+                assertTrue(
+                    res.answerCard.body.startsWith("Answer:") ||
+                        (res.answerCard.body.startsWith("I read this as:") && res.answerCard.body.contains("Answer:")),
+                    "question: $q, body: ${res.answerCard.body}",
+                )
                 assertEquals(true, res.debugTrace.mathVerificationPassed, "question: $q")
                 assertNotNull(res.debugTrace.mathTaskType, "question: $q")
                 assertNotNull(res.debugTrace.mathVerificationMethod, "question: $q")

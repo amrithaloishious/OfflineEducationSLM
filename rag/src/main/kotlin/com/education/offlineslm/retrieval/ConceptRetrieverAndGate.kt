@@ -480,9 +480,12 @@ object ConceptContextBuilder {
         fused: List<FusedCandidate>,
         config: PipelineConfig = PipelineConfig.DEFAULT,
         tokenCounter: (String) -> Int = UnavailableConceptSlm::countTokens,
+        queryTerms: List<String> = emptyList(),
+        isGenericQuestion: Boolean = false,
     ): List<FusedCandidate> {
         val maxChunks = config.retrieval.maxContextChunks
         val budget = config.tokenBudgets.contextBudgetTokens
+        val corpusTexts = fused.map { it.chunk.text }
         val selected = mutableListOf<FusedCandidate>()
         var usedTokens = 0
 
@@ -491,20 +494,92 @@ object ConceptContextBuilder {
             val chunk = cand.chunk
             if (chunk.chunkType == ChunkType.EXERCISE) continue
             if (isExerciseOnlyChunk(chunk, config.retrieval)) continue
-            if (isGarbledChunk(chunk.text, config.retrieval)) continue
+            val cleanedText = BestSentenceSelector.trimMidWordStart(chunk.text)
+            if (isGarbledChunk(cleanedText, config.retrieval)) continue
 
-            val chunkTokens = tokenCounter(chunk.text)
-            if (selected.isNotEmpty() && usedTokens + chunkTokens > budget) {
-                continue
+            val cleanedCand = if (cleanedText != chunk.text) {
+                cand.copy(chunk = chunk.copy(text = cleanedText))
+            } else {
+                cand
             }
-            // If even the first chunk slightly exceeds budget, still keep it unless empty,
-            // or trim gracefully in prompt construction; if token count is <= 0 skip.
-            if (chunkTokens <= 0) continue
-            selected += cand
+
+            // Drop chunks with ~0 best-sentence score when queryTerms are available,
+            // unless semantic vector score is already above the uncertain floor.
+            val scoredCand = if (queryTerms.isNotEmpty()) {
+                val sel = BestSentenceSelector.select(
+                    text = cleanedText,
+                    queryTerms = queryTerms,
+                    corpusTexts = corpusTexts,
+                    isGeneric = isGenericQuestion,
+                    config = config,
+                )
+                val hasStrongSemantic = cand.vectorScore != null &&
+                    cand.vectorScore >= config.gateThresholds.sameLangUncertainMinVector
+                if (sel.score < config.retrieval.minChunkSentenceScore && !hasStrongSemantic) continue
+                cleanedCand.copy(bestSentence = sel.bestSentence)
+            } else {
+                cleanedCand
+            }
+
+            val remainingBudget = budget - usedTokens
+            if (remainingBudget <= 0) break
+
+            var finalText = cleanedText
+            var chunkTokens = tokenCounter(finalText)
+            if (chunkTokens > remainingBudget) {
+                // Hard cap: truncate at a sentence boundary; never include an over-budget chunk whole.
+                finalText = truncateAtSentenceBoundary(finalText, remainingBudget, tokenCounter)
+                chunkTokens = tokenCounter(finalText)
+                if (finalText.isBlank() || chunkTokens <= 0 || chunkTokens > remainingBudget) {
+                    continue
+                }
+            }
+
+            val finalCand = if (finalText != scoredCand.chunk.text) {
+                scoredCand.copy(chunk = scoredCand.chunk.copy(text = finalText))
+            } else {
+                scoredCand
+            }
+            selected += finalCand
             usedTokens += chunkTokens
         }
 
         return selected
+    }
+
+    private fun truncateAtSentenceBoundary(
+        text: String,
+        maxTokens: Int,
+        tokenCounter: (String) -> Int,
+    ): String {
+        if (maxTokens <= 0) return ""
+        val sentences = BestSentenceSelector.splitSentences(text)
+        if (sentences.isEmpty()) return ""
+        val sb = StringBuilder()
+        for (sent in sentences) {
+            val candidate = if (sb.isEmpty()) sent else "${sb} $sent"
+            if (tokenCounter(candidate) <= maxTokens) {
+                if (sb.isNotEmpty()) sb.append(' ')
+                sb.append(sent)
+            } else {
+                break
+            }
+        }
+        if (sb.isNotEmpty()) return sb.toString().trim()
+
+        // Even the first sentence exceeds maxTokens -> trim at word boundary
+        val words = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val wSb = StringBuilder()
+        for (w in words) {
+            val candidate = if (wSb.isEmpty()) w else "${wSb} $w"
+            if (tokenCounter(candidate) <= maxTokens) {
+                if (wSb.isNotEmpty()) wSb.append(' ')
+                wSb.append(w)
+            } else {
+                break
+            }
+        }
+        return wSb.toString().trim()
     }
 
     fun isGarbledChunk(
@@ -536,6 +611,9 @@ object ConceptContextBuilder {
         if (total == 0) return true
         if (replacement.toDouble() / total > cfg.garbledReplacementCharMaxRatio) return true
         if (punctuationOrJunk.toDouble() / total > cfg.garbledNonWordMaxRatio) return true
+        // Detect garbled formula placeholders like "HCF(,,)" or runs of isolated symbols
+        if (Regex("\\(\\s*,+\\s*\\)|,{2,}").containsMatchIn(trimmed)) return true
+        if (Regex("[^\\p{L}\\p{N}\\s()\\[\\]]{4,}").containsMatchIn(trimmed)) return true
         return false
     }
 

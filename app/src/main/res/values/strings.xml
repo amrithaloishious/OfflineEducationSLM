@@ -8,6 +8,9 @@
     <string name="action_show_debug">Debug</string>
     <string name="action_hide_debug">Hide debug</string>
     <string name="steps_heading">Steps</string>
+    <string name="from_the_book_heading">From the book</string>
+    <string name="action_show_more">Show more</string>
+    <string name="action_show_less">Show less</string>
     <string name="citations_heading">Sources</string>
     <string name="debug_panel_title">Debug Trace</string>
     <string name="debug_empty">Ask a question to inspect intent, route, timings, and trace JSON.</string>
@@ -54,6 +57,6 @@
     <string name="fallback_unsupported_math">I can\'t solve this type of math problem yet.</string>
     <string name="fallback_word_problem_setup">I couldn\'t set this problem up reliably.</string>
     <string name="fallback_uncertain">I found a few related passages, though I\'m not completely sure they answer your question.</string>
-    <string name="fallback_answer_rejected">I couldn\'t verify an answer, so here are the relevant textbook passages instead.</string>
+    <string name="fallback_answer_rejected">I couldn\'t write a reliable answer, but these passages may help.</string>
     <string name="fallback_error">Something went wrong while answering your question. Please try again.</string>
 </resources>

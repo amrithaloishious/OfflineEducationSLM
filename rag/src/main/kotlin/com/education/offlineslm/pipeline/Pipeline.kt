@@ -1,6 +1,7 @@
 package com.education.offlineslm.pipeline
 
 import com.education.offlineslm.math.MathEngine
+import com.education.offlineslm.pack.PackRepository
 import kotlinx.coroutines.runBlocking
 import route.Router
 
@@ -24,13 +25,14 @@ class Pipeline(
     private val router: Router = Router(),
     private val similarExamplesProvider: SimilarExamplesProvider = EmptySimilarExamplesProvider(),
     private val mathEngine: MathEngineStage = DeterministicMathEngineStage(
-        engine = MathEngine(config.mathLimits),
+        engine = MathEngine(config.mathLimits, config.mathFrontDoor),
         similarExamplesProvider = similarExamplesProvider,
         maxSimilarExamples = config.tamilLookup.maxSimilarExamples,
     ),
     private val wordProblemStage: WordProblemStage = StubWordProblemStage(),
     private val tamilLookup: TamilLookupStage = StubTamilLookupStage(),
     private val conceptRetrieval: ConceptRetrievalStage = StubConceptRetrievalStage(),
+    private val repositoryProvider: (PackInfo) -> PackRepository? = { null },
 ) {
     fun run(
         question: String,
@@ -195,6 +197,62 @@ class Pipeline(
 
         val fitsReason = (resourceResult as ResourceCheckResult.FitsActivePack).reason
 
+        // Stage 4b: Exact / Near Textbook Text Matcher (active pack only, before intent routing)
+        val bookMatch = com.education.offlineslm.retrieval.BookTextMatcher.match(
+            question = pre.cleaned,
+            repository = repositoryProvider(activePack),
+            config = config,
+        )
+        if (bookMatch.matchType != com.education.offlineslm.retrieval.BookMatchType.NONE && !bookMatch.isExerciseOnly) {
+            notes += "BookTextMatcher ${bookMatch.matchType} (${bookMatch.chunk?.chunkId}, score=${bookMatch.score})"
+            val card = AnswerCard(
+                body = bookMatch.verbatimBody,
+                citations = listOfNotNull(bookMatch.citation),
+                passages = listOfNotNull(bookMatch.passage),
+            )
+            val cardWithExerciseBanner = if (
+            bookMatch.matchType != com.education.offlineslm.retrieval.BookMatchType.NONE &&
+            bookMatch.isExerciseOnly
+        ) {
+            val citText = bookMatch.citation?.text ?: activePack.subject
+            val banner = config.bookMatch.exerciseMatchPrefixTemplate.format(citText)
+            card.copy(body = if (card.body.isBlank()) banner else "$banner\n${card.body}")
+        } else {
+            card
+        }
+
+        val trace = PipelineDebugTrace(
+                originalInput = question,
+                cleanedInput = pre.cleaned,
+                segments = pre.segments,
+                truncated = pre.truncated,
+                activePackId = activePack.id,
+                installedPackIds = installedIds,
+                guardResult = "ALLOWED",
+                scriptSpans = analysis.scriptSpans,
+                intent = analysis.intent,
+                intentReason = analysis.intentReason,
+                subjectHints = analysis.subjectHints,
+                resourceCheckResult = fitsReason,
+                evidenceChecked = evidenceChecked,
+                route = null,
+                outcome = PipelineOutcome.ROUTED,
+                bookMatch = bookMatch.matchType.name,
+                bookMatchScore = bookMatch.score,
+                bookMatchChunkId = bookMatch.chunk?.chunkId,
+                timings = StageTimings(
+                    preprocessMs = preMs,
+                    greetingCheckMs = greetMs,
+                    inputGuardMs = guardMs,
+                    queryAnalysisMs = analysisMs,
+                    resourceCheckMs = resourceMs,
+                    totalMs = elapsedMs(totalStart),
+                ),
+                stageNotes = notes,
+            )
+            return PipelineResult(answerCard = card, debugTrace = trace, outcome = PipelineOutcome.ROUTED)
+        }
+
         // Stage 5: Router by intent -> stage handler (with fall-through support)
         val routeStart = System.nanoTime()
         val targetRoute = router.routeIntent(analysis.intent)
@@ -264,6 +322,17 @@ class Pipeline(
             PipelineOutcome.ROUTED
         }
 
+        val cardWithExerciseBanner = if (
+            bookMatch.matchType != com.education.offlineslm.retrieval.BookMatchType.NONE &&
+            bookMatch.isExerciseOnly
+        ) {
+            val citText = bookMatch.citation?.text ?: activePack.subject
+            val banner = config.bookMatch.exerciseMatchPrefixTemplate.format(citText)
+            card.copy(body = if (card.body.isBlank()) banner else "$banner\n${card.body}")
+        } else {
+            card
+        }
+
         val trace = PipelineDebugTrace(
             originalInput = question,
             cleanedInput = pre.cleaned,
@@ -294,6 +363,9 @@ class Pipeline(
             mathEngineMs = mathOutput?.engineMs,
             wordProblemTrace = wordProblemOutput?.trace,
             conceptTrace = conceptOutput?.trace,
+            bookMatch = bookMatch.matchType.name,
+            bookMatchScore = bookMatch.score.takeIf { bookMatch.matchType != com.education.offlineslm.retrieval.BookMatchType.NONE },
+            bookMatchChunkId = bookMatch.chunk?.chunkId,
             timings = StageTimings(
                 preprocessMs = preMs,
                 greetingCheckMs = greetMs,
@@ -307,7 +379,7 @@ class Pipeline(
         )
 
         return PipelineResult(
-            answerCard = card,
+            answerCard = cardWithExerciseBanner,
             debugTrace = trace,
             outcome = finalOutcome,
         )
