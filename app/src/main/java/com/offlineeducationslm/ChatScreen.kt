@@ -75,6 +75,8 @@ data class PipelineChatEntry(
 @Composable
 fun ChatScreen(
     appServices: AppServices,
+    selectedPackId: String? = null,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -89,8 +91,15 @@ fun ChatScreen(
         appServices.warmUpEmbedder()
     }
 
-    var selectedPack by remember(installedPacks) {
-        mutableStateOf(installedPacks.firstOrNull())
+    var selectedPack by remember(installedPacks, selectedPackId) {
+        val matched = if (!selectedPackId.isNullOrBlank()) {
+            installedPacks.firstOrNull {
+                it.id == selectedPackId || it.id.startsWith(selectedPackId)
+            }
+        } else {
+            null
+        }
+        mutableStateOf(matched ?: installedPacks.firstOrNull())
     }
     var question by remember { mutableStateOf("") }
     var showDebugPanel by remember { mutableStateOf(false) }
@@ -159,6 +168,11 @@ fun ChatScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                if (onBack != null) {
+                    TextButton(onClick = onBack) {
+                        Text("← Back to Subjects")
+                    }
+                }
                 Text(
                     text = stringResource(R.string.app_title),
                     style = MaterialTheme.typography.headlineSmall,

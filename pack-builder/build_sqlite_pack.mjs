@@ -12,43 +12,206 @@ const TAMIL_CRAWL_EXTRA =
   'C:/Users/mylam/.gemini/antigravity/brain/1844c9a7-b7aa-48df-b1a1-90114895e14a/.system_generated/steps/223/output.txt';
 const TAMIL_CH3_EXTRA =
   'C:/Users/mylam/.gemini/antigravity/brain/1844c9a7-b7aa-48df-b1a1-90114895e14a/.system_generated/steps/366/output.txt';
-const TAMIL_COMBINED_OUT = path.join(
-  WORKSPACE,
-  'modified_book_perfect_unicode_tamil.txt'
-);
-const MATH_COMBINED_OUT = path.join(
-  WORKSPACE,
-  'math_ch1_perfect_unicode.txt'
-);
-const TAMIL_EVAL_TXT = path.join(
-  WORKSPACE,
-  'tamil_eval_110_questions_and_answers.txt'
-);
-const MATH_EVAL_TXT = path.join(
-  WORKSPACE,
-  'math_eval_100_questions_and_answers.txt'
-);
-const TAMIL_SYN_TXT = path.join(
-  WORKSPACE,
-  'tamil_200_synonyms_and_meanings.txt'
-);
+
+const TAMIL_EVAL_TXT = path.join(WORKSPACE, 'tamil_eval_110_questions_and_answers.txt');
+const MATH_EVAL_TXT = path.join(WORKSPACE, 'math_eval_100_questions_and_answers.txt');
+const TAMIL_SYN_TXT = path.join(WORKSPACE, 'tamil_200_synonyms_and_meanings.txt');
+
+const TOKENIZER_PATH =
+  'C:/Users/mylam/.gemini/antigravity/brain/1844c9a7-b7aa-48df-b1a1-90114895e14a/scratch/OfflineEducationSLM/Inference/Granite/tokenizer.json';
 
 const EXTRACTED_DIR = path.join(WORKSPACE, 'extracted_text');
 const MATH_DIR = path.join(EXTRACTED_DIR, 'math');
 const TAMIL_DIR = path.join(EXTRACTED_DIR, 'tamil');
 const MATH_SQLITE_OUT = path.join(WORKSPACE, 'math_pack.sqlite');
 const TAMIL_SQLITE_OUT = path.join(WORKSPACE, 'tamil_pack.sqlite');
+const TAMIL_COMBINED_OUT = path.join(WORKSPACE, 'modified_book_perfect_unicode_tamil.txt');
+const MATH_COMBINED_OUT = path.join(WORKSPACE, 'math_ch1_perfect_unicode.txt');
 
-// Parameterized max chunk size & overlap (for Day 5 size comparison)
-const argSize = process.argv.find((a) => a.startsWith('--max-chunk-size='));
-const MAX_CHUNK_SIZE = argSize ? parseInt(argSize.split('=')[1], 10) : 1000;
-const argOverlap = process.argv.find((a) => a.startsWith('--chunk-overlap='));
-const CHUNK_OVERLAP = argOverlap ? parseInt(argOverlap.split('=')[1], 10) : 150;
+// CLI parameters (token-based!)
+const getArgNum = (name, def) => {
+  const a = process.argv.find((x) => x.startsWith(`--${name}=`));
+  return a ? parseInt(a.split('=')[1], 10) : def;
+};
+const TARGET_TOKENS = getArgNum('target-tokens', 180);
+const MAX_TOKENS = getArgNum('max-tokens', 235); // hard cap <= 240 so topK=3 fits in 600 tokens
 
-function normalizeText(s) {
-  return s.normalize('NFC').replace(/\s+/g, ' ').trim();
+// ---------------- Granite 97M R2 BPE Tokenizer ----------------
+function loadGraniteTokenizer(tokPath) {
+  const tok = JSON.parse(fs.readFileSync(tokPath, 'utf8'));
+  const merges = new Map();
+  (tok.model.merges || []).forEach((m, i) => {
+    merges.set(Array.isArray(m) ? m.join(' ') : m, i);
+  });
+  const bs = [...Array(94).keys()]
+    .map((i) => i + 33)
+    .concat(
+      [...Array(13).keys()].map((i) => i + 161),
+      [173],
+      [...Array(82).keys()].map((i) => i + 174)
+    );
+  let n = 0;
+  const byteMap = new Map();
+  for (let b = 0; b < 256; b++) {
+    if (bs.includes(b)) byteMap.set(b, String.fromCharCode(b));
+    else {
+      byteMap.set(b, String.fromCharCode(256 + n));
+      n++;
+    }
+  }
+  const cache = new Map();
+  function bpe(word) {
+    if (word.length <= 1) return word;
+    let pairs = [];
+    for (let i = 0; i < word.length - 1; i++) pairs.push([word[i], word[i + 1]]);
+    while (true) {
+      let best = null;
+      let bestRank = Infinity;
+      for (const [a, b] of pairs) {
+        const r = merges.get(`${a} ${b}`);
+        if (r !== undefined && r < bestRank) {
+          bestRank = r;
+          best = [a, b];
+        }
+      }
+      if (!best) break;
+      const [f, s] = best;
+      const nw = [];
+      let i = 0;
+      while (i < word.length) {
+        if (i < word.length - 1 && word[i] === f && word[i + 1] === s) {
+          nw.push(f + s);
+          i += 2;
+        } else {
+          nw.push(word[i]);
+          i += 1;
+        }
+      }
+      word = nw;
+      if (word.length === 1) break;
+      pairs = [];
+      for (let j = 0; j < word.length - 1; j++) pairs.push([word[j], word[j + 1]]);
+    }
+    return word;
+  }
+
+  return function countTokens(text) {
+    if (!text) return 0;
+    let total = 2; // CLS + SEP
+    const parts = text.match(/\S+|\s+/g) || [];
+    for (const p of parts) {
+      let cnt = cache.get(p);
+      if (cnt === undefined) {
+        const bytes = Buffer.from(p, 'utf8');
+        cnt = bpe([...bytes].map((b) => byteMap.get(b))).length;
+        cache.set(p, cnt);
+      }
+      total += cnt;
+    }
+    return total;
+  };
 }
 
+const countTokens = loadGraniteTokenizer(TOKENIZER_PATH);
+
+function normalizeText(s) {
+  return s.normalize('NFC').replace(/[ \t]+/g, ' ').trim();
+}
+
+// ---------------- Sentence & Grapheme Safe Splitting ----------------
+const sentSegEn = new Intl.Segmenter('en', { granularity: 'sentence' });
+const sentSegTa = new Intl.Segmenter('ta', { granularity: 'sentence' });
+const wordSeg = new Intl.Segmenter('en', { granularity: 'word' });
+
+function splitSentences(text, lang) {
+  const seg = lang === 'ta' ? sentSegTa : sentSegEn;
+  return Array.from(seg.segment(text))
+    .map((x) => x.segment.trim())
+    .filter(Boolean);
+}
+
+function splitLongSentenceByWords(sentence, lang, maxTok) {
+  const seg = new Intl.Segmenter(lang, { granularity: 'word' });
+  const words = Array.from(seg.segment(sentence)).map((x) => x.segment);
+  const out = [];
+  let buf = '';
+  for (const w of words) {
+    const candidate = buf + w;
+    if (buf.trim() && countTokens(candidate.trim()) > maxTok) {
+      out.push(buf.trim());
+      buf = w.trimStart();
+    } else {
+      buf = candidate;
+    }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out;
+}
+
+/**
+ * Cleanly pack paragraphs/sentences into chunks <= MAX_TOKENS.
+ * - Snaps to whole sentences (never mid-word or mid-grapheme)
+ * - Uses 1-sentence overlap ONLY when splitting inside a single long prose block
+ */
+function chunkProseBlocks(blocks, lang, { targetTokens = TARGET_TOKENS, maxTokens = MAX_TOKENS, overlapSentence = true } = {}) {
+  const units = [];
+  for (const blk of blocks) {
+    const cleanBlk = normalizeText(blk);
+    if (!cleanBlk) continue;
+    if (countTokens(cleanBlk) <= maxTokens) {
+      units.push(cleanBlk);
+    } else {
+      const sents = splitSentences(cleanBlk, lang);
+      for (const s of sents) {
+        if (countTokens(s) <= maxTokens) {
+          units.push(s);
+        } else {
+          units.push(...splitLongSentenceByWords(s, lang, maxTokens));
+        }
+      }
+    }
+  }
+
+  const chunks = [];
+  let cur = [];
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    const joined = cur.length ? `${cur.join('\n')}\n${u}` : u;
+    const tok = countTokens(joined);
+    if (cur.length > 0 && (tok > maxTokens || (tok > targetTokens && cur.length >= 2))) {
+      chunks.push(cur.join('\n').trim());
+      const last = cur[cur.length - 1];
+      // Overlap 1 sentence only if it fits cleanly and isn't huge
+      if (
+        overlapSentence &&
+        countTokens(last) <= 45 &&
+        countTokens(`${last}\n${u}`) <= maxTokens &&
+        !/^[a-z,.;:!?\u0B82\u0BBE-\u0BCD]/.test(last)
+      ) {
+        cur = [last, u];
+      } else {
+        cur = [u];
+      }
+    } else {
+      cur.push(u);
+    }
+  }
+  if (cur.length > 0) {
+    const tail = cur.join('\n').trim();
+    if (
+      chunks.length > 0 &&
+      countTokens(tail) < 40 &&
+      countTokens(`${chunks[chunks.length - 1]}\n${tail}`) <= maxTokens
+    ) {
+      chunks[chunks.length - 1] = `${chunks[chunks.length - 1]}\n${tail}`;
+    } else {
+      chunks.push(tail);
+    }
+  }
+  return chunks;
+}
+
+// ---------------- Math Extraction (Chapter-Merged, Clean Unicode) ----------------
 const PUA_MAP = {
   '\uF020': ' ',
   '\uF028': '(',
@@ -56,10 +219,10 @@ const PUA_MAP = {
   '\uF02B': '+',
   '\uF02D': '-',
   '\uF02E': '.',
-  '\uF031': '', // underbrace left
-  '\uF032': '', // underbrace mid
-  '\uF033': '', // underbrace right
-  '\uF034': '', // underbrace bar
+  '\uF031': '',
+  '\uF032': '',
+  '\uF033': '',
+  '\uF034': '',
   '\uF03D': '=',
   '\uF04D': '⋮',
   '\uF05B': '[',
@@ -92,11 +255,7 @@ const PUA_MAP = {
 
 function cleanMathPageText(raw, pageNum) {
   let s = raw.normalize('NFC');
-  // Replace Private-Use-Area Symbol/MT Extra glyphs with standard Unicode
-  s = s.replace(/[\uE000-\uF8FF]/g, (ch) =>
-    ch in PUA_MAP ? PUA_MAP[ch] : ' '
-  );
-  // Remove common NCERT running headers/footers & stray page numbers
+  s = s.replace(/[\uE000-\uF8FF]/g, (ch) => (ch in PUA_MAP ? PUA_MAP[ch] : ' '));
   s = s
     .replace(/\bReprint\s+20\d{2}-\d{2}\b/gi, '')
     .replace(/\bR\s*EAL\s+N\s*UMBERS\b/g, '')
@@ -105,6 +264,9 @@ function cleanMathPageText(raw, pageNum) {
     .replace(/\bM\s*ATHEMATICS\b/g, '')
     .replace(new RegExp(`^\\s*${pageNum}\\s+`), '')
     .replace(new RegExp(`\\s+${pageNum}\\s*$`), '')
+    .replace(/^\s*\d{1,2}\s+(?=\d+\.\d+\s)/, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\*?\s*Not from the examination point of view\.?/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
   return s;
@@ -116,27 +278,21 @@ function detectMathChapter(pageNum) {
   return { code: 'c05', name: 'Chapter 5: Arithmetic Progressions' };
 }
 
-function chunkTextBySize(text, maxSize, overlap = CHUNK_OVERLAP) {
-  if (text.length <= maxSize) return [text];
-  const chunks = [];
-  let start = 0;
-  while (start < text.length) {
-    let end = Math.min(start + maxSize, text.length);
-    if (end < text.length) {
-      let splitIdx = text.lastIndexOf('. ', end);
-      if (splitIdx <= start + maxSize * 0.4) {
-        splitIdx = text.lastIndexOf(' ', end);
-      }
-      if (splitIdx > start) end = splitIdx + 1;
-    }
-    const piece = text.slice(start, end).trim();
-    if (piece) chunks.push(piece);
-    if (end >= text.length) break;
-    const nextStart = Math.max(start + 1, end - overlap);
-    start = nextStart;
-  }
-  return chunks;
-}
+const MATH_SECTION_TITLES = [
+  ['1.1', '1.1 Introduction'],
+  ['1.2', '1.2 The Fundamental Theorem of Arithmetic'],
+  ['1.3', '1.3 Revisiting Irrational Numbers'],
+  ['1.4', '1.4 Summary'],
+  ['2.1', '2.1 Introduction'],
+  ['2.2', '2.2 Geometrical Meaning of the Zeroes of a Polynomial'],
+  ['2.3', '2.3 Relationship between Zeroes and Coefficients of a Polynomial'],
+  ['2.4', '2.4 Summary'],
+  ['5.1', '5.1 Introduction'],
+  ['5.2', '5.2 Arithmetic Progressions'],
+  ['5.3', '5.3 nth Term of an AP'],
+  ['5.4', '5.4 Sum of First n Terms of an AP'],
+  ['5.5', '5.5 Summary'],
+];
 
 async function extractMathPages() {
   fs.mkdirSync(MATH_DIR, { recursive: true });
@@ -163,70 +319,83 @@ async function extractMathPages() {
 }
 
 function buildMathChunks(pages) {
-  const chunks = [];
-  let currentSection = 'Introduction';
-  let secCounter = {};
-
+  // Group pages by chapter, then split by known section titles so problems/proofs stay intact across page breaks
+  const byChapter = new Map();
   for (const p of pages) {
-    // Detect section headings like "1.2 The Fundamental Theorem of Arithmetic"
-    const matches = [
-      ...p.text.matchAll(/\b(\d+\.\d+)\s+([A-Z][A-Za-z0-9\s,’'()-]{3,55}?)(?=\s+(?:In|For|Consider|Let|We|Now|You|Theorem|Example|EXERCISE|Note|Thus|So)\b|$)/g),
-    ];
+    if (!byChapter.has(p.chapter.code)) {
+      byChapter.set(p.chapter.code, { chapter: p.chapter, pages: [] });
+    }
+    byChapter.get(p.chapter.code).pages.push(p);
+  }
 
-    if (matches.length > 0) {
-      currentSection = `${matches[0][1]} ${matches[0][2].trim()}`;
+  const chunks = [];
+  for (const [chCode, group] of byChapter.entries()) {
+    const chNum = chCode.replace('c0', '');
+    const chSections = MATH_SECTION_TITLES.filter(([num]) => num.startsWith(`${chNum}.`));
+
+    // Build full chapter text with page markers
+    const tagged = group.pages.map((p) => ({ page: p.page, text: p.text }));
+    const mergedText = tagged.map((t) => `[PAGE:${t.page}] ${t.text}`).join(' ');
+
+    // Find section split positions
+    const splits = [];
+    for (const [, fullTitle] of chSections) {
+      const idx = mergedText.indexOf(fullTitle);
+      if (idx !== -1) splits.push({ idx, title: fullTitle });
+    }
+    splits.sort((a, b) => a.idx - b.idx);
+
+    const sections = [];
+    if (splits.length === 0) {
+      sections.push({ title: group.chapter.name, body: mergedText });
+    } else {
+      for (let i = 0; i < splits.length; i++) {
+        const start = splits[i].idx;
+        const end = i + 1 < splits.length ? splits[i + 1].idx : mergedText.length;
+        sections.push({ title: splits[i].title, body: mergedText.slice(start, end).trim() });
+      }
     }
 
-    const chKey = p.chapter.code;
-    secCounter[chKey] = (secCounter[chKey] || 0) + 1;
-    const secCode = `s${String(secCounter[chKey]).padStart(2, '0')}`;
-    const headingPath = `Class 10 Maths > ${p.chapter.name} > ${currentSection}`;
+    sections.forEach((sec, sIdx) => {
+      const pageMatches = [...sec.body.matchAll(/\[PAGE:(\d+)\]/g)].map((m) => parseInt(m[1], 10));
+      const startPage = pageMatches[0] || group.pages[0].page;
 
-    const parts = chunkTextBySize(p.text, MAX_CHUNK_SIZE);
-    parts.forEach((part, idx) => {
-      const partSuffix = parts.length > 1 ? `_p${idx + 1}` : '';
-      chunks.push({
-        chunk_id: `math10_${chKey}_${secCode}${partSuffix}`,
-        chapter: p.chapter.name,
-        section: currentSection,
-        heading_path: headingPath,
-        page: p.page,
-        content_language: 'en',
-        text: normalizeText(part),
+      // Split into semantic blocks at Example / Theorem / Solution / EXERCISE boundaries
+      const cleanSec = sec.body
+        .replace(/\[PAGE:\d+\]\s*/g, ' ')
+        .replace(/\s+(?=(?:Example\s+\d+|Solution\s*:|Theorem\s+\d+\.\d+|Proof\s*:|EXERCISE\s+\d+\.\d+))/g, '\n\n')
+        .trim();
+
+      const blocks = cleanSec.split(/\n\n+/);
+      const secChunks = chunkProseBlocks(blocks, 'en', { overlapSentence: true });
+
+      secChunks.forEach((part, pIdx) => {
+        const secCode = `s${String(sIdx + 1).padStart(2, '0')}`;
+        const partSuffix = secChunks.length > 1 ? `_p${pIdx + 1}` : '';
+        chunks.push({
+          chunk_id: `math10_${chCode}_${secCode}${partSuffix}`,
+          chapter: group.chapter.name,
+          section: sec.title,
+          heading_path: `Class 10 Maths > ${group.chapter.name} > ${sec.title} (Page ${startPage})`,
+          page: startPage,
+          content_language: 'en',
+          text: part,
+        });
       });
     });
   }
   return chunks;
 }
 
-// Exact page ranges in modified book.pdf (Pages 1–70) for each Class 10 Tamil lesson ID
+// ---------------- Tamil Extraction (Clean Paragraph & Heading Structure) ----------------
 const TAMIL_PDF_PAGE_RANGES = {
-  11801: [1, 1],
-  11802: [2, 3],
-  11803: [4, 7],
-  11804: [8, 9],
-  11805: [10, 13],
-  11806: [14, 16],
-  11807: [16, 18],
-  11808: [19, 21],
-  11809: [22, 22],
-  11810: [23, 27],
-  11811: [28, 28],
-  11812: [29, 30],
-  11813: [31, 34],
-  11814: [35, 37],
-  11815: [38, 40],
-  11816: [41, 44],
-  11817: [45, 45],
-  11818: [46, 50],
-  11819: [51, 52],
-  11820: [53, 54],
-  11821: [55, 57],
-  11822: [58, 60],
-  11823: [66, 70],
-  11824: [61, 65],
-  11825: [63, 65],
-  11826: [66, 70],
+  11801: [1, 1], 11802: [2, 3], 11803: [4, 7], 11804: [8, 9],
+  11805: [10, 13], 11806: [14, 16], 11807: [16, 18], 11808: [19, 21],
+  11809: [22, 22], 11810: [23, 27], 11811: [28, 28], 11812: [29, 30],
+  11813: [31, 34], 11814: [35, 37], 11815: [38, 40], 11816: [41, 44],
+  11817: [45, 45], 11818: [46, 50], 11819: [51, 52], 11820: [53, 54],
+  11821: [55, 57], 11822: [58, 60], 11823: [66, 70], 11824: [61, 65],
+  11825: [63, 65], 11826: [66, 70],
 };
 
 function interpolatePage(range, partIdx, totalParts) {
@@ -244,9 +413,23 @@ function cleanTamilMarkdownLine(line) {
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[\.\.\.\]/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t]+/g, ' ')
     .trim();
 }
+
+function isTamilBoilerplate(line) {
+  if (!line) return true;
+  if (/^(Prev Page|Next Page|Posted On|Home\s*\||Skip to content)/i.test(line)) return true;
+  if (/10th Tamil\s*:|Questions with Answers|Tamil Medium School Samacheer|தமிழ்நாடு பள்ளி சமச்சீர் புத்தகங்கள்/i.test(line)) return true;
+  if (/^10 ஆம் வகுப்பு தமிழ்\s*[:|]/i.test(line)) return true;
+  if (/^(இயல்\s*\d+\s*\|.*10th Tamil|கேள்விகள் மற்றும் பதில்கள்\s*-\s*இயல்)/i.test(line)) return true;
+  if (/^(Answer\.?|Question\s*\d*)$/i.test(line)) return true;
+  if (!/[\u0B80-\u0BFF]/.test(line)) return true;
+  return false;
+}
+
+const TAMIL_SUBHEADING_RE =
+  /^(?:நுழையும்\s*முன்|நூல்\s*வெளி|யார்\s*இவர்\??|தெரியுமா\??|சொல்லும்\s*பொருளும்:?|பாடலின்\s*பொருள்|இலக்கணக்?\s*குறிப்பு|பகுபத\s*உறுப்பிலக்கணம்|பலவுள்\s*தெரிக\.?|குறுவினா|சிறுவினா|நெடுவினா|கற்பவை\s*கற்றபின்)$/;
 
 function extractTamilChapters() {
   fs.mkdirSync(TAMIL_DIR, { recursive: true });
@@ -260,7 +443,6 @@ function extractTamilChapters() {
     const normUrl = r.url.replace(/\/+$/, '');
     const m = normUrl.match(/_(\d+)$/);
     const id = m ? parseInt(m[1], 10) : 999999;
-    // Chapters 1-3 (இயல் 1 - இயல் 3, matching modified book.pdf): IDs 11801..11826
     if (id < 11801 || id > 11826) continue;
     if (!/[\u0B80-\u0BFF]/.test(r.raw_content || '')) continue;
     const prev = byUrl.get(normUrl);
@@ -274,8 +456,7 @@ function extractTamilChapters() {
   const combinedSections = [];
 
   sorted.forEach((item, idx) => {
-    const chCode =
-      item.id <= 11808 ? 'c01' : item.id <= 11816 ? 'c02' : 'c03';
+    const chCode = item.id <= 11808 ? 'c01' : item.id <= 11816 ? 'c02' : 'c03';
     const chName =
       chCode === 'c01'
         ? 'இயல் 1: அமுத ஊற்று'
@@ -285,51 +466,79 @@ function extractTamilChapters() {
 
     const lines = item.raw_content.split(/\r?\n/);
     let sectionTitle = `பாடப்பகுதி ${idx + 1}`;
-    const cleanLines = [];
+    const subGroups = [{ subTitle: null, paras: [] }];
+    const allCleanParas = [];
 
     for (const raw of lines) {
       const t = raw.trim();
       if (!t) continue;
       if (/^(Related Articles|Comments|Leave a Reply|Tags:|Copyright|Post Views)/i.test(t)) break;
-      if (/^(Prev Page|Next Page|Posted On|Home\s*\||\* \[Prev|\* \[Next|\[Home\])/i.test(t)) continue;
 
       const hMatch = t.match(/^(#{1,4})\s+(.+)$/);
       if (hMatch) {
         const cleaned = cleanTamilMarkdownLine(hMatch[2]);
-        if (cleaned && /[\u0B80-\u0BFF]/.test(cleaned)) {
-          if (hMatch[1].length === 1) sectionTitle = cleaned;
-          else cleanLines.push(cleaned);
+        if (!isTamilBoilerplate(cleaned)) {
+          if (hMatch[1].length === 1) {
+            sectionTitle = cleaned;
+          } else {
+            subGroups.push({ subTitle: cleaned, paras: [cleaned] });
+            allCleanParas.push(cleaned);
+          }
         }
         continue;
       }
 
       const cleaned = cleanTamilMarkdownLine(t);
-      if (!cleaned) continue;
-      if (/^Home\s*\|/i.test(cleaned)) continue;
-      if (/தமிழ்நாடு பள்ளி சமச்சீர் புத்தகங்கள்/i.test(cleaned) && cleaned.length < 150) continue;
-      if (!/[\u0B80-\u0BFF]/.test(cleaned) && !/^(Question|Answer|\d+\.)/i.test(cleaned)) continue;
-      cleanLines.push(cleaned);
+      if (isTamilBoilerplate(cleaned)) continue;
+      allCleanParas.push(cleaned);
+
+      if (TAMIL_SUBHEADING_RE.test(cleaned)) {
+        subGroups.push({ subTitle: cleaned, paras: [cleaned] });
+      } else {
+        subGroups[subGroups.length - 1].paras.push(cleaned);
+      }
     }
 
-    const fullText = normalizeText(cleanLines.join(' '));
+    if (allCleanParas.length === 0) return;
+
     const fileName = `ta_${chCode}_${String(idx + 1).padStart(2, '0')}.txt`;
-    const fileContent = `# ${chName} > ${sectionTitle}\n\n${cleanLines.join('\n\n')}\n`;
+    const fileContent = `# ${chName} > ${sectionTitle}\n\n${allCleanParas.join('\n\n')}\n`;
     fs.writeFileSync(path.join(TAMIL_DIR, fileName), fileContent, 'utf8');
     combinedSections.push(fileContent);
 
-    const parts = chunkTextBySize(fullText, MAX_CHUNK_SIZE);
+    // Merge any heading-only subGroup (< 40 tokens) into the next subGroup so no orphan 10-token headings exist
+    for (let g = 0; g < subGroups.length - 1; g++) {
+      const sg = subGroups[g];
+      const txt = sg.paras.join('\n').trim();
+      if (sg.paras.length > 0 && countTokens(txt) < 40) {
+        subGroups[g + 1].paras = [...sg.paras, ...subGroups[g + 1].paras];
+        sg.paras = [];
+      }
+    }
+
+    // Chunk each subtopic independently (0 overlap across subheadings/sidebars)
+    const sectionChunks = [];
+    for (const sg of subGroups) {
+      if (sg.paras.length === 0) continue;
+      const parts = chunkProseBlocks(sg.paras, 'ta', { overlapSentence: true });
+      for (const part of parts) {
+        sectionChunks.push({ subTitle: sg.subTitle, text: part });
+      }
+    }
+
     const pageRange = TAMIL_PDF_PAGE_RANGES[item.id] || [1, 1];
-    parts.forEach((part, pIdx) => {
-      const partSuffix = parts.length > 1 ? `_p${pIdx + 1}` : '';
-      const pdfPage = interpolatePage(pageRange, pIdx, parts.length);
+    sectionChunks.forEach((sc, pIdx) => {
+      const partSuffix = sectionChunks.length > 1 ? `_p${pIdx + 1}` : '';
+      const pdfPage = interpolatePage(pageRange, pIdx, sectionChunks.length);
+      const subSuffix = sc.subTitle ? ` > ${sc.subTitle}` : '';
       chunks.push({
         chunk_id: `tamil10_${chCode}_s${String(idx + 1).padStart(2, '0')}${partSuffix}`,
         chapter: chName,
         section: sectionTitle,
-        heading_path: `Class 10 Tamil > ${chName} > ${sectionTitle} (Page ${pdfPage})`,
+        heading_path: `Class 10 Tamil > ${chName} > ${sectionTitle}${subSuffix} (Page ${pdfPage})`,
         page: pdfPage,
         content_language: 'ta',
-        text: part,
+        text: sc.text,
       });
     });
   });
@@ -338,6 +547,7 @@ function extractTamilChapters() {
   return chunks;
 }
 
+// ---------------- Atomic Q&A Chunking (Never Split Q from A) ----------------
 function inferEvalPdfPage(chapterTitle, lang) {
   if (lang === 'en') {
     if (/Chapter 1|Exercise 1\.1/i.test(chapterTitle)) return 5;
@@ -359,7 +569,6 @@ function inferEvalPdfPage(chapterTitle, lang) {
 function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
   if (!fs.existsSync(filePath)) return [];
   const raw = fs.readFileSync(filePath, 'utf8').normalize('NFC');
-  // Load Part 1 (Custom Q&A) and Part 2 (Book-Back Q&A); exclude Part 3 (Out-of-scope questions)
   const inScope = raw.split('PART 3:')[0];
   const sections = inScope.split(/^##\s+/m).slice(1);
   const chunks = [];
@@ -368,15 +577,45 @@ function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
     const lines = sec.split(/\r?\n/);
     const chapterTitle = (lines[0] || 'Q&A').trim();
     const pdfPage = inferEvalPdfPage(chapterTitle, lang);
-    const body = normalizeText(
-      lines
-        .slice(1)
-        .filter((l) => !/^=+$/.test(l.trim()) && !/^PART\s+\d+:/i.test(l.trim()))
-        .join(' ')
-    );
-    const parts = chunkTextBySize(body, MAX_CHUNK_SIZE);
-    parts.forEach((part, pIdx) => {
-      const partSuffix = parts.length > 1 ? `_p${pIdx + 1}` : '';
+
+    // Group into atomic Q+A pairs
+    const pairs = [];
+    let curQ = null;
+    for (const l of lines.slice(1)) {
+      const t = l.trim();
+      if (!t || /^=+$/.test(t) || /^PART\s+\d+:/i.test(t)) continue;
+      if (/^(?:Q|BB)\d+\.\s+/.test(t)) {
+        if (curQ) pairs.push(curQ);
+        curQ = t;
+      } else if (curQ) {
+        curQ += '\n' + t;
+      }
+    }
+    if (curQ) pairs.push(curQ);
+
+    // Pack 1-2 complete Q&A pairs per chunk <= MAX_TOKENS (0 overlap across Q&As)
+    const packed = [];
+    let buf = '';
+    for (const pair of pairs) {
+      if (countTokens(pair) > MAX_TOKENS) {
+        if (buf) {
+          packed.push(buf);
+          buf = '';
+        }
+        // Keep Question prefix if an exceptionally long single Q&A must split
+        const subParts = chunkProseBlocks([pair], lang, { overlapSentence: false });
+        packed.push(...subParts);
+      } else if (buf && countTokens(`${buf}\n\n${pair}`) > MAX_TOKENS) {
+        packed.push(buf);
+        buf = pair;
+      } else {
+        buf = buf ? `${buf}\n\n${pair}` : pair;
+      }
+    }
+    if (buf) packed.push(buf);
+
+    packed.forEach((part, pIdx) => {
+      const partSuffix = packed.length > 1 ? `_p${pIdx + 1}` : '';
       chunks.push({
         chunk_id: `${idPrefix}_s${String(sIdx + 1).padStart(2, '0')}${partSuffix}`,
         chapter: chapterTitle,
@@ -391,6 +630,7 @@ function extractEvalChunks(filePath, idPrefix, subjectLabel, lang) {
   return chunks;
 }
 
+// ---------------- Tamil Synonyms (Mini-Chunks of 2-3 Related Words) ----------------
 function extractTamilSynonyms(filePath) {
   if (!fs.existsSync(filePath)) return { chunks: [], entries: [] };
   const raw = fs.readFileSync(filePath, 'utf8').normalize('NFC');
@@ -409,35 +649,156 @@ function extractTamilSynonyms(filePath) {
   }
 
   const chunks = [];
-  let buf = '';
+  let buf = [];
   let idx = 1;
   const flush = () => {
-    if (!buf.trim()) return;
+    if (buf.length === 0) return;
     chunks.push({
-      chunk_id: `tamil10_syn_s${String(idx).padStart(2, '0')}`,
-      chapter: 'தமிழ் இணைச்சொற்கள் மற்றும் பொருள் (200 சொற்கள்)',
+      chunk_id: `tamil10_syn_s${String(idx).padStart(3, '0')}`,
+      chapter: 'தமிழ் இணைச்சொற்கள் மற்றும் பொருள் (250 சொற்கள்)',
       section: 'Synonyms & Meanings',
-      heading_path: 'Tamil Vocabulary > Synonyms & Meanings (200 Words)',
+      heading_path: 'Tamil Vocabulary > Synonyms & Meanings (250 Words)',
       page: idx,
       content_language: 'ta',
-      text: normalizeText(buf),
+      text: buf.join('\n').normalize('NFC'),
     });
     idx++;
-    buf = '';
+    buf = [];
   };
 
   for (const l of lines) {
-    if (buf.length + l.length + 1 > MAX_CHUNK_SIZE && buf.length > 0) {
+    const candidate = [...buf, l].join('\n');
+    // Max 3 words per mini-chunk and <= 180 tokens so embeddings stay sharp
+    if (buf.length >= 3 || (buf.length > 0 && countTokens(candidate) > 180)) {
       flush();
     }
-    buf += (buf ? ' ' : '') + l;
+    buf.push(l);
   }
   flush();
 
   return { chunks, entries };
 }
 
-function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = false, synEntries = [], queries = [] }) {
+// ---------------- Quality Gates ----------------
+function validateChunks(chunks, packName) {
+  const errors = [];
+  let maxTok = 0;
+  let totalTok = 0;
+
+  for (const c of chunks) {
+    const tok = countTokens(c.text);
+    totalTok += tok;
+    if (tok > maxTok) maxTok = tok;
+
+    if (tok > 240) {
+      errors.push(`${c.chunk_id}: exceeds 240 tokens (${tok})`);
+    }
+    if (/^[a-z]{2,}/.test(c.text)) {
+      errors.push(`${c.chunk_id}: starts with lowercase ASCII word: "${c.text.slice(0, 30)}"`);
+    }
+    if (/^[\u0B82\u0BBE-\u0BCD]/.test(c.text)) {
+      errors.push(`${c.chunk_id}: starts with Tamil combining mark: "${c.text.slice(0, 30)}"`);
+    }
+    if (/^(?:Answer|விடை)\b/.test(c.text)) {
+      errors.push(`${c.chunk_id}: starts with orphaned Answer/விடை`);
+    }
+    if (/(?:Q|BB)\d+\.\s*$/.test(c.text)) {
+      errors.push(`${c.chunk_id}: ends with orphaned Q/BB number`);
+    }
+    if (/10th Tamil\s*:|Questions with Answers|Reprint\s+20/i.test(c.text)) {
+      errors.push(`${c.chunk_id}: contains scraped boilerplate`);
+    }
+  }
+
+  const avgTok = Math.round((totalTok / chunks.length) * 10) / 10;
+  console.log(
+    `[Quality Gate: ${packName}] chunks=${chunks.length}, avg_tokens=${avgTok}, max_tokens=${maxTok}, failures=${errors.length}`
+  );
+  if (errors.length > 0) {
+    console.error('Sample errors:\n' + errors.slice(0, 10).join('\n'));
+    throw new Error(`Quality gate failed for ${packName} with ${errors.length} errors`);
+  }
+}
+
+// ---------------- Lesson Metadata (Lesson Name, Page Range, Author) ----------------
+const TAMIL_LESSON_META = [
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'அன்னை மொழியே', lesson_name: 'கவிதைப்பேழை: அன்னை மொழியே', author: 'பாவலரேறு பெருஞ்சித்திரனார்', page: 2, page_range: '2-3' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'தமிழ்ச்சொல் வளம்', lesson_name: 'உரைநடை: தமிழ்ச்சொல் வளம்', author: 'தேவநேயப் பாவாணர்', page: 4, page_range: '4-7' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'இரட்டுற மொழிதல்', lesson_name: 'கவிதைப்பேழை: இரட்டுற மொழிதல்', author: 'சந்தக்கவிமணி தமிழழகனார்', page: 8, page_range: '8-9' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'உரைநடையின் அணிநலன்கள்', lesson_name: 'துணைப்பாடம்: உரைநடையின் அணிநலன்கள்', author: 'எழில்முதல்வன் (மா. இராமலிங்கம்)', page: 10, page_range: '10-13' },
+  { chapter: 'இயல் 1: அமுத ஊற்று', match: 'எழுத்து, சொல்', lesson_name: 'இலக்கணம்: எழுத்து, சொல்', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 14, page_range: '14-16' },
+
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'கேட்கிறதா என் குரல்', lesson_name: 'உரைநடை: கேட்கிறதா என் குரல்!', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 23, page_range: '23-27' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'காற்றே வா', lesson_name: 'கவிதைப்பேழை: காற்றே வா!', author: 'மகாகவி பாரதியார்', page: 28, page_range: '28' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'முல்லைப்பாட்டு', lesson_name: 'கவிதைப்பேழை: முல்லைப்பாட்டு', author: 'நப்பூதனார்', page: 29, page_range: '29-30' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'புயலிலே ஒரு தோணி', lesson_name: 'துணைப்பாடம்: புயலிலே ஒரு தோணி', author: 'ப. சிங்காரம்', page: 31, page_range: '31-34' },
+  { chapter: 'இயல் 2: உயிரின் ஓசை', match: 'தொகைநிலைத் தொடர்கள்', lesson_name: 'இலக்கணம்: தொகைநிலைத் தொடர்கள்', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 35, page_range: '35-37' },
+
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'விருந்து போற்றுதும்', lesson_name: 'உரைநடை: விருந்து போற்றுதும்!', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 46, page_range: '46-50' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'காசிக்காண்டம்', lesson_name: 'கவிதைப்பேழை: காசிக்காண்டம்', author: 'அதிவீரராம பாண்டியர்', page: 51, page_range: '51-52' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'மலைபடுகடாம்', lesson_name: 'கவிதைப்பேழை: மலைபடுகடாம்', author: 'பெருங்கௌசிகனார்', page: 53, page_range: '53-54' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'கோபல்லபுரத்து மக்கள்', lesson_name: 'துணைப்பாடம்: கோபல்லபுரத்து மக்கள்', author: 'கி. ராஜநாராயணன்', page: 55, page_range: '55-57' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'தொகாநிலைத் தொடர்கள்', lesson_name: 'இலக்கணம்: தொகாநிலைத் தொடர்கள்', author: 'தமிழ்நாடு பாடநூல் கழகம்', page: 58, page_range: '58-60' },
+  { chapter: 'இயல் 3: கூட்டாஞ்சோறு', match: 'திருக்குறள்', lesson_name: 'வாழ்வியல்: திருக்குறள்', author: 'திருவள்ளுவர்', page: 66, page_range: '66-70' },
+];
+
+const MATH_LESSON_META = [
+  { chapter: 'Chapter 1: Real Numbers', match: 'Chapter 1: Real Numbers', lesson_name: 'Real Numbers (1.1 Introduction, 1.2 Fundamental Theorem of Arithmetic, 1.3 Revisiting Irrational Numbers, 1.4 Summary)', author: 'NCERT (National Council of Educational Research and Training)', page: 1, page_range: '1-9' },
+  { chapter: 'Chapter 2: Polynomials', match: 'Chapter 2: Polynomials', lesson_name: 'Polynomials (2.1 Introduction, 2.2 Geometrical Meaning of Zeroes, 2.3 Relationship between Zeroes and Coefficients, 2.4 Summary)', author: 'NCERT (National Council of Educational Research and Training)', page: 10, page_range: '10-23' },
+  { chapter: 'Chapter 5: Arithmetic Progressions', match: 'Chapter 5: Arithmetic Progressions', lesson_name: 'Arithmetic Progressions (5.1 Introduction, 5.2 Arithmetic Progressions, 5.4 Sum of First n Terms, 5.5 Summary)', author: 'NCERT (National Council of Educational Research and Training)', page: 24, page_range: '24-47' },
+];
+
+function lookupMeta(c, metaList) {
+  const sec = c.section || '';
+  const ch = c.chapter || '';
+  for (const m of metaList) {
+    if (sec.includes(m.match) || ch.includes(m.match)) {
+      return { lesson_name: m.lesson_name, author: m.author, page_range: m.page_range };
+    }
+  }
+  return {
+    lesson_name: sec || ch,
+    author: c.content_language === 'ta' ? 'தமிழ்நாடு பாடநூல் கழகம்' : 'NCERT',
+    page_range: String(c.page || 1),
+  };
+}
+
+function buildMetaChunks(metaList, prefix, headingBase, lang) {
+  const chunks = [];
+  for (let i = 0; i < metaList.length; i++) {
+    const m = metaList[i];
+    const text =
+      lang === 'ta'
+        ? `பாடம் (Lesson): ${m.lesson_name}\nஇயல்: ${m.chapter}\nஆசிரியர் (Author): ${m.author}\nபக்க எண் (Page): ${m.page_range}`
+        : `Chapter / Lesson: ${m.chapter} — ${m.lesson_name}\nAuthor / Publisher: ${m.author}\nPage Number: ${m.page_range}`;
+    chunks.push({
+      chunk_id: `${prefix}_${String(i + 1).padStart(2, '0')}`,
+      chapter: m.chapter,
+      section: lang === 'ta' ? 'பாடம், ஆசிரியர், பக்க எண்' : 'Lesson, Author & Page',
+      heading_path: `${headingBase} > ${m.chapter} > ${m.lesson_name} (Page ${m.page_range})`,
+      page: m.page,
+      page_range: m.page_range,
+      lesson_name: m.lesson_name,
+      author: m.author,
+      content_language: lang,
+      text,
+    });
+  }
+  return chunks;
+}
+
+// ---------------- SQLite Writer ----------------
+function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = false, synEntries = [], queries = [], metaList = [] }) {
+  for (const c of allChunks) {
+    if (!c.author || !c.lesson_name || !c.page_range) {
+      const m = lookupMeta(c, metaList);
+      c.author = c.author || m.author;
+      c.lesson_name = c.lesson_name || m.lesson_name;
+      c.page_range = c.page_range || m.page_range;
+    }
+  }
+  validateChunks(allChunks, path.basename(outPath));
+
   if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
   const db = new DatabaseSync(outPath);
 
@@ -446,14 +807,28 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
       chunk_id TEXT PRIMARY KEY,
       chapter TEXT,
       section TEXT,
+      lesson_name TEXT,
+      author TEXT,
       heading_path TEXT,
       page INTEGER,
+      page_range TEXT,
       content_language TEXT,
       text TEXT
+    );
+    CREATE TABLE lesson_index(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      chapter TEXT,
+      lesson_name TEXT,
+      author TEXT,
+      page_start INTEGER,
+      page_range TEXT,
+      content_language TEXT
     );
     CREATE VIRTUAL TABLE chunks_fts USING fts5(
       text,
       heading_path,
+      author,
+      lesson_name,
       content='chunks',
       content_rowid='rowid'
     );
@@ -473,14 +848,18 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
     );
   `);
 
-  const insertChunk = db.prepare(
-    'INSERT INTO chunks (chunk_id, chapter, section, heading_path, page, content_language, text) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  const insertLesson = db.prepare(
+    'INSERT INTO lesson_index (chapter, lesson_name, author, page_start, page_range, content_language) VALUES (?, ?, ?, ?, ?, ?)'
   );
-  const insertVec = db.prepare(
-    'INSERT INTO chunk_vec (chunk_id, embedding) VALUES (?, ?)'
-  );
+  const lang = includeMathGlossary ? 'en' : 'ta';
+  for (const m of metaList) {
+    insertLesson.run(m.chapter, m.lesson_name, m.author, m.page, m.page_range, lang);
+  }
 
-  // 384-float placeholder vector (1536 bytes) until Granite 97M R2 ONNX is supplied
+  const insertChunk = db.prepare(
+    'INSERT INTO chunks (chunk_id, chapter, section, lesson_name, author, heading_path, page, page_range, content_language, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  );
+  const insertVec = db.prepare('INSERT INTO chunk_vec (chunk_id, embedding) VALUES (?, ?)');
   const zeroVec = Buffer.from(new Float32Array(384).buffer);
   const hasher = crypto.createHash('sha256');
 
@@ -490,8 +869,11 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
       c.chunk_id,
       c.chapter,
       c.section,
+      c.lesson_name,
+      c.author,
       c.heading_path,
       c.page,
+      c.page_range,
       c.content_language,
       c.text
     );
@@ -500,21 +882,15 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
   }
   db.exec('COMMIT');
 
-  // Fill FTS5 table
-  db.exec(
-    'INSERT INTO chunks_fts(rowid, text, heading_path) SELECT rowid, text, heading_path FROM chunks;'
-  );
+  db.exec('INSERT INTO chunks_fts(rowid, text, heading_path, author, lesson_name) SELECT rowid, text, heading_path, author, lesson_name FROM chunks;');
 
-  // Populate sample glossary terms linked to real chunks
   const findChunk = (kw, lang) => {
     const row = db
       .prepare('SELECT chunk_id FROM chunks WHERE content_language = ? AND text LIKE ? LIMIT 1')
       .get(lang, `%${kw}%`);
     if (row) return row.chunk_id;
-    const fallback = db
-      .prepare('SELECT chunk_id FROM chunks WHERE content_language = ? LIMIT 1')
-      .get(lang);
-    return fallback ? fallback.chunk_id : '';
+    const fb = db.prepare('SELECT chunk_id FROM chunks WHERE content_language = ? LIMIT 1').get(lang);
+    return fb ? fb.chunk_id : '';
   };
 
   const glossaryTerms = [];
@@ -526,32 +902,21 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
       ['Arithmetic Progression', 'en', 'Sequence of numbers with constant common difference', findChunk('arithmetic progression', 'en')]
     );
   }
-
   for (const e of synEntries) {
-    glossaryTerms.push([
-      e.term,
-      'ta',
-      `${e.meanLine} | இணைச்சொற்கள்: ${e.synLine}`,
-      findChunk(e.term, 'ta'),
-    ]);
+    glossaryTerms.push([e.term, 'ta', `${e.meanLine} | இணைச்சொற்கள்: ${e.synLine}`, findChunk(e.term, 'ta')]);
   }
 
-  const insertGloss = db.prepare(
-    'INSERT INTO glossary (term, language, meaning_en, chunk_id) VALUES (?, ?, ?, ?)'
-  );
-  for (const g of glossaryTerms) {
-    insertGloss.run(...g);
-  }
+  const insertGloss = db.prepare('INSERT INTO glossary (term, language, meaning_en, chunk_id) VALUES (?, ?, ?, ?)');
+  for (const g of glossaryTerms) insertGloss.run(...g);
 
-  // Record metadata
   const sha256 = hasher.digest('hex');
   const metaRows = [
     ['pack_id', packId],
-    ['version', '1.0.0'],
+    ['version', '2.0.0'],
     ['embedder_id', 'pending:granite-97m-r2-onnx (CLS, normalized, no_prefix, 384d)'],
-    ['chunking_version', 'heading_section_v1'],
-    ['max_chunk_size', String(MAX_CHUNK_SIZE)],
-    ['chunk_overlap', String(CHUNK_OVERLAP)],
+    ['chunking_version', 'token_semantic_v2'],
+    ['target_tokens', String(TARGET_TOKENS)],
+    ['max_tokens', String(MAX_TOKENS)],
     ['unicode_normalization', 'NFC'],
     ['schema_version', '1'],
     ['sha256', sha256],
@@ -559,28 +924,24 @@ function buildSqlitePack(allChunks, { outPath, packId, includeMathGlossary = fal
   const insertMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
   for (const [k, v] of metaRows) insertMeta.run(k, v);
 
-  // Validation
   const cCount = db.prepare('SELECT COUNT(*) AS n FROM chunks').get().n;
   const fCount = db.prepare('SELECT COUNT(*) AS n FROM chunks_fts').get().n;
   const vCount = db.prepare('SELECT COUNT(*) AS n FROM chunk_vec').get().n;
-  console.log(`\n=== ${path.basename(outPath)} (${packId}) ===`);
+  console.log(`=== ${path.basename(outPath)} (${packId}) ===`);
   console.log(`Row counts -> chunks: ${cCount}, chunks_fts: ${fCount}, chunk_vec: ${vCount}, glossary: ${glossaryTerms.length}`);
 
   for (const q of queries) {
     const hits = db
-      .prepare(
-        'SELECT c.chunk_id, c.heading_path FROM chunks_fts f JOIN chunks c ON c.rowid = f.rowid WHERE chunks_fts MATCH ? LIMIT 2'
-      )
+      .prepare('SELECT c.chunk_id FROM chunks_fts f JOIN chunks c ON c.rowid = f.rowid WHERE chunks_fts MATCH ? LIMIT 2')
       .all(q);
     console.log(`FTS5 "${q}" ->`, hits.map((h) => h.chunk_id).join(', '));
   }
-
-  console.log('SHA256:', sha256);
+  console.log('SHA256:', sha256, '\n');
   db.close();
 }
 
 async function main() {
-  console.log(`Building SQLite packs with MAX_CHUNK_SIZE=${MAX_CHUNK_SIZE}, CHUNK_OVERLAP=${CHUNK_OVERLAP}...`);
+  console.log(`Building token-aware SQLite packs (target=${TARGET_TOKENS} tokens, max=${MAX_TOKENS} tokens)...`);
   const mathPages = await extractMathPages();
   const mathChunks = buildMathChunks(mathPages);
   const tamilChunks = extractTamilChapters();
@@ -588,18 +949,18 @@ async function main() {
   const mathEvalChunks = extractEvalChunks(MATH_EVAL_TXT, 'math10_eval', 'Class 10 Maths', 'en');
   const { chunks: synChunks, entries: synEntries } = extractTamilSynonyms(TAMIL_SYN_TXT);
 
-  const allMath = [...mathChunks, ...mathEvalChunks];
-  const allTamil = [...tamilChunks, ...tamilEvalChunks, ...synChunks];
+  const mathMetaChunks = buildMetaChunks(MATH_LESSON_META, 'math10_meta', 'Class 10 Maths', 'en');
+  const tamilMetaChunks = buildMetaChunks(TAMIL_LESSON_META, 'tamil10_meta', 'Class 10 Tamil', 'ta');
 
-  console.log(
-    `Extracted ${mathPages.length} Math pages -> ${mathChunks.length} chunks; Math Eval Q&A -> ${mathEvalChunks.length}; Tamil -> ${tamilChunks.length}; Tamil Eval Q&A -> ${tamilEvalChunks.length}; Tamil Synonyms -> ${synChunks.length} chunks.`
-  );
+  const allMath = [...mathMetaChunks, ...mathChunks, ...mathEvalChunks];
+  const allTamil = [...tamilMetaChunks, ...tamilChunks, ...tamilEvalChunks, ...synChunks];
 
   buildSqlitePack(allMath, {
     outPath: MATH_SQLITE_OUT,
     packId: 'tn_std10_math_v1',
     includeMathGlossary: true,
     synEntries: [],
+    metaList: MATH_LESSON_META,
     queries: ['Euclid', 'Fundamental Theorem', 'polynomial', 'arithmetic progression', 'HCF'],
   });
 
@@ -608,6 +969,7 @@ async function main() {
     packId: 'tn_std10_tamil_v1',
     includeMathGlossary: false,
     synEntries,
+    metaList: TAMIL_LESSON_META,
     queries: ['அன்னை', 'விருந்து', 'விரிச்சி', 'சூரியன்', 'திருக்குறள்'],
   });
 }
