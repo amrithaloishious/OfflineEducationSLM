@@ -916,7 +916,7 @@
     "expectedOutcome": "ROUTED"
   },
   "t-Q10": {
-    "route": "TAMIL_LOOKUP",
+    "route": "CONCEPT_RETRIEVAL",
     "expectedOutcome": "ROUTED"
   },
   "t-Q11": {
@@ -992,7 +992,7 @@
     "expectedOutcome": "ROUTED"
   },
   "t-Q29": {
-    "route": "TAMIL_LOOKUP",
+    "route": "CONCEPT_RETRIEVAL",
     "expectedOutcome": "ROUTED"
   },
   "t-Q30": {

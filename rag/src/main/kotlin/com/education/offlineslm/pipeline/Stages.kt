@@ -57,9 +57,27 @@ interface TamilLookupStage {
         TamilLookupOutput(answerCard = lookup(request))
 }
 
+/** Output from [ConceptRetrievalStage] carrying internal trace metadata and optional pack suggestion. */
+data class ConceptStageOutput(
+    val answerCard: AnswerCard,
+    val trace: ConceptRetrievalTrace? = null,
+    val suggestedPack: PackInfo? = null,
+)
+
 /** Page 3 Path C: Active-pack hybrid retrieval + gate + answer mode + output checks. */
 interface ConceptRetrievalStage {
     fun retrieveAndAnswer(request: RouteRequest): AnswerCard
+
+    fun retrieveAndAnswerWithTrace(
+        request: RouteRequest,
+        forceGenerateOnUncertain: Boolean = false,
+    ): ConceptStageOutput = ConceptStageOutput(answerCard = retrieveAndAnswer(request))
+
+    suspend fun retrieveAndAnswerWithTraceSuspend(
+        request: RouteRequest,
+        forceGenerateOnUncertain: Boolean = false,
+        onLoadingChanged: (Boolean) -> Unit = {},
+    ): ConceptStageOutput = retrieveAndAnswerWithTrace(request, forceGenerateOnUncertain)
 }
 
 /** Page 1 Stage 4: Cross-pack evidence comparison invoked after rule-based resource checks. */

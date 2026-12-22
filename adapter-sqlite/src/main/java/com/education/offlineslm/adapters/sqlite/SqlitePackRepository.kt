@@ -17,8 +17,12 @@ import com.education.offlineslm.pack.PackValidationReport
 import com.education.offlineslm.pack.PackValidator
 import com.education.offlineslm.pack.RawPackSnapshot
 import com.education.offlineslm.pack.SynonymHit
+import com.education.offlineslm.pack.InMemoryPackVectorStore
+import com.education.offlineslm.pack.KeywordSearchField
 import com.education.offlineslm.pack.KeywordSearchHit
+import com.education.offlineslm.pack.PackVectorStore
 import com.education.offlineslm.pipeline.PipelineConfig
+import com.vector.BruteforceIndex
 
 /**
  * Real SQLite implementation of the pure-Kotlin [PackRepository] interface.
@@ -35,9 +39,15 @@ class SqlitePackRepository private constructor(
     private val delegate: InMemoryPackRepository,
 ) : PackRepository {
 
+    override val vectorStore: PackVectorStore? get() = delegate.vectorStore
+
     override fun getLessonById(lessonId: String): LessonRecord? = delegate.getLessonById(lessonId)
 
     override fun getAllLessons(): List<LessonRecord> = delegate.getAllLessons()
+
+    override fun getAllChunks(): List<PackChunk> = delegate.getAllChunks()
+
+    override fun getAllGlossaryEntries(): List<GlossaryEntry> = delegate.getAllGlossaryEntries()
 
     override fun searchLessonsByTitle(
         query: String,
@@ -56,6 +66,24 @@ class SqlitePackRepository private constructor(
         limit: Int,
         config: PipelineConfig.TamilLookupConfig,
     ): List<KeywordSearchHit> = delegate.searchChunks(query, chunkTypes, limit, config)
+
+    override fun searchPreindexedField(
+        query: String,
+        chunkTypes: Set<ChunkType>,
+        field: KeywordSearchField,
+        limit: Int,
+        config: PipelineConfig.TamilLookupConfig,
+        minScoreOverride: Double,
+        preExtractedTerms: List<String>?,
+    ): List<KeywordSearchHit> = delegate.searchPreindexedField(
+        query = query,
+        chunkTypes = chunkTypes,
+        field = field,
+        limit = limit,
+        config = config,
+        minScoreOverride = minScoreOverride,
+        preExtractedTerms = preExtractedTerms,
+    )
 
     override fun getChunkById(chunkId: String): PackChunk? = delegate.getChunkById(chunkId)
 
@@ -187,6 +215,12 @@ class SqlitePackRepository private constructor(
                 entry.copy(synonyms = combinedSyns)
             }
 
+            val vectorStore = if ("chunk_vec" in presentTables) {
+                readVectorStore(connection, meta.embedderId)
+            } else {
+                null
+            }
+
             val delegate = InMemoryPackRepository(
                 meta = meta,
                 chunks = fullChunks,
@@ -195,6 +229,7 @@ class SqlitePackRepository private constructor(
                 synonymPairs = rawSynonyms,
                 validationReport = report,
                 isLegacyAdapted = false,
+                vectorStore = vectorStore,
             )
 
             return PackLoadResult(
@@ -386,6 +421,24 @@ class SqlitePackRepository private constructor(
             return out
         }
 
+        internal fun readVectorStore(connection: SQLiteConnection, embedderId: String): PackVectorStore? {
+            return try {
+                val map = HashMap<String, FloatArray>()
+                connection.prepare("SELECT chunk_id, embedding FROM chunk_vec").use { stmt ->
+                    while (stmt.step()) {
+                        val cid = stmt.safeText(0)
+                        val blob = if (stmt.isNull(1)) null else stmt.getBlob(1)
+                        if (cid.isNotBlank() && blob != null && blob.size >= 4 && blob.size % 4 == 0) {
+                            map[cid] = BruteforceIndex.floatArrayFromLittleEndianBytes(blob)
+                        }
+                    }
+                }
+                if (map.isEmpty()) null else InMemoryPackVectorStore(embedderId = embedderId, vectors = map)
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
         internal fun createFromDelegate(
             meta: PackMeta,
             report: PackValidationReport,
@@ -521,6 +574,12 @@ object LegacyPackAdapter {
             missingEnrichmentPct = if (tamilCount > 0) 100.0 else 0.0,
         )
 
+        val vectorStore = if ("chunk_vec" in presentTables) {
+            SqlitePackRepository.readVectorStore(connection, meta.embedderId)
+        } else {
+            null
+        }
+
         val delegate = InMemoryPackRepository(
             meta = meta,
             chunks = chunks,
@@ -529,6 +588,7 @@ object LegacyPackAdapter {
             synonymPairs = synonymPairs,
             validationReport = report,
             isLegacyAdapted = true,
+            vectorStore = vectorStore,
         )
 
         return PackLoadResult(

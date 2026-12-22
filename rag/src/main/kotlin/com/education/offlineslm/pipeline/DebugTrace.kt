@@ -29,6 +29,121 @@ data class StageTimings(
     private fun fmtNum(v: Double): String = String.format(Locale.US, "%.3f", v)
 }
 
+data class ConceptLaneHitTrace(
+    val chunkId: String,
+    val score: Double,
+    val chunkType: String,
+)
+
+data class ConceptFusedHitTrace(
+    val chunkId: String,
+    val rrfScore: Float,
+    val bm25Score: Double?,
+    val vectorScore: Float?,
+    val inBothLanes: Boolean,
+)
+
+data class ConceptGateInputsTrace(
+    val topRrfScore: Float,
+    val rrfGap: Float,
+    val bestVectorScore: Float?,
+    val vectorGap: Float?,
+    val topBm25Score: Double?,
+    val inBothLanesCount: Int,
+    val hasKeywordEvidence: Boolean,
+    val isCrossLanguage: Boolean,
+    val questionType: String,
+    val vectorAvailable: Boolean,
+)
+
+data class ConceptTimingsTrace(
+    val embedMs: Double = 0.0,
+    val bm25Ms: Double = 0.0,
+    val vectorSearchMs: Double = 0.0,
+    val fuseMs: Double = 0.0,
+    val gateMs: Double = 0.0,
+    val contextBuildMs: Double = 0.0,
+    val slmFirstTokenMs: Double? = null,
+    val slmTotalMs: Double? = null,
+    val validationMs: Double = 0.0,
+)
+
+/**
+ * Full internal debug trace for Concept Retrieval + Gate + SLM Answer Modes (Phases 5 + 6).
+ * Chunk IDs, raw SLM outputs, and gate internals belong ONLY in this debug trace (never student UI).
+ */
+data class ConceptRetrievalTrace(
+    val wholeQuery: String = "",
+    val tamilSpans: List<String> = emptyList(),
+    val englishSpans: List<String> = emptyList(),
+    val expandedTamilTerms: List<String> = emptyList(),
+    val expandedEnglishTerms: List<String> = emptyList(),
+    val questionType: String = "",
+    val bm25TopHits: List<ConceptLaneHitTrace> = emptyList(),
+    val vectorTopHits: List<ConceptLaneHitTrace> = emptyList(),
+    val fusedHits: List<ConceptFusedHitTrace> = emptyList(),
+    val gateInputs: ConceptGateInputsTrace? = null,
+    val gateVerdict: String = "",
+    val gateReason: String = "",
+    val chosenContextChunkIds: List<String> = emptyList(),
+    val answerMode: String = "NONE",
+    val promptTokens: Int? = null,
+    val rawSlmOutput: String? = null,
+    val outputCheckResults: List<String> = emptyList(),
+    val timings: ConceptTimingsTrace = ConceptTimingsTrace(),
+) {
+    fun toJson(): String = buildString {
+        append('{')
+        append("\"wholeQuery\":").append(PipelineDebugTrace.jsonString(wholeQuery)).append(',')
+        append("\"tamilSpans\":").append(PipelineDebugTrace.jsonStringArray(tamilSpans)).append(',')
+        append("\"englishSpans\":").append(PipelineDebugTrace.jsonStringArray(englishSpans)).append(',')
+        append("\"expandedTamilTerms\":").append(PipelineDebugTrace.jsonStringArray(expandedTamilTerms)).append(',')
+        append("\"expandedEnglishTerms\":").append(PipelineDebugTrace.jsonStringArray(expandedEnglishTerms)).append(',')
+        append("\"questionType\":").append(PipelineDebugTrace.jsonString(questionType)).append(',')
+        append("\"bm25TopHits\":[").append(
+            bm25TopHits.joinToString(",") {
+                "{\"chunkId\":${PipelineDebugTrace.jsonString(it.chunkId)},\"score\":${fmtD(it.score)},\"chunkType\":${PipelineDebugTrace.jsonString(it.chunkType)}}"
+            }
+        ).append("],")
+        append("\"vectorTopHits\":[").append(
+            vectorTopHits.joinToString(",") {
+                "{\"chunkId\":${PipelineDebugTrace.jsonString(it.chunkId)},\"score\":${fmtD(it.score)},\"chunkType\":${PipelineDebugTrace.jsonString(it.chunkType)}}"
+            }
+        ).append("],")
+        append("\"fusedHits\":[").append(
+            fusedHits.joinToString(",") {
+                "{\"chunkId\":${PipelineDebugTrace.jsonString(it.chunkId)},\"rrfScore\":${fmtD(it.rrfScore.toDouble())},\"bm25Score\":${it.bm25Score?.let(::fmtD) ?: "null"},\"vectorScore\":${it.vectorScore?.let { v -> fmtD(v.toDouble()) } ?: "null"},\"inBothLanes\":${it.inBothLanes}}"
+            }
+        ).append("],")
+        append("\"gateInputs\":").append(
+            gateInputs?.let { g ->
+                "{\"topRrfScore\":${fmtD(g.topRrfScore.toDouble())},\"rrfGap\":${fmtD(g.rrfGap.toDouble())},\"bestVectorScore\":${g.bestVectorScore?.let { fmtD(it.toDouble()) } ?: "null"},\"vectorGap\":${g.vectorGap?.let { fmtD(it.toDouble()) } ?: "null"},\"topBm25Score\":${g.topBm25Score?.let(::fmtD) ?: "null"},\"inBothLanesCount\":${g.inBothLanesCount},\"hasKeywordEvidence\":${g.hasKeywordEvidence},\"isCrossLanguage\":${g.isCrossLanguage},\"questionType\":${PipelineDebugTrace.jsonString(g.questionType)},\"vectorAvailable\":${g.vectorAvailable}}"
+            } ?: "null"
+        ).append(',')
+        append("\"gateVerdict\":").append(PipelineDebugTrace.jsonString(gateVerdict)).append(',')
+        append("\"gateReason\":").append(PipelineDebugTrace.jsonString(gateReason)).append(',')
+        append("\"chosenContextChunkIds\":").append(PipelineDebugTrace.jsonStringArray(chosenContextChunkIds)).append(',')
+        append("\"answerMode\":").append(PipelineDebugTrace.jsonString(answerMode)).append(',')
+        append("\"promptTokens\":").append(promptTokens?.toString() ?: "null").append(',')
+        append("\"rawSlmOutput\":").append(rawSlmOutput?.let { PipelineDebugTrace.jsonString(it) } ?: "null").append(',')
+        append("\"outputCheckResults\":").append(PipelineDebugTrace.jsonStringArray(outputCheckResults)).append(',')
+        append("\"timings\":{")
+        append("\"embedMs\":").append(fmtD(timings.embedMs)).append(',')
+        append("\"bm25Ms\":").append(fmtD(timings.bm25Ms)).append(',')
+        append("\"vectorSearchMs\":").append(fmtD(timings.vectorSearchMs)).append(',')
+        append("\"fuseMs\":").append(fmtD(timings.fuseMs)).append(',')
+        append("\"gateMs\":").append(fmtD(timings.gateMs)).append(',')
+        append("\"contextBuildMs\":").append(fmtD(timings.contextBuildMs)).append(',')
+        append("\"slmFirstTokenMs\":").append(timings.slmFirstTokenMs?.let(::fmtD) ?: "null").append(',')
+        append("\"slmTotalMs\":").append(timings.slmTotalMs?.let(::fmtD) ?: "null").append(',')
+        append("\"validationMs\":").append(fmtD(timings.validationMs))
+        append('}')
+        append('}')
+    }
+
+    private fun fmtD(v: Double): String = String.format(Locale.US, "%.4f", v)
+}
+
 /**
  * Complete internal debug trace recorded per question across the front pipeline.
  * Contains internal codes and pack IDs; MUST ONLY be shown in the debug panel or logs.
@@ -61,6 +176,7 @@ data class PipelineDebugTrace(
     val mathVerificationPassed: Boolean? = null,
     val mathIsApproximate: Boolean? = null,
     val mathEngineMs: Double? = null,
+    val conceptTrace: ConceptRetrievalTrace? = null,
     val timings: StageTimings = StageTimings(),
     val stageNotes: List<String> = emptyList(),
 ) {
@@ -101,6 +217,7 @@ data class PipelineDebugTrace(
             append(ind).append("\"mathVerificationPassed\":").append(sp).append(mathVerificationPassed?.toString() ?: "null").append(',').append(nl)
             append(ind).append("\"mathIsApproximate\":").append(sp).append(mathIsApproximate?.toString() ?: "null").append(',').append(nl)
             append(ind).append("\"mathEngineMs\":").append(sp).append(mathEngineMs?.let { String.format(Locale.US, "%.3f", it) } ?: "null").append(',').append(nl)
+            append(ind).append("\"conceptTrace\":").append(sp).append(conceptTrace?.toJson() ?: "null").append(',').append(nl)
             append(ind).append("\"timings\":").append(sp).append(timings.toJson()).append(',').append(nl)
             append(ind).append("\"stageNotes\":").append(sp).append(jsonStringArray(stageNotes)).append(nl)
             append('}')
@@ -152,7 +269,7 @@ data class PipelineDebugTrace(
             append('"')
         }
 
-        private fun jsonStringArray(values: Collection<String>): String =
+        internal fun jsonStringArray(values: Collection<String>): String =
             values.joinToString(prefix = "[", postfix = "]", separator = ", ") { jsonString(it) }
     }
 }

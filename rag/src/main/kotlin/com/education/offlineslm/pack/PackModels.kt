@@ -169,3 +169,54 @@ data class RawPackSnapshot(
         val summaryEn: String?,
     )
 }
+
+/**
+ * Pure-Kotlin vector hit returned by [PackVectorStore].
+ */
+data class VectorChunkHit(
+    val chunkId: String,
+    val score: Float,
+)
+
+/**
+ * Pure-Kotlin abstraction over stored dense chunk embeddings (`chunk_vec`).
+ * Implemented by [InMemoryPackVectorStore] (for both JVM tests and preloaded SQLite blobs).
+ */
+interface PackVectorStore {
+    val embedderId: String
+    val dimensions: Int
+    val size: Int
+    fun search(
+        queryEmbedding: FloatArray,
+        allowedChunkIds: Set<String>? = null,
+        limit: Int = 12,
+    ): List<VectorChunkHit>
+}
+
+class InMemoryPackVectorStore(
+    override val embedderId: String,
+    private val vectors: Map<String, FloatArray>,
+) : PackVectorStore {
+    override val dimensions: Int = vectors.values.firstOrNull()?.size ?: 0
+    override val size: Int get() = vectors.size
+
+    override fun search(
+        queryEmbedding: FloatArray,
+        allowedChunkIds: Set<String>?,
+        limit: Int,
+    ): List<VectorChunkHit> {
+        if (limit <= 0 || vectors.isEmpty() || dimensions <= 0) return emptyList()
+        if (queryEmbedding.size != dimensions) return emptyList()
+
+        val scored = ArrayList<VectorChunkHit>(minOf(vectors.size, limit * 4))
+        for ((chunkId, vec) in vectors) {
+            if (allowedChunkIds != null && chunkId !in allowedChunkIds) continue
+            var dot = 0f
+            for (i in queryEmbedding.indices) {
+                dot += queryEmbedding[i] * vec[i]
+            }
+            scored += VectorChunkHit(chunkId = chunkId, score = dot)
+        }
+        return scored.sortedByDescending { it.score }.take(limit)
+    }
+}

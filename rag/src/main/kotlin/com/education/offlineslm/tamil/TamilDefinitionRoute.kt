@@ -127,7 +127,7 @@ object TamilDefinitionRoute {
             ),
             lookupLane = "not_covered",
             matchedEntryKeys = emptyList(),
-            fallThroughToConcept = false,
+            fallThroughToConcept = true,
             lookupMs = elapsedMs,
         )
     }

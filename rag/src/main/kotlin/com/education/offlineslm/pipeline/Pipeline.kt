@@ -1,6 +1,7 @@
 package com.education.offlineslm.pipeline
 
 import com.education.offlineslm.math.MathEngine
+import kotlinx.coroutines.runBlocking
 import route.Router
 
 /**
@@ -35,6 +36,22 @@ class Pipeline(
         question: String,
         activePack: PackInfo,
         installedPacks: List<PackInfo> = listOf(activePack),
+        forceGenerateOnUncertain: Boolean = false,
+    ): PipelineResult = runBlocking {
+        runSuspend(
+            question = question,
+            activePack = activePack,
+            installedPacks = installedPacks,
+            forceGenerateOnUncertain = forceGenerateOnUncertain,
+        )
+    }
+
+    suspend fun runSuspend(
+        question: String,
+        activePack: PackInfo,
+        installedPacks: List<PackInfo> = listOf(activePack),
+        forceGenerateOnUncertain: Boolean = false,
+        onLoadingChanged: (Boolean) -> Unit = {},
     ): PipelineResult {
         val totalStart = System.nanoTime()
         val notes = mutableListOf<String>()
@@ -191,6 +208,7 @@ class Pipeline(
         )
         var mathOutput: MathStageOutput? = null
         var tamilOutput: TamilLookupOutput? = null
+        var conceptOutput: ConceptStageOutput? = null
         val card = when (targetRoute) {
             Route.MATH_ENGINE -> {
                 val output = mathEngine.solveWithTrace(request)
@@ -205,16 +223,38 @@ class Pipeline(
                     notes += "TAMIL_LOOKUP fell through to CONCEPT_RETRIEVAL (${output.lookupLane ?: "no_match"})."
                     finalRoute = Route.CONCEPT_RETRIEVAL
                     routeChain += Route.CONCEPT_RETRIEVAL.name
-                    conceptRetrieval.retrieveAndAnswer(request)
+                    val cOut = conceptRetrieval.retrieveAndAnswerWithTraceSuspend(
+                        request = request,
+                        forceGenerateOnUncertain = forceGenerateOnUncertain,
+                        onLoadingChanged = onLoadingChanged,
+                    )
+                    conceptOutput = cOut
+                    cOut.answerCard
                 } else {
                     output.answerCard
                 }
             }
-            Route.CONCEPT_RETRIEVAL -> conceptRetrieval.retrieveAndAnswer(request)
+            Route.CONCEPT_RETRIEVAL -> {
+                val cOut = conceptRetrieval.retrieveAndAnswerWithTraceSuspend(
+                    request = request,
+                    forceGenerateOnUncertain = forceGenerateOnUncertain,
+                    onLoadingChanged = onLoadingChanged,
+                )
+                conceptOutput = cOut
+                cOut.answerCard
+            }
         }
         val routeMs = elapsedMs(routeStart)
         val lookupMs = tamilOutput?.lookupMs
         val lookupBudgetExceeded = lookupMs?.let { it > config.tamilLookup.lookupLatencyBudgetMs }
+        val finalOutcome = if (card.fallbackReason == FallbackReason.WRONG_RESOURCE) {
+            conceptOutput?.suggestedPack?.let { suggested ->
+                notes += "Concept retrieval fallback WRONG_RESOURCE -> ${suggested.id}"
+            }
+            PipelineOutcome.WRONG_RESOURCE
+        } else {
+            PipelineOutcome.ROUTED
+        }
 
         val trace = PipelineDebugTrace(
             originalInput = question,
@@ -237,13 +277,14 @@ class Pipeline(
             lookupMs = lookupMs,
             lookupBudgetExceeded = lookupBudgetExceeded,
             fallbackReason = card.fallbackReason,
-            outcome = PipelineOutcome.ROUTED,
+            outcome = finalOutcome,
             mathTaskType = mathOutput?.taskType,
             mathStepCount = mathOutput?.stepCount,
             mathVerificationMethod = mathOutput?.verificationMethod,
             mathVerificationPassed = mathOutput?.verificationPassed,
             mathIsApproximate = mathOutput?.isApproximate,
             mathEngineMs = mathOutput?.engineMs,
+            conceptTrace = conceptOutput?.trace,
             timings = StageTimings(
                 preprocessMs = preMs,
                 greetingCheckMs = greetMs,
@@ -259,7 +300,7 @@ class Pipeline(
         return PipelineResult(
             answerCard = card,
             debugTrace = trace,
-            outcome = PipelineOutcome.ROUTED,
+            outcome = finalOutcome,
         )
     }
 

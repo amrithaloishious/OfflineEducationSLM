@@ -5,12 +5,48 @@ import java.text.Normalizer
 import kotlin.math.ln
 
 /**
+ * Selects which pre-indexed field representation is scored by BM25.
+ */
+enum class KeywordSearchField {
+    /** Full text + headingPath + titleEn + summaryEn (used by Tamil definition keyword fallback & general search). */
+    COMBINED,
+
+    /** Tamil/native chunk body + headingPath (used by Concept keyword lane for Tamil spans). */
+    TAMIL_TEXT,
+
+    /** English bridge fields (`titleEn + summaryEn`, plus `text` for English chunks when `contentLanguage == "en"`). */
+    ENGLISH_FIELDS,
+}
+
+data class SentenceWithStems(
+    val sentence: String,
+    val stems: Set<String>,
+)
+
+data class PreindexedChunk(
+    val chunk: PackChunk,
+    val combinedStemCount: Int,
+    val combinedFreq: Map<String, Int>,
+    val tamilStemCount: Int,
+    val tamilFreq: Map<String, Int>,
+    val englishStemCount: Int,
+    val englishFreq: Map<String, Int>,
+    val sentences: List<SentenceWithStems>,
+)
+
+class PreindexedCorpus(
+    val suffixKey: Pair<List<String>, Int>,
+    val docs: List<PreindexedChunk>,
+)
+
+/**
  * Pure-Kotlin Tamil-aware keyword search with:
  * - NFC Unicode normalization (preserving ZWJ/ZWNJ for Tamil shaping)
  * - Punctuation stripping
  * - Light suffix-stripping driven by [PipelineConfig.TamilLookupConfig.tamilSuffixes]
  *   (applied consistently to both indexed text and queries)
- * - BM25 scoring
+ * - One-time pack-load pre-indexing ([buildPreindexedCorpus]) so cold queries meet latency budgets
+ * - BM25 scoring over pre-indexed stemmed frequencies
  * - Best matching sentence extraction
  */
 object TamilKeywordSearch {
@@ -115,6 +151,7 @@ object TamilKeywordSearch {
 
     @Volatile
     private var cachedSuffixSource: List<String>? = null
+
     @Volatile
     private var cachedSuffixSorted: List<String> = emptyList()
 
@@ -139,6 +176,90 @@ object TamilKeywordSearch {
     }
 
     /**
+     * Pre-computes stemmed token frequencies and sentence stems once per pack load.
+     */
+    fun buildPreindexedCorpus(
+        chunks: List<PackChunk>,
+        config: PipelineConfig.TamilLookupConfig = PipelineConfig.DEFAULT.tamilLookup,
+    ): PreindexedCorpus {
+        val sorted = getSortedSuffixes(config)
+        val docs = chunks.map { chunk ->
+            val combinedText = buildString {
+                append(chunk.text)
+                if (chunk.headingPath.isNotBlank()) append(' ').append(chunk.headingPath)
+                if (chunk.titleEn.isNotBlank()) append(' ').append(chunk.titleEn)
+                if (chunk.summaryEn.isNotBlank()) append(' ').append(chunk.summaryEn)
+            }
+            val combinedStems = tokenize(combinedText, config, dropStopWords = false).map {
+                stemTokenWithSortedSuffixes(it, sorted, config.minStemLength)
+            }
+            val combinedFreq = freqMap(combinedStems)
+
+            val tamilRaw = buildString {
+                append(chunk.text)
+                if (chunk.headingPath.isNotBlank()) append(' ').append(chunk.headingPath)
+            }
+            val tamilStems = tokenize(tamilRaw, config, dropStopWords = false).map {
+                stemTokenWithSortedSuffixes(it, sorted, config.minStemLength)
+            }
+            val tamilFreq = freqMap(tamilStems)
+
+            val englishRaw = buildString {
+                if (chunk.titleEn.isNotBlank()) append(chunk.titleEn).append(' ')
+                if (chunk.summaryEn.isNotBlank()) append(chunk.summaryEn).append(' ')
+                if (chunk.contentLanguage.equals("en", ignoreCase = true)) {
+                    append(chunk.text)
+                    if (chunk.headingPath.isNotBlank()) append(' ').append(chunk.headingPath)
+                }
+            }
+            val englishStems = if (englishRaw.isBlank()) {
+                emptyList()
+            } else {
+                tokenize(englishRaw, config, dropStopWords = false)
+                    .filter { tok -> tok.any { it in 'a'..'z' || it in 'A'..'Z' || it.isDigit() } }
+                    .map { stemTokenWithSortedSuffixes(it, sorted, config.minStemLength) }
+            }
+            val englishFreq = freqMap(englishStems)
+
+            val rawSentences = chunk.text.split(SENTENCE_SPLIT)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .ifEmpty { listOf(chunk.text.trim()) }
+
+            val sentences = rawSentences.map { sent ->
+                val sStems = tokenize(sent, config, dropStopWords = false)
+                    .map { stemTokenWithSortedSuffixes(it, sorted, config.minStemLength) }
+                    .toSet()
+                SentenceWithStems(sentence = sent, stems = sStems)
+            }
+
+            PreindexedChunk(
+                chunk = chunk,
+                combinedStemCount = combinedStems.size,
+                combinedFreq = combinedFreq,
+                tamilStemCount = tamilStems.size,
+                tamilFreq = tamilFreq,
+                englishStemCount = englishStems.size,
+                englishFreq = englishFreq,
+                sentences = sentences,
+            )
+        }
+        return PreindexedCorpus(
+            suffixKey = config.tamilSuffixes to config.minStemLength,
+            docs = docs,
+        )
+    }
+
+    private fun freqMap(stems: List<String>): Map<String, Int> {
+        if (stems.isEmpty()) return emptyMap()
+        val map = HashMap<String, Int>(stems.size)
+        for (s in stems) {
+            map[s] = (map[s] ?: 0) + 1
+        }
+        return map
+    }
+
+    /**
      * Runs BM25 keyword search across [chunks] using stemmed tokens on both index and query.
      */
     fun search(
@@ -148,59 +269,115 @@ object TamilKeywordSearch {
         config: PipelineConfig.TamilLookupConfig = PipelineConfig.DEFAULT.tamilLookup,
     ): List<KeywordSearchHit> {
         if (chunks.isEmpty() || limit <= 0) return emptyList()
-        val queryRawTokens = tokenize(query, config, dropStopWords = true)
-        val queryTokens = if (queryRawTokens.isNotEmpty()) {
-            queryRawTokens.map { stemToken(it, config) }.distinct()
+        val corpus = buildPreindexedCorpus(chunks, config)
+        return searchPreindexed(
+            query = query,
+            corpus = corpus,
+            chunkTypes = emptySet(),
+            field = KeywordSearchField.COMBINED,
+            limit = limit,
+            config = config,
+            minScoreOverride = config.minKeywordScore,
+        )
+    }
+
+    /**
+     * Fast BM25 search over an already-tokenized/stemmed [PreindexedCorpus].
+     */
+    fun searchPreindexed(
+        query: String,
+        corpus: PreindexedCorpus,
+        chunkTypes: Set<ChunkType>,
+        field: KeywordSearchField = KeywordSearchField.COMBINED,
+        limit: Int = 5,
+        config: PipelineConfig.TamilLookupConfig = PipelineConfig.DEFAULT.tamilLookup,
+        minScoreOverride: Double = config.minKeywordScore,
+        preExtractedTerms: List<String>? = null,
+    ): List<KeywordSearchHit> {
+        if (corpus.docs.isEmpty() || limit <= 0) return emptyList()
+
+        val sorted = getSortedSuffixes(config)
+        val queryTokens = if (preExtractedTerms != null) {
+            preExtractedTerms
+                .flatMap { tokenize(it, config, dropStopWords = true).ifEmpty { tokenize(it, config, dropStopWords = false) } }
+                .map { stemTokenWithSortedSuffixes(it, sorted, config.minStemLength) }
+                .distinct()
         } else {
-            tokenize(query, config, dropStopWords = false).map { stemToken(it, config) }.distinct()
+            val rawTokens = tokenize(query, config, dropStopWords = true)
+            if (rawTokens.isNotEmpty()) {
+                rawTokens.map { stemTokenWithSortedSuffixes(it, sorted, config.minStemLength) }.distinct()
+            } else {
+                tokenize(query, config, dropStopWords = false)
+                    .map { stemTokenWithSortedSuffixes(it, sorted, config.minStemLength) }
+                    .distinct()
+            }
         }
         if (queryTokens.isEmpty()) return emptyList()
 
-        data class IndexedDoc(
-            val chunk: PackChunk,
-            val stems: List<String>,
-            val freq: Map<String, Int>,
-        )
-
-        val docs = chunks.map { chunk ->
-            val combined = buildString {
-                append(chunk.text)
-                if (chunk.headingPath.isNotBlank()) {
-                    append(' ').append(chunk.headingPath)
-                }
-                if (chunk.titleEn.isNotBlank()) {
-                    append(' ').append(chunk.titleEn)
-                }
-                if (chunk.summaryEn.isNotBlank()) {
-                    append(' ').append(chunk.summaryEn)
-                }
-            }
-            val stems = tokenizeAndStem(combined, config, dropStopWords = false)
-            val freq = HashMap<String, Int>()
-            for (s in stems) {
-                freq[s] = (freq[s] ?: 0) + 1
-            }
-            IndexedDoc(chunk, stems, freq)
+        val filteredDocs = if (chunkTypes.isEmpty()) {
+            corpus.docs
+        } else {
+            corpus.docs.filter { it.chunk.chunkType in chunkTypes }
         }
+        if (filteredDocs.isEmpty()) return emptyList()
 
-        val n = docs.size.toDouble()
-        val avgDl = (docs.sumOf { it.stems.size }.toDouble() / n).coerceAtLeast(1.0)
-        val df = HashMap<String, Int>()
+        // Count active non-empty documents for the requested field so empty fields don't distort avgDl or divide by 0.
+        var totalStemLen = 0L
+        var nonEmptyDocs = 0
+        for (doc in filteredDocs) {
+            val len = when (field) {
+                KeywordSearchField.COMBINED -> doc.combinedStemCount
+                KeywordSearchField.TAMIL_TEXT -> doc.tamilStemCount
+                KeywordSearchField.ENGLISH_FIELDS -> doc.englishStemCount
+            }
+            if (len > 0) {
+                totalStemLen += len
+                nonEmptyDocs++
+            }
+        }
+        if (nonEmptyDocs == 0) return emptyList()
+
+        val n = nonEmptyDocs.toDouble()
+        val avgDl = (totalStemLen.toDouble() / n).coerceAtLeast(1.0)
+        val df = HashMap<String, Int>(queryTokens.size)
         for (qt in queryTokens) {
-            df[qt] = docs.count { (it.freq[qt] ?: 0) > 0 }
+            var count = 0
+            for (doc in filteredDocs) {
+                val tf = when (field) {
+                    KeywordSearchField.COMBINED -> doc.combinedFreq[qt] ?: 0
+                    KeywordSearchField.TAMIL_TEXT -> doc.tamilFreq[qt] ?: 0
+                    KeywordSearchField.ENGLISH_FIELDS -> doc.englishFreq[qt] ?: 0
+                }
+                if (tf > 0) count++
+            }
+            df[qt] = count
         }
 
         val k1 = config.bm25K1
         val b = config.bm25B
+        val querySet = queryTokens.toSet()
         val hits = mutableListOf<KeywordSearchHit>()
 
-        for (doc in docs) {
-            val dl = doc.stems.size.toDouble().coerceAtLeast(1.0)
+        for (doc in filteredDocs) {
+            val stemCount = when (field) {
+                KeywordSearchField.COMBINED -> doc.combinedStemCount
+                KeywordSearchField.TAMIL_TEXT -> doc.tamilStemCount
+                KeywordSearchField.ENGLISH_FIELDS -> doc.englishStemCount
+            }
+            if (stemCount == 0) continue
+
+            val freq = when (field) {
+                KeywordSearchField.COMBINED -> doc.combinedFreq
+                KeywordSearchField.TAMIL_TEXT -> doc.tamilFreq
+                KeywordSearchField.ENGLISH_FIELDS -> doc.englishFreq
+            }
+
+            val dl = stemCount.toDouble().coerceAtLeast(1.0)
             var score = 0.0
             val matched = linkedSetOf<String>()
 
             for (qt in queryTokens) {
-                val tf = doc.freq[qt] ?: 0
+                val tf = freq[qt] ?: 0
                 if (tf == 0) continue
                 matched += qt
                 val docFreq = df[qt] ?: 0
@@ -209,8 +386,8 @@ object TamilKeywordSearch {
                 score += idf * ((tf * (k1 + 1.0)) / denom)
             }
 
-            if (matched.isNotEmpty() && score >= config.minKeywordScore) {
-                val bestSentence = extractBestSentence(doc.chunk.text, queryTokens, config)
+            if (matched.isNotEmpty() && score >= minScoreOverride) {
+                val bestSentence = extractBestSentenceFromPreindexed(doc, querySet)
                 hits += KeywordSearchHit(
                     chunk = doc.chunk,
                     score = score,
@@ -221,6 +398,30 @@ object TamilKeywordSearch {
         }
 
         return hits.sortedByDescending { it.score }.take(limit)
+    }
+
+    private fun extractBestSentenceFromPreindexed(
+        doc: PreindexedChunk,
+        querySet: Set<String>,
+    ): String {
+        val sentences = doc.sentences
+        if (sentences.isEmpty()) return doc.chunk.text.trim()
+        if (sentences.size == 1) return sentences[0].sentence
+
+        var best = sentences[0].sentence
+        var bestMatchCount = -1
+        var bestRatio = -1.0
+
+        for (item in sentences) {
+            val matchCount = item.stems.count { it in querySet }
+            val ratio = if (item.stems.isNotEmpty()) matchCount.toDouble() / item.stems.size else 0.0
+            if (matchCount > bestMatchCount || (matchCount == bestMatchCount && ratio > bestRatio)) {
+                best = item.sentence
+                bestMatchCount = matchCount
+                bestRatio = ratio
+            }
+        }
+        return best
     }
 
     /**

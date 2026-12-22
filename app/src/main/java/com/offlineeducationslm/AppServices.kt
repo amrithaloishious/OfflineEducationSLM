@@ -6,6 +6,7 @@ import answer.AnswerServiceV2
 import com.education.offlineslm.adapters.embedder.OnnxEmbedder
 import com.education.offlineslm.adapters.llm.LlamaCppGenerator
 import com.education.offlineslm.adapters.sqlite.SqlitePackProvider
+import com.education.offlineslm.contracts.ChatMessage
 import com.education.offlineslm.contracts.Embedder
 import com.education.offlineslm.contracts.GenerationParams
 import com.education.offlineslm.contracts.Generator
@@ -22,11 +23,21 @@ import com.education.offlineslm.rag.ContractGeneratorBridge
 import com.education.offlineslm.rag.ContractRetrieverBridge
 import com.education.offlineslm.rag.HybridRetriever
 import com.education.offlineslm.rag.StubRetriever
+import com.education.offlineslm.retrieval.ConceptRetrievalStageImpl
+import com.education.offlineslm.retrieval.ConceptSlm
+import com.education.offlineslm.retrieval.RealPackEvidenceProvider
+import com.education.offlineslm.retrieval.SlmGenerationRequest
+import com.education.offlineslm.retrieval.SlmGenerationResult
+import com.education.offlineslm.retrieval.TextEmbedder
 import com.education.offlineslm.tamil.TamilLookupStageImpl
 import com.offlineeducationslm.pack.PackLoader
 import contracts.AnswerService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 
 data class ModelRuntimeConfig(
@@ -168,11 +179,173 @@ class AppServices(context: Context) {
     }
 
     /**
+     * Warms up the Granite ONNX embedder on a background thread at app launch so concept
+     * queries avoid cold-start ONNX session latency. Safely no-ops if model files aren't on device.
+     */
+    suspend fun warmUpEmbedder() = withContext(Dispatchers.IO) {
+        try {
+            val embedder = getOrCreateOnnxEmbedder() ?: return@withContext
+            embedder.embedQuery("warmup")
+        } catch (t: Throwable) {
+            val msg = "Granite embedder warmup failed: ${t.message}"
+            Log.w(TAG, msg, t)
+            embedderInitError = msg
+        }
+    }
+
+    @Synchronized
+    private fun getOrCreateOnnxEmbedder(): OnnxEmbedder? {
+        onnxEmbedder?.let { return it }
+        val tokenizerFile = try {
+            OnnxEmbedder.ensureTokenizerFromAssets(
+                context = appContext,
+                tokenizerAssetName = TOKENIZER_FILENAME,
+                targetDir = appContext.filesDir,
+            )
+        } catch (t: Throwable) {
+            embedderInitError = "Failed to copy Granite tokenizer.json: ${t.message}"
+            Log.w(TAG, embedderInitError, t)
+            return null
+        }
+        val modelOnnxFile = File(appContext.filesDir, ONNX_MODEL_FILENAME)
+        if (!modelOnnxFile.exists() || modelOnnxFile.length() == 0L) {
+            embedderInitError = "Granite ONNX model missing at ${modelOnnxFile.absolutePath}"
+            return null
+        }
+        embedderInitError = null
+        return OnnxEmbedder(
+            modelFile = modelOnnxFile,
+            tokenizerFile = tokenizerFile,
+        ).also { onnxEmbedder = it }
+    }
+
+    @Synchronized
+    private fun getOrCreateLlamaGenerator(): LlamaCppGenerator? {
+        llamaGenerator?.let { return it }
+        val slmFile = File(appContext.filesDir, modelConfig.file)
+        if (!slmFile.exists() || slmFile.length() == 0L) {
+            slmInitError = "SLM model (${modelConfig.file}) not found at ${slmFile.absolutePath}"
+            return null
+        }
+        slmInitError = null
+        return LlamaCppGenerator(
+            modelFile = slmFile,
+            maxContext = modelConfig.contextSize,
+        ).also { llamaGenerator = it }
+    }
+
+    private fun createTextEmbedderAdapter(): TextEmbedder = object : TextEmbedder {
+        override val embedderId: String = OnnxEmbedder.DEFAULT_EMBEDDER_ID
+        override val dimensions: Int = OnnxEmbedder.DEFAULT_DIMENSIONS
+        override val isReady: Boolean
+            get() = onnxEmbedder != null || hasOnnxEmbedderFiles
+
+        override suspend fun embedQuery(text: String): FloatArray = withContext(Dispatchers.Default) {
+            val embedder = withContext(Dispatchers.IO) { getOrCreateOnnxEmbedder() }
+                ?: return@withContext FloatArray(0)
+            embedder.embedQuery(text)
+        }
+    }
+
+    private fun createConceptSlmAdapter(): ConceptSlm = object : ConceptSlm {
+        private val genMutex = Mutex()
+
+        override val isAvailable: Boolean
+            get() = hasSlmModelFile
+
+        override val isLoaded: Boolean
+            get() = llamaGenerator?.isLoaded == true
+
+        override fun countTokens(text: String): Int {
+            val gen = llamaGenerator
+            if (gen != null) return gen.countTokens(text)
+            if (text.isEmpty()) return 0
+            var ascii = 0
+            var nonAscii = 0
+            for (ch in text) {
+                if (ch.code < 128) ascii++ else nonAscii++
+            }
+            return maxOf(1, (ascii + 3) / 4 + nonAscii * 2)
+        }
+
+        override suspend fun generate(
+            request: SlmGenerationRequest,
+            onLoadingChanged: (Boolean) -> Unit,
+            onToken: (String) -> Unit,
+        ): SlmGenerationResult = genMutex.withLock {
+            val generator = withContext(Dispatchers.IO) { getOrCreateLlamaGenerator() }
+                ?: throw ModelInitializationException(
+                    slmInitError ?: "SLM model (${modelConfig.file}) not found"
+                )
+
+            val needsLoad = !generator.isLoaded
+            if (needsLoad) {
+                onLoadingChanged(true)
+            }
+            try {
+                if (needsLoad) {
+                    withContext(Dispatchers.IO) {
+                        generator.ensureLoaded()
+                    }
+                }
+                val startNanos = System.nanoTime()
+                var firstTokenMs: Double? = null
+                val outBuilder = StringBuilder()
+
+                val params = GenerationParams(
+                    maxNewTokens = minOf(request.maxNewTokens, modelConfig.maxOutputTokens),
+                    temperature = request.temperature,
+                    topP = request.topP,
+                    topK = request.topK,
+                    stopTokens = request.stopTokens,
+                    chatMessages = listOf(
+                        ChatMessage(role = "system", content = request.systemPrompt),
+                        ChatMessage(role = "user", content = request.userPrompt),
+                    ),
+                    enableThinking = request.enableThinking,
+                )
+
+                onLoadingChanged(false)
+                generator.generate(prompt = "", params = params).collect { token ->
+                    if (token.text.isNotEmpty()) {
+                        if (firstTokenMs == null) {
+                            firstTokenMs = (System.nanoTime() - startNanos) / 1_000_000.0
+                        }
+                        outBuilder.append(token.text)
+                        onToken(token.text)
+                    }
+                }
+                val totalMs = (System.nanoTime() - startNanos) / 1_000_000.0
+                val promptTokens = generator.countTokens(request.systemPrompt) +
+                    generator.countTokens(request.userPrompt)
+
+                SlmGenerationResult(
+                    rawText = outBuilder.toString(),
+                    firstTokenMs = firstTokenMs ?: totalMs,
+                    totalMs = totalMs,
+                    promptTokens = promptTokens,
+                )
+            } finally {
+                onLoadingChanged(false)
+            }
+        }
+    }
+
+    /**
      * Creates the v3 pipeline with deterministic MathEngine, TamilLookupStageImpl,
-     * and KeywordSimilarExamplesProvider (no SLM/embedder loaded at startup).
+     * KeywordSimilarExamplesProvider, RealPackEvidenceProvider, and ConceptRetrievalStageImpl
+     * (SLM stays lazy-loaded until PASS or "Try anyway" tap).
      */
     fun createPipeline(config: PipelineConfig = PipelineConfig.DEFAULT): Pipeline {
         ensurePacksLoaded()
+        val textEmbedder = createTextEmbedderAdapter()
+        val conceptSlm = createConceptSlmAdapter()
+        val repoProvider: (PackInfo) -> PackRepository? = { pack -> loadedRepositories[pack.id] }
+        val evidenceProvider = RealPackEvidenceProvider(
+            repositoryProvider = repoProvider,
+            embedder = textEmbedder,
+            config = config,
+        )
         val similarProvider = KeywordSimilarExamplesProvider(
             mathRepositoryProvider = {
                 loadedRepositories.values.firstOrNull { it.meta.toPackInfo().isMathPack }
@@ -180,13 +353,22 @@ class AppServices(context: Context) {
             config = config.tamilLookup,
         )
         val tamilLookup = TamilLookupStageImpl(
-            repositoryProvider = { pack -> loadedRepositories[pack.id] },
+            repositoryProvider = repoProvider,
             config = config.tamilLookup,
+        )
+        val conceptRetrieval = ConceptRetrievalStageImpl(
+            repositoryProvider = repoProvider,
+            embedder = textEmbedder,
+            slm = conceptSlm,
+            evidenceProvider = evidenceProvider,
+            config = config,
         )
         return Pipeline(
             config = config,
+            evidenceProvider = evidenceProvider,
             similarExamplesProvider = similarProvider,
             tamilLookup = tamilLookup,
+            conceptRetrieval = conceptRetrieval,
         )
     }
 

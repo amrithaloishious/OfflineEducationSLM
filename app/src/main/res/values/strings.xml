@@ -22,11 +22,18 @@
     <string name="debug_route_chain">Route chain: %1$s</string>
     <string name="debug_lookup">Lookup: lane=%1$s  ms=%2$s  budgetExceeded=%3$s  keys=%4$s</string>
     <string name="debug_pack_status">Packs:</string>
+    <string name="debug_concept_gate">Concept gate: %1$s (%2$s)  mode=%3$s  chunks=%4$s</string>
+    <string name="debug_concept_scores">Concept scores: rrf=%1$s  gap=%2$s  vec=%3$s  bm25=%4$s  both=%5$s  crossLang=%6$s</string>
+    <string name="debug_concept_slm">Concept SLM: tok=%1$s  first=%2$s ms  slm=%3$s ms  embed=%4$s ms  bm25=%5$s ms</string>
+    <string name="debug_concept_checks">Concept checks: %1$s</string>
     <string name="similar_examples_heading">Similar solved examples from your textbook</string>
     <string name="invalid_pack_notice">One of your study packs couldn\'t be loaded because it is incomplete or damaged.</string>
     <string name="no_packs_available">No valid study packs are currently loaded.</string>
     <string name="badge_approximate">Approximate</string>
-    <string name="debug_try_anyway_clicked">Try anyway tapped. Generation is not implemented yet in Phase 0/1.</string>
+    <string name="status_loading_model">Loading language model…</string>
+    <string name="status_preparing_answer">Preparing answer…</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="status_cancelled">Answer generation cancelled.</string>
 
     <!-- Student-facing canned and refusal messages (no internal codes) -->
     <string name="reply_empty_input">Please enter a question to get started.</string>

@@ -4,6 +4,8 @@ import com.education.offlineslm.pipeline.PipelineConfig
 
 /**
  * Pure-JVM in-memory [PackRepository] for unit tests and fixture packs.
+ * Pre-indexes stemmed Tamil & English tokens once at construction so keyword lookups
+ * meet the cold latency budget.
  */
 class InMemoryPackRepository(
     override val meta: PackMeta,
@@ -13,11 +15,26 @@ class InMemoryPackRepository(
     synonymPairs: List<Pair<String, String>> = emptyList(),
     override val validationReport: PackValidationReport = PackValidationReport(),
     override val isLegacyAdapted: Boolean = false,
+    override val vectorStore: PackVectorStore? = null,
+    defaultConfig: PipelineConfig.TamilLookupConfig = PipelineConfig.DEFAULT.tamilLookup,
 ) : PackRepository {
 
     private val chunksById = chunks.associateBy { it.chunkId }
     private val lessonsById = lessons.associateBy { it.lessonId }
     private val glossaryById = glossaryEntries.associateBy { it.entryId }
+
+    // Pre-built stemmed index computed once at pack load (avoiding per-query tokenization overhead).
+    private val defaultCorpus: PreindexedCorpus = TamilKeywordSearch.buildPreindexedCorpus(chunks, defaultConfig)
+
+    @Volatile
+    private var customCorpus: PreindexedCorpus? = null
+
+    private fun corpusFor(config: PipelineConfig.TamilLookupConfig): PreindexedCorpus {
+        val key = config.tamilSuffixes to config.minStemLength
+        if (key == defaultCorpus.suffixKey) return defaultCorpus
+        customCorpus?.let { if (it.suffixKey == key) return it }
+        return TamilKeywordSearch.buildPreindexedCorpus(chunks, config).also { customCorpus = it }
+    }
 
     // Normalized exact term -> glossary entries (preserves order, allows ambiguous multiple entries).
     private val exactIndex: Map<String, List<GlossaryEntry>> = buildMap<String, MutableList<GlossaryEntry>> {
@@ -56,6 +73,10 @@ class InMemoryPackRepository(
 
     override fun getAllLessons(): List<LessonRecord> = lessons
 
+    override fun getAllChunks(): List<PackChunk> = chunks
+
+    override fun getAllGlossaryEntries(): List<GlossaryEntry> = glossaryEntries
+
     override fun searchLessonsByTitle(
         query: String,
         config: PipelineConfig.TamilLookupConfig,
@@ -79,8 +100,35 @@ class InMemoryPackRepository(
         limit: Int,
         config: PipelineConfig.TamilLookupConfig,
     ): List<KeywordSearchHit> {
-        val filtered = if (chunkTypes.isEmpty()) chunks else chunks.filter { it.chunkType in chunkTypes }
-        return TamilKeywordSearch.search(query, filtered, limit, config)
+        return TamilKeywordSearch.searchPreindexed(
+            query = query,
+            corpus = corpusFor(config),
+            chunkTypes = chunkTypes,
+            field = KeywordSearchField.COMBINED,
+            limit = limit,
+            config = config,
+        )
+    }
+
+    override fun searchPreindexedField(
+        query: String,
+        chunkTypes: Set<ChunkType>,
+        field: KeywordSearchField,
+        limit: Int,
+        config: PipelineConfig.TamilLookupConfig,
+        minScoreOverride: Double,
+        preExtractedTerms: List<String>?,
+    ): List<KeywordSearchHit> {
+        return TamilKeywordSearch.searchPreindexed(
+            query = query,
+            corpus = corpusFor(config),
+            chunkTypes = chunkTypes,
+            field = field,
+            limit = limit,
+            config = config,
+            minScoreOverride = minScoreOverride,
+            preExtractedTerms = preExtractedTerms,
+        )
     }
 
     override fun getChunkById(chunkId: String): PackChunk? = chunksById[chunkId]

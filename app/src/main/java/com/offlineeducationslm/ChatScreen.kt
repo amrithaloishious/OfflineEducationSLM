@@ -24,6 +24,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -33,10 +34,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,17 +47,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.education.offlineslm.pipeline.AnswerCard
 import com.education.offlineslm.pipeline.FallbackReason
-import com.education.offlineslm.pipeline.PackInfo
 import com.education.offlineslm.pipeline.PipelineDebugTrace
 import com.education.offlineslm.pipeline.PipelineOutcome
 import com.education.offlineslm.pipeline.PipelineResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class PipelineChatEntry(
     val text: String,
     val isUser: Boolean,
     val result: PipelineResult? = null,
+    val sourceQuestion: String? = null,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,11 +73,16 @@ fun ChatScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val tryAnywayClickedText = stringResource(R.string.debug_try_anyway_clicked)
+    val scope = rememberCoroutineScope()
+    val cancelledText = stringResource(R.string.status_cancelled)
     val installedPacks = remember(appServices) { appServices.getInstalledPackInfos() }
     val hasInvalidPack = remember(appServices) { appServices.hasInvalidPack }
     val packDiagnostics = remember(appServices) { appServices.packDiagnostics }
     val pipeline = remember(appServices) { appServices.createPipeline() }
+
+    LaunchedEffect(appServices) {
+        appServices.warmUpEmbedder()
+    }
 
     var selectedPack by remember(installedPacks) {
         mutableStateOf(installedPacks.firstOrNull())
@@ -76,26 +90,56 @@ fun ChatScreen(
     var question by remember { mutableStateOf("") }
     var showDebugPanel by remember { mutableStateOf(false) }
     var latestTrace by remember { mutableStateOf<PipelineDebugTrace?>(null) }
+    var activeJob by remember { mutableStateOf<Job?>(null) }
+    var isLoadingModel by remember { mutableStateOf(false) }
+    val isGenerating = activeJob != null
     val messages = remember { mutableStateListOf<PipelineChatEntry>() }
 
-    fun submitQuery(rawQuery: String) {
+    fun submitQuery(
+        rawQuery: String,
+        forceGenerateOnUncertain: Boolean = false,
+    ) {
         val active = selectedPack ?: return
-        val asked = rawQuery
-        if (asked.isBlank()) return
-        messages.add(PipelineChatEntry(text = asked.trim(), isUser = true))
-        val result = pipeline.run(
-            question = asked,
-            activePack = active,
-            installedPacks = installedPacks,
-        )
-        latestTrace = result.debugTrace
-        messages.add(
-            PipelineChatEntry(
-                text = resolveStudentBody(context, result),
-                isUser = false,
-                result = result,
-            )
-        )
+        val asked = rawQuery.trim()
+        if (asked.isEmpty() || activeJob != null) return
+        if (!forceGenerateOnUncertain) {
+            messages.add(PipelineChatEntry(text = asked, isUser = true))
+        }
+        lateinit var launched: Job
+        launched = scope.launch {
+            try {
+                val result = withContext(Dispatchers.Default) {
+                    pipeline.runSuspend(
+                        question = asked,
+                        activePack = active,
+                        installedPacks = installedPacks,
+                        forceGenerateOnUncertain = forceGenerateOnUncertain,
+                        onLoadingChanged = { loading ->
+                            scope.launch(Dispatchers.Main.immediate) {
+                                isLoadingModel = loading
+                            }
+                        },
+                    )
+                }
+                latestTrace = result.debugTrace
+                messages.add(
+                    PipelineChatEntry(
+                        text = resolveStudentBody(context, result),
+                        isUser = false,
+                        result = result,
+                        sourceQuestion = asked,
+                    )
+                )
+            } catch (_: CancellationException) {
+                messages.add(PipelineChatEntry(text = cancelledText, isUser = false))
+            } finally {
+                isLoadingModel = false
+                if (activeJob === launched) {
+                    activeJob = null
+                }
+            }
+        }
+        activeJob = launched
     }
 
     Column(
@@ -198,6 +242,7 @@ fun ChatScreen(
                     AnswerCardView(
                         body = entry.text,
                         card = card,
+                        actionsEnabled = !isGenerating,
                         onInspectDebug = {
                             if (result != null) {
                                 latestTrace = result.debugTrace
@@ -205,12 +250,10 @@ fun ChatScreen(
                             }
                         },
                         onTryAnyway = {
-                            messages.add(
-                                PipelineChatEntry(
-                                    text = tryAnywayClickedText,
-                                    isUser = false,
-                                )
-                            )
+                            val retryQuestion = entry.sourceQuestion
+                            if (!retryQuestion.isNullOrBlank()) {
+                                submitQuery(retryQuestion, forceGenerateOnUncertain = true)
+                            }
                         },
                         onSwitchSuggestedPack = { suggestedSubject ->
                             installedPacks.firstOrNull {
@@ -222,6 +265,37 @@ fun ChatScreen(
             }
         }
 
+        if (isGenerating) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (isLoadingModel) R.string.status_loading_model
+                            else R.string.status_preparing_answer
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { activeJob?.cancel() },
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,6 +303,7 @@ fun ChatScreen(
                 value = question,
                 onValueChange = { question = it },
                 modifier = Modifier.weight(1f),
+                enabled = !isGenerating,
                 placeholder = { Text(stringResource(R.string.input_placeholder)) },
                 maxLines = 4,
             )
@@ -236,7 +311,7 @@ fun ChatScreen(
             Spacer(modifier = Modifier.width(8.dp))
 
             Button(
-                enabled = question.isNotBlank(),
+                enabled = !isGenerating && question.isNotBlank(),
                 onClick = {
                     val asked = question
                     question = ""
@@ -254,6 +329,7 @@ fun ChatScreen(
 private fun AnswerCardView(
     body: String,
     card: AnswerCard?,
+    actionsEnabled: Boolean,
     onInspectDebug: () -> Unit,
     onTryAnyway: () -> Unit,
     onSwitchSuggestedPack: (String) -> Unit,
@@ -346,7 +422,10 @@ private fun AnswerCardView(
                             }
                         }
                         if (card.tryAnywayAvailable) {
-                            Button(onClick = onTryAnyway) {
+                            Button(
+                                enabled = actionsEnabled,
+                                onClick = onTryAnyway,
+                            ) {
                                 Text(stringResource(R.string.action_try_anyway))
                             }
                         }
@@ -486,6 +565,53 @@ private fun DebugTracePanel(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )
+                }
+                val concept = trace.conceptTrace
+                if (concept != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.debug_concept_gate,
+                            concept.gateVerdict,
+                            concept.gateReason,
+                            concept.answerMode,
+                            concept.chosenContextChunkIds.ifEmpty { listOf("none") }.joinToString(", "),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    concept.gateInputs?.let { g ->
+                        Text(
+                            text = stringResource(
+                                R.string.debug_concept_scores,
+                                "%.4f".format(g.topRrfScore),
+                                "%.4f".format(g.rrfGap),
+                                g.bestVectorScore?.let { "%.3f".format(it) } ?: "n/a",
+                                g.topBm25Score?.let { "%.2f".format(it) } ?: "n/a",
+                                g.inBothLanesCount.toString(),
+                                g.isCrossLanguage.toString(),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Text(
+                        text = stringResource(
+                            R.string.debug_concept_slm,
+                            concept.promptTokens?.toString() ?: "n/a",
+                            concept.timings.slmFirstTokenMs?.let { "%.1f".format(it) } ?: "n/a",
+                            concept.timings.slmTotalMs?.let { "%.1f".format(it) } ?: "n/a",
+                            "%.1f".format(concept.timings.embedMs),
+                            "%.1f".format(concept.timings.bm25Ms),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (concept.outputCheckResults.isNotEmpty()) {
+                        Text(
+                            text = stringResource(
+                                R.string.debug_concept_checks,
+                                concept.outputCheckResults.joinToString("; "),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 HorizontalDivider()

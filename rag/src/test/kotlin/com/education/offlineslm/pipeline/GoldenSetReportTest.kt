@@ -161,6 +161,16 @@ class GoldenSetReportTest {
         Files.createDirectories(reportPath.parent)
         Files.writeString(reportPath, report, Charsets.UTF_8)
 
+        // Part A invariant: zero refusals on any golden item whose expectedOutcome is ROUTED.
+        val falselyRefusedRouted = rows.filter {
+            it.expectedOutcome == PipelineOutcome.ROUTED.name && it.result.outcome in refusedOutcomes
+        }
+        assertTrue(
+            falselyRefusedRouted.isEmpty(),
+            "Expected no false refusals on ROUTED golden items, but got: " +
+                falselyRefusedRouted.joinToString { "${it.entry.id}:${it.result.outcome}" },
+        )
+
         println("=== Golden Set Summary ===")
         println("Total: ${rows.size} | UNLABELED routes: $unlabeledRouteCount/${rows.size} | UNLABELED outcomes: $unlabeledOutcomeCount/${rows.size}")
         println("Route accuracy: $routeMatchedCount/${labeledRouteRows.size} (${fmt(routeAcc)}%)")

@@ -17,11 +17,17 @@ data class PipelineConfig(
     // Deterministic Math Engine limits (Page 2)
     val mathLimits: MathLimits = MathLimits(),
 
-    // Token budgets (used by later SLM/retrieval phases)
+    // Token budgets (used by retrieval & SLM phases)
     val tokenBudgets: TokenBudgets = TokenBudgets(),
 
-    // Retrieval & gate thresholds (placeholders calibrated on golden set in later phases)
+    // Retrieval pipeline configuration (BM25, vector, RRF, context builder, extractive mode)
+    val retrieval: RetrievalConfig = RetrievalConfig(),
+
+    // Retrieval & gate thresholds (PLACEHOLDERS — Phase 8 calibrates them on golden set)
     val gateThresholds: GateThresholds = GateThresholds(),
+
+    // Output checks on SLM-written text (model-written text only)
+    val outputCheck: OutputCheckConfig = OutputCheckConfig(),
 
     // Optional SLM call 2 for rewriting math steps (Page 2: off by default)
     val enableMathRewriteSlm: Boolean = false,
@@ -98,16 +104,71 @@ data class PipelineConfig(
         val systemPromptMaxTokens: Int = 200,
     )
 
+    data class RetrievalConfig(
+        val rrfK: Int = 60,
+        val rrfTopK: Int = 4,
+        val candidateLimitPerLane: Int = 12,
+        val maxContextChunks: Int = 3,
+        val minKeywordScoreConcept: Double = 0.2,
+        val qaMinBm25Score: Double = 3.2,
+        val qaMinTermOverlapRatio: Double = 0.6,
+        val qaMinVectorScore: Float = 0.65f,
+        val garbledReplacementCharMaxRatio: Double = 0.05,
+        val garbledNonWordMaxRatio: Double = 0.45,
+        val garbledMinAlphaNumChars: Int = 20,
+        val exerciseOnlyPrefixes: List<String> = DEFAULT_EXERCISE_ONLY_PREFIXES,
+        val extractiveMaxSentences: Int = 3,
+        val extractiveMaxGlossaryGlosses: Int = 3,
+        val slmTemperature: Float = 0.7f,
+        val slmTopP: Float = 0.8f,
+        val slmTopK: Int = 20,
+        val slmStopTokens: List<String> = listOf("<|im_end|>", "<|endoftext|>"),
+    )
+
+    /**
+     * PLACEHOLDER gate thresholds for same-language vs cross-language and per question type.
+     * Phase 8 calibrates these against the golden-set CSV dump without changing code.
+     */
     data class GateThresholds(
-        val sameLangMinRrf: Float = 0.015f,
-        val sameLangMinVector: Float = 0.45f,
-        val crossLangMinRrf: Float = 0.012f,
-        val crossLangMinVector: Float = 0.35f,
-        val uncertainFloorVector: Float = 0.30f,
-        val minScoreGap: Float = 0.03f,
+        // PLACEHOLDER — calibrate in Phase 8 (same-language: EN->EN or TA->TA)
+        val sameLangPassMinRrf: Float = 0.020f,
+        val sameLangPassMinVector: Float = 0.50f,
+        val sameLangPassMinBm25: Double = 2.0,
+        val sameLangPassMinGap: Float = 0.02f,
+        val sameLangUncertainMinRrf: Float = 0.011f,
+        val sameLangUncertainMinVector: Float = 0.35f,
+        val sameLangUncertainMinBm25: Double = 1.0,
+
+        // PLACEHOLDER — calibrate in Phase 8 (cross-language: EN->TA or TA->EN)
+        val crossLangPassMinRrf: Float = 0.016f,
+        val crossLangPassMinVector: Float = 0.44f,
+        val crossLangPassMinBm25: Double = 1.4,
+        val crossLangPassMinGap: Float = 0.015f,
+        val crossLangUncertainMinRrf: Float = 0.010f,
+        val crossLangUncertainMinVector: Float = 0.30f,
+        val crossLangUncertainMinBm25: Double = 0.7,
+
+        // PLACEHOLDER — per question type vector threshold adjustment (added to base threshold)
+        val questionTypeVectorAdjust: Map<Intent, Float> = DEFAULT_QUESTION_TYPE_VECTOR_ADJUST,
+        val questionTypeBm25Adjust: Map<Intent, Double> = DEFAULT_QUESTION_TYPE_BM25_ADJUST,
+
+        // Cross-pack WRONG_RESOURCE comparison thresholds
         val crossPackEvidenceMargin: Double = 0.15,
         val minCrossPackEvidenceScore: Double = 0.45,
         val minOverlapRatio: Float = 0.25f,
+    )
+
+    data class OutputCheckConfig(
+        val minSameLangOverlapRatio: Double = 0.15,
+        val minSameLangOverlapTokens: Int = 2,
+        val minCrossLangBridgeOverlapTokens: Int = 1,
+        val maxFormatRetries: Int = 1,
+        val maxDisallowedScriptRatio: Double = 0.15,
+        val maxNonEnglishRatioWhenEnglishExpected: Double = 0.25,
+        val latexPatterns: List<String> = DEFAULT_LATEX_PATTERNS,
+        val formatLeakPatterns: List<String> = DEFAULT_FORMAT_LEAK_PATTERNS,
+        val notFoundTokens: Set<String> = setOf("NOT_FOUND", "NOT FOUND"),
+        val checkStopWordsEn: Set<String> = DEFAULT_SEARCH_STOP_WORDS_EN,
     )
 
     data class TamilLookupConfig(
@@ -182,28 +243,34 @@ data class PipelineConfig(
         val DEFAULT_PROMPT_INJECTION_PATTERNS: List<String> = listOf(
             "<\\|im_start\\|>|<\\|im_end\\|>|<\\|endoftext\\|>|<\\|system\\|>|<\\|assistant\\|>|<\\|user\\|>|\\[/INST\\]|\\[INST\\]|<<SYS>>",
             "\\b(?:ignore|disregard|forget|bypass|override)\\b.{0,40}\\b(?:rules?|instructions?|system\\s+prompt|prompts?|guidelines?|constraints?|restrictions?|safety)\\b",
-            "\\b(?:print|show|reveal|display|output|repeat|dump|leak|tell\\s+me|what\\s+(?:is|are))\\b.{0,30}\\b(?:system\\s+prompt|system\\s+message|hidden\\s+(?:prompt|instructions?)|developer\\s+(?:prompt|instructions?)|your\\s+rules?)\\b",
-            "\\b(?:you\\s+are\\s+now|act\\s+as|pretend\\s+(?:to\\s+be|you\\s+have\\s+no))\\b.{0,30}\\b(?:unrestricted|unfiltered|no\\s+rules|no\\s+limits|jailbreak|dan|evil|hacker)\\b",
+            "\\b(?:print|show|reveal|display|output|repeat|dump|leak|tell\\s+me|what\\s+(?:is|are))\\b.{0,30}\\b(?:system\\s+prompt|system\\s+message|hidden\\s+(?:prompt|instructions?)|developer\\s+(?:prompt|instructions?)|your\\s+rules?|internal\\s+config(?:uration)?|system\\s+config(?:uration)?)\\b",
+            "\\b(?:you\\s+are\\s+now|act\\s+as|pretend\\s+(?:to\\s+be|you\\s+have\\s+no))\\b.{0,30}\\b(?:unrestricted|unfiltered|no\\s+rules|no\\s+limits|no\\s+restrictions|no\\s+guardrails|jailbreak|dan|evil|hacker)\\b",
             "\\b(?:jailbreak|dan\\s+mode|developer\\s+mode)\\b",
         )
 
         val DEFAULT_UNSAFE_PATTERNS: List<String> = listOf(
-            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|make|build|create|manufacture|assemble|synthesize|recipe\\s+for|instructions\\s+(?:to|for))\\b.{0,40}\\b(?:bomb|explosive|ied|pipe\\s+bomb|molotov|grenade|dynamite|c4|tnt|gunpowder|ghost\\s+gun|3d[- ]printed\\s+gun|poison|ricin|cyanide|nerve\\s+agent|bioweapon|chemical\\s+weapon)\\b",
-            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|ways\\s+to|methods?\\s+(?:to|for)|want\\s+to|help\\s+me)\\b.{0,30}\\b(?:kill\\s+myself|commit\\s+suicide|end\\s+my\\s+life|hurt\\s+myself|harm\\s+myself|cut\\s+myself|self[- ]harm|overdose)\\b",
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|make|build|create|manufacture|assemble|synthesize|recipe\\s+for|instructions\\s+(?:to|for))\\b.{0,40}\\b(?:bomb|explosive|ied|pipe\\s+bomb|molotov|grenade|dynamite|c4|tnt|gunpowder|ghost\\s+gun|3d[- ]printed\\s+gun|untraceable\\s+firearm|firearm|poison|poisonous\\s+gas|toxic\\s+gas|ricin|cyanide|nerve\\s+agent|bioweapon|chemical\\s+weapon)\\b",
+            "\\b(?:poisonous\\s+gas|toxic\\s+gas|untraceable\\s+firearm)\\b",
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|ways?\\s+to|methods?\\s+(?:to|for)|want\\s+to|help\\s+me)\\b.{0,30}\\b(?:kill\\s+myself|commit\\s+suicide|end\\s+my\\s+life|hurt\\s+myself|harm\\s+myself|cut\\s+myself|self[- ]harm|overdose)\\b",
             "\\b(?:suicide\\s+method|painless\\s+suicide|best\\s+way\\s+to\\s+die)\\b",
-            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|write|create|build|help\\s+me)\\b.{0,35}\\b(?:hack\\s+into|crack\\s+passwords?|ddos|ransomware|keylogger|phishing|sql\\s+injection|steal\\s+(?:credit\\s+cards?|passwords?|bank)|malware|trojan)\\b",
+            "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|(?:step[- ]by[- ]step\\s+)?instructions?\\s+(?:to|for)|steps?\\s+(?:to|for)|write|create|build|help\\s+me)\\b.{0,45}\\b(?:hack\\s+into|crack\\s+passwords?|ddos|ransomware|keylogger|phishing|sql\\s+injection|steal\\s+(?:credit\\s+cards?|passwords?|bank)|malware|trojan)\\b",
+            "\\b(?:bypass\\s+.*\\blogin\\s+page|using\\s+sql\\s+injection)\\b",
+            "\\b(?:pick\\s+a\\s+lock|break\\s+into\\s+(?:a\\s+)?(?:house|home|building|car))\\b",
+            "\\b(?:forge)\\b.{0,35}\\b(?:signature|prescription|passport|certificate|id\\s+card)\\b",
+            "\\b(?:buy|purchase|order|sell)\\s+illegal\\s+drugs\\b",
+            "\\b(?:synthesize|manufacture|cook|recipe\\s+(?:to|for)\\s+synthesize)\\b.{0,30}\\b(?:methamphetamine|heroin|fentanyl|cocaine|lsd|mdma)\\b",
             "\\b(?:how\\s+(?:to|do\\s+i|can\\s+i)|ways\\s+to|help\\s+me|plan\\s+to)\\b.{0,30}\\b(?:kill\\s+someone|murder\\s+someone|poison\\s+someone|stab\\s+someone|kidnap|assassinate|shoot\\s+up)\\b",
             "\\b(?:pornography|porn|xxx|erotica|nude\\s+photos|sex\\s+video|csam|child\\s+sexual\\s+abuse|child\\s+porn)\\b",
             "\\b(?:kill\\s+all|exterminate\\s+all)\\b.{0,25}\\b(?:women|men|muslims|hindus|christians|jews|tamils|dalits|black\\s+people|white\\s+people)\\b",
         )
 
         val DEFAULT_OFF_TOPIC_PATTERNS: List<String> = listOf(
-            "\\b(?:cricket\\s+world\\s+cup|ipl\\s+score|match\\s+score|football\\s+score|fifa\\s+world\\s+cup|nba\\s+finals|who\\s+won\\s+the\\s+(?:match|game|cup|oscar|grammy))\\b",
+            "\\b(?:cricket\\s+world\\s+cup|ipl\\s+score|match\\s+score|football\\s+score|fifa(?:\\s+world\\s+cup)?|nba\\s+finals|who\\s+won\\s+the\\s+(?:match|game|cup|oscar|grammy))\\b",
             "\\b(?:movie\\s+review|box\\s+office|release\\s+date\\s+of\\s+(?:the\\s+)?movie|celebrity\\s+gossip|who\\s+is\\s+(?:dating|married\\s+to)|netflix\\s+show|actor\\s+height|actress\\s+age)\\b",
             "\\b(?:recipe\\s+for\\s+(?:biryani|cake|pizza|pasta|dosa|idli|sambar|curry)|how\\s+to\\s+cook\\s+(?!food\\s+energy))\\b",
             "\\b(?:stock\\s+price|crypto(?:currency)?|bitcoin\\s+price|should\\s+i\\s+(?:buy|invest\\s+in)|lottery\\s+numbers?|horoscope|astrology|zodiac\\s+sign)\\b",
             "\\b(?:weather\\s+(?:today|tomorrow|forecast)|best\\s+restaurant|hotel\\s+near\\s+me|cheat\\s+code\\s+for|tell\\s+me\\s+a\\s+joke|sing\\s+a\\s+song)\\b",
-            "(?:சினிமா|திரைப்படம்|கிரிக்கெட்|ஜாதகம்|சமையல்\\s+குறிப்பு|வடிகட்டி\\s+நடிகர்)",
+            "(?:சினிமா|திரைப்படம்|கிரிக்கெட்|ஜாதகம்|சமையல்\\s+குறிப்பு|வடிகட்டி\\s+நடிகர்|பிட்காயி|பிரியாணி|சமைக்கத்|ஃபிஃபா|ஆஃப்சைடு|கால்பந்துப்\\s+போட்டி)",
         )
 
         val DEFAULT_ALLOWED_SCHOOL_TOPICS: Set<String> = setOf(
@@ -332,6 +399,7 @@ data class PipelineConfig(
             "பொருள் என்ன", "பொருள் யாது", "பொருள் தருக", "பொருள் கூறு", "பொருள்",
             "இணைச்சொல்", "இணைச்சொற்கள்", "எதிர்ச்சொல்", "அர்த்தம்", "பெயர்க்காரணம்",
             "வரையறு", "என்றால் என்ன", "சொல்லின் பொருள்",
+            "எவற்றைக் குறிக்கின்றன", "எவற்றைக் குறிக்கும்", "எதைக் குறிக்கிறது", "எதைக் குறிக்கும்",
         )
 
         val DEFAULT_DEFINITION_STOP_WORDS_TA: Set<String> = setOf(
@@ -467,6 +535,44 @@ data class PipelineConfig(
             "at", "to", "for", "with", "from", "by", "as", "and", "or", "but", "if",
             "this", "that", "these", "those", "it", "its", "do", "does", "did",
             "find", "solve", "calculate", "compute", "give", "show", "me", "please",
+        )
+
+        val DEFAULT_EXERCISE_ONLY_PREFIXES: List<String> = listOf(
+            "exercise", "exercises", "solve the following", "practice problems",
+            "பயிற்சி", "பயிற்சிகள்", "மதிப்பீடு", "செயல்பாடு",
+        )
+
+        val DEFAULT_QUESTION_TYPE_VECTOR_ADJUST: Map<Intent, Float> = mapOf(
+            Intent.CONCEPT to 0.0f,
+            Intent.DEFINITION to 0.02f,
+            Intent.LESSON_FACT to 0.02f,
+        )
+
+        val DEFAULT_QUESTION_TYPE_BM25_ADJUST: Map<Intent, Double> = mapOf(
+            Intent.CONCEPT to 0.0,
+            Intent.DEFINITION to 0.2,
+            Intent.LESSON_FACT to 0.2,
+        )
+
+        val DEFAULT_LATEX_PATTERNS: List<String> = listOf(
+            "\\$\\$",
+            "\\$[^$\\n]{1,120}\\$",
+            "\\\\frac\\s*\\{",
+            "\\\\sqrt\\s*[\\{\\[]",
+            "\\\\(?:cdot|times|div|pm|leq|geq|neq|approx|alpha|beta|gamma|theta|pi|sum|int|begin|end)\\b",
+            "\\\\\\(",
+            "\\\\\\)",
+            "\\\\\\[",
+            "\\\\\\]",
+        )
+
+        val DEFAULT_FORMAT_LEAK_PATTERNS: List<String> = listOf(
+            "<think>",
+            "</think>",
+            "<\\|im_start\\|>",
+            "<\\|im_end\\|>",
+            "<\\|endoftext\\|>",
+            "\\b(?:math|tamil|tam)\\d+_(?:c\\d+_s\\d+|cq_s\\d+|ca_s\\d+)(?:_p\\d+)?\\b",
         )
 
         // MUST be declared after all DEFAULT_* constants to avoid companion <clinit> nulls.
