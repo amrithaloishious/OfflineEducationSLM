@@ -129,10 +129,10 @@ def calibrate_group(group_rows: List[GateRow]) -> Dict[str, object]:
     in_book = [r for r in group_rows if not r.is_out_of_book]
     out_of_book = [r for r in group_rows if r.is_out_of_book]
 
-    rrf_candidates = sorted({round(r.top_rrf, 4) for r in group_rows} | {0.010, 0.014, 0.016, 0.018, 0.020, 0.024, 0.028, 0.032})
-    vec_candidates = sorted({round(r.best_vector, 3) for r in group_rows} | {0.30, 0.35, 0.40, 0.44, 0.48, 0.50, 0.55, 0.60, 0.65, 0.70})
+    rrf_candidates = sorted({round(r.top_rrf, 4) for r in group_rows} | {0.010, 0.014, 0.015, 0.0155, 0.016, 0.018, 0.020, 0.024, 0.028, 0.032})
+    vec_candidates = sorted({round(r.best_vector, 3) for r in group_rows} | {0.16, 0.18, 0.20, 0.22, 0.24, 0.26, 0.28, 0.30, 0.32, 0.35, 0.40, 0.44, 0.48, 0.50, 0.55, 0.60})
     bm25_candidates = sorted({round(r.top_bm25, 2) for r in group_rows} | {0.7, 1.0, 1.4, 1.8, 2.0, 2.5, 3.0, 4.0})
-    gap_candidates = sorted({round(r.vector_gap, 3) for r in group_rows} | {0.01, 0.015, 0.02, 0.03, 0.05})
+    gap_candidates = sorted({round(r.vector_gap, 3) for r in group_rows} | {0.004, 0.006, 0.010, 0.015, 0.020, 0.030, 0.050})
 
     best_score: Optional[Tuple[int, float]] = None
     best_params: Optional[Tuple[float, float, float, float]] = None

@@ -311,14 +311,14 @@ class ConceptRetrievalAndModeTest {
         )
         assertEquals(GateVerdict.PASS, passEval.verdict)
 
-        // Moderate UNCERTAIN (single weak-moderate lane)
+        // Moderate UNCERTAIN (single weak-moderate lane, between 0.20 and 0.35)
         val uncFused = listOf(
-            FusedCandidate(mathChunks[0], 0.016f, null, null, 0.43f, 1, false, ""),
+            FusedCandidate(mathChunks[0], 0.014f, null, null, 0.26f, 1, false, ""),
         )
         val uncEval = ConceptRetrievalGate.evaluate(
             fused = uncFused,
             bm25Hits = emptyList(),
-            vectorHits = listOf(LaneCandidate(mathChunks[0], 0.43, 1)),
+            vectorHits = listOf(LaneCandidate(mathChunks[0], 0.26, 1)),
             isCrossLanguage = false,
             questionType = Intent.CONCEPT,
             vectorAvailable = true,
@@ -434,7 +434,7 @@ class ConceptRetrievalAndModeTest {
             when {
                 "விருந்தோம்பல்" in query || "hospitality" in query -> basis(0)
                 "euclid" in query.lowercase() -> basis(2)
-                "uncertain_topic" in query.lowercase() -> mix(2, 0.42f, 1, 0.907f) // dot with basis(2) == 0.42 (UNCERTAIN)
+                "uncertain_topic" in query.lowercase() -> mix(2, 0.26f, 1, 0.9656f) // dot with basis(2) == 0.26 (UNCERTAIN)
                 else -> basis(1) * 0.05f // orthogonal to math/tamil concept chunks -> FAIL
             }
         }
@@ -534,7 +534,7 @@ class ConceptRetrievalAndModeTest {
                 slm = slmUnc,
             )
         )
-        // Vector score ~0.42 + no BM25 hits -> UNCERTAIN (SLM must NOT be called yet)
+        // Vector score ~0.26 + no BM25 hits -> UNCERTAIN (SLM must NOT be called yet)
         val uncVecRes = pipelineUnc.run("Explain uncertain_topic concept", mathMeta.toPackInfo())
         assertEquals(0, slmUnc.callCount)
         assertEquals(GateVerdict.UNCERTAIN.name, uncVecRes.debugTrace.conceptTrace?.gateVerdict)
@@ -644,6 +644,70 @@ class ConceptRetrievalAndModeTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `InMemoryPackVectorStore mean-centers anisotropic vectors and preserves small orthogonal vectors`() {
+        // Small orthogonal store -> raw dot product preserved
+        val smallStore = InMemoryPackVectorStore(
+            embedderId = "test-4d",
+            vectors = mapOf("c1" to basis(0), "c2" to basis(1)),
+        )
+        assertFalse(smallStore.isMeanCentered)
+        assertEquals(1.0f, smallStore.search(basis(0), limit = 1).first().score, 1e-4f)
+
+        // Anisotropic 16+ vector store (all vectors share a strong common component on dim 0)
+        fun normalized(vararg vals: Float): FloatArray {
+            val norm = kotlin.math.sqrt(vals.sumOf { (it * it).toDouble() }).toFloat()
+            return FloatArray(vals.size) { i -> vals[i] / norm }
+        }
+
+        val anisoMap = linkedMapOf<String, FloatArray>()
+        anisoMap["target"] = normalized(0.90f, 0.35f, 0.0f, 0.0f)
+        for (i in 1..15) {
+            // Other chunks clustered around dim 0 with small variation on dim 2
+            anisoMap["bg_$i"] = normalized(0.92f, -0.05f, 0.05f + i * 0.005f, 0.0f)
+        }
+        val anisoStore = InMemoryPackVectorStore(embedderId = "aniso-4d", vectors = anisoMap)
+        assertTrue(anisoStore.isMeanCentered)
+        assertTrue(anisoStore.centroidNorm >= 0.70f)
+
+        // In-cone relevant query vs out-of-book query along dim 3 (still has ~0.85 raw cosine with centroid!)
+        val relevantQuery = normalized(0.88f, 0.38f, 0.0f, 0.0f)
+        val oobQuery = normalized(0.88f, 0.0f, 0.0f, 0.45f)
+
+        val relTop = anisoStore.search(relevantQuery, limit = 2)
+        val oobTop = anisoStore.search(oobQuery, limit = 2)
+
+        assertEquals("target", relTop.first().chunkId)
+        assertTrue(relTop.first().score >= 0.35f, "Expected relevant mean-centered score >= 0.35, got ${relTop.first().score}")
+        assertTrue(oobTop.first().score < 0.20f, "Expected OOB mean-centered score < 0.20, got ${oobTop.first().score}")
+    }
+
+    @Test
+    fun `ConceptRetrievalGate allows rank-1 single-lane semantic hit to PASS with calibrated RRF`() {
+        val chunk = mathChunks.first()
+        val vectorHits = listOf(
+            LaneCandidate(chunk = chunk, score = 0.45, rank = 1),
+            LaneCandidate(chunk = mathChunks[1], score = 0.30, rank = 2),
+        )
+        val fused = ConceptRrfFusion.fuse(
+            bm25Hits = emptyList(),
+            vectorHits = vectorHits,
+            rrfK = PipelineConfig.DEFAULT.retrieval.rrfK,
+            limit = PipelineConfig.DEFAULT.retrieval.rrfTopK,
+        )
+        // Rank 1 in single lane with k=60 gives 1/61 = 0.01639 >= 0.0155
+        val eval = ConceptRetrievalGate.evaluate(
+            fused = fused,
+            bm25Hits = emptyList(),
+            vectorHits = vectorHits,
+            isCrossLanguage = false,
+            questionType = Intent.CONCEPT,
+            vectorAvailable = true,
+            thresholds = PipelineConfig.DEFAULT.gateThresholds,
+        )
+        assertEquals(GateVerdict.PASS, eval.verdict)
     }
 
     private operator fun FloatArray.times(scale: Float): FloatArray = FloatArray(size) { i -> this[i] * scale }

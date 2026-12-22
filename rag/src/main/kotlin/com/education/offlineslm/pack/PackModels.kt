@@ -196,27 +196,105 @@ interface PackVectorStore {
 class InMemoryPackVectorStore(
     override val embedderId: String,
     private val vectors: Map<String, FloatArray>,
+    enableMeanCentering: Boolean = true,
+    minVectorsForMeanCentering: Int = 16,
+    minCentroidNormForMeanCentering: Float = 0.70f,
 ) : PackVectorStore {
     override val dimensions: Int = vectors.values.firstOrNull()?.size ?: 0
     override val size: Int get() = vectors.size
+
+    val centroidNorm: Float
+    val isMeanCentered: Boolean
+    private val centroid: FloatArray?
+    private val searchVectors: Map<String, FloatArray>
+
+    init {
+        if (vectors.isEmpty() || dimensions <= 0) {
+            centroidNorm = 0f
+            isMeanCentered = false
+            centroid = null
+            searchVectors = emptyMap()
+        } else {
+            val mean = FloatArray(dimensions)
+            for (vec in vectors.values) {
+                if (vec.size != dimensions) continue
+                for (i in 0 until dimensions) {
+                    mean[i] += vec[i]
+                }
+            }
+            val invN = 1.0f / vectors.size.toFloat()
+            var normSq = 0.0
+            for (i in 0 until dimensions) {
+                mean[i] *= invN
+                normSq += mean[i].toDouble() * mean[i].toDouble()
+            }
+            centroidNorm = kotlin.math.sqrt(normSq).toFloat()
+
+            val shouldCenter = enableMeanCentering &&
+                vectors.size >= minVectorsForMeanCentering &&
+                centroidNorm >= minCentroidNormForMeanCentering
+
+            if (shouldCenter) {
+                isMeanCentered = true
+                centroid = mean
+                searchVectors = HashMap<String, FloatArray>(vectors.size).apply {
+                    for ((chunkId, vec) in vectors) {
+                        if (vec.size == dimensions) {
+                            put(chunkId, centerAndNormalize(vec, mean))
+                        }
+                    }
+                }
+            } else {
+                isMeanCentered = false
+                centroid = null
+                searchVectors = vectors
+            }
+        }
+    }
 
     override fun search(
         queryEmbedding: FloatArray,
         allowedChunkIds: Set<String>?,
         limit: Int,
     ): List<VectorChunkHit> {
-        if (limit <= 0 || vectors.isEmpty() || dimensions <= 0) return emptyList()
+        if (limit <= 0 || searchVectors.isEmpty() || dimensions <= 0) return emptyList()
         if (queryEmbedding.size != dimensions) return emptyList()
 
-        val scored = ArrayList<VectorChunkHit>(minOf(vectors.size, limit * 4))
-        for ((chunkId, vec) in vectors) {
+        val effectiveQuery = if (isMeanCentered && centroid != null) {
+            centerAndNormalize(queryEmbedding, centroid)
+        } else {
+            queryEmbedding
+        }
+
+        val scored = ArrayList<VectorChunkHit>(minOf(searchVectors.size, limit * 4))
+        for ((chunkId, vec) in searchVectors) {
             if (allowedChunkIds != null && chunkId !in allowedChunkIds) continue
             var dot = 0f
-            for (i in queryEmbedding.indices) {
-                dot += queryEmbedding[i] * vec[i]
+            for (i in effectiveQuery.indices) {
+                dot += effectiveQuery[i] * vec[i]
             }
             scored += VectorChunkHit(chunkId = chunkId, score = dot)
         }
         return scored.sortedByDescending { it.score }.take(limit)
+    }
+
+    private companion object {
+        fun centerAndNormalize(vec: FloatArray, centroid: FloatArray): FloatArray {
+            val out = FloatArray(vec.size)
+            var normSq = 0.0
+            for (i in vec.indices) {
+                val centered = vec[i] - centroid[i]
+                out[i] = centered
+                normSq += centered.toDouble() * centered.toDouble()
+            }
+            val norm = kotlin.math.sqrt(normSq).toFloat()
+            if (norm > 1e-12f) {
+                val invNorm = 1.0f / norm
+                for (i in out.indices) {
+                    out[i] *= invNorm
+                }
+            }
+            return out
+        }
     }
 }

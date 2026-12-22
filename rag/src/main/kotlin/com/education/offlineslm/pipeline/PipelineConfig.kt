@@ -104,7 +104,7 @@ data class PipelineConfig(
     val defaultErrorMessage: String = "Something went wrong while answering your question. Please try again.",
 ) {
     data class TokenBudgets(
-        val contextBudgetTokens: Int = 700,
+        val contextBudgetTokens: Int = 800,
         val wordProblemSetupMaxTokens: Int = 120,
         val conceptAnswerMaxTokens: Int = 256,
         val mathRewriteMaxTokens: Int = 180,
@@ -120,7 +120,7 @@ data class PipelineConfig(
         val minKeywordScoreConcept: Double = 0.2,
         val qaMinBm25Score: Double = 3.2,
         val qaMinTermOverlapRatio: Double = 0.6,
-        val qaMinVectorScore: Float = 0.65f,
+        val qaMinVectorScore: Float = 0.30f,
         val garbledReplacementCharMaxRatio: Double = 0.05,
         val garbledNonWordMaxRatio: Double = 0.45,
         val headlineMinScore: Double = 0.35,
@@ -140,26 +140,26 @@ data class PipelineConfig(
     )
 
     /**
-     * PLACEHOLDER gate thresholds for same-language vs cross-language and per question type.
-     * Phase 8 calibrates these against the golden-set CSV dump without changing code.
+     * Gate thresholds for same-language vs cross-language and per question type.
+     * Calibrated for mean-centered Granite 97M-R2 vector similarity and RRF (k = 60).
      */
     data class GateThresholds(
-        // PLACEHOLDER — calibrate in Phase 8 (same-language: EN->EN or TA->TA)
-        val sameLangPassMinRrf: Float = 0.020f,
-        val sameLangPassMinVector: Float = 0.50f,
+        // Same-language (EN->EN or TA->TA), calibrated on mean-centered chunk_vec + RRF(k=60)
+        val sameLangPassMinRrf: Float = 0.0155f,
+        val sameLangPassMinVector: Float = 0.35f,
         val sameLangPassMinBm25: Double = 2.0,
         val sameLangPassMinGap: Float = 0.02f,
         val sameLangUncertainMinRrf: Float = 0.011f,
-        val sameLangUncertainMinVector: Float = 0.35f,
+        val sameLangUncertainMinVector: Float = 0.20f,
         val sameLangUncertainMinBm25: Double = 1.0,
 
-        // PLACEHOLDER — calibrate in Phase 8 (cross-language: EN->TA or TA->EN)
-        val crossLangPassMinRrf: Float = 0.016f,
-        val crossLangPassMinVector: Float = 0.44f,
+        // Cross-language (EN->TA or TA->EN), calibrated for mean-centered vector space
+        val crossLangPassMinRrf: Float = 0.0150f,
+        val crossLangPassMinVector: Float = 0.28f,
         val crossLangPassMinBm25: Double = 1.4,
         val crossLangPassMinGap: Float = 0.015f,
         val crossLangUncertainMinRrf: Float = 0.010f,
-        val crossLangUncertainMinVector: Float = 0.30f,
+        val crossLangUncertainMinVector: Float = 0.16f,
         val crossLangUncertainMinBm25: Double = 0.7,
 
         // PLACEHOLDER — per question type vector threshold adjustment (added to base threshold)

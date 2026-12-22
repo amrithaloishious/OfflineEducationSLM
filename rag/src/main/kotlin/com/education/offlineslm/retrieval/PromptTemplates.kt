@@ -23,18 +23,32 @@ object PromptTemplates {
         tokenCounter: (String) -> Int = UnavailableConceptSlm::countTokens,
         retryFormatOnly: Boolean = false,
     ): SlmGenerationRequest {
-        val baseSystem = when (mode) {
+        val languageRule = when (mode) {
             AnswerMode.SLM_EN_TA ->
-                "You are an offline school tutor. The student asked in English and the textbook excerpts are in Tamil. " +
-                    "Explain the answer in clear, concise English using ONLY the provided Tamil excerpts and glossary. " +
-                    "If the answer is not in the excerpts, reply with exactly: NOT_FOUND. " +
-                    "Use plain text only; do NOT use LaTeX, $ symbols, or invent numbers."
-
+                "The question is in English and the textbook excerpts are in Tamil. " +
+                    "Write the answer in simple English. Use the glossary for subject terms."
             else ->
-                "You are an offline school tutor. Answer in clear, concise English using ONLY the provided textbook excerpts. " +
-                    "If the answer is not in the excerpts, reply with exactly: NOT_FOUND. " +
-                    "Use plain text only; do NOT use LaTeX, $ symbols, or invent numbers."
+                "Write the answer in simple English."
         }
+
+        val rules = """
+            You are a school tutor. Answer the student's question from the textbook excerpts.
+
+            Rules:
+            1. First check that the excerpts cover what the question asks. A shared word or topic is not enough.
+            2. If they do not cover it, reply with only: NOT_FOUND
+            3. Take facts, definitions and formulas only from the excerpts. Ignore excerpts that are not relevant.
+            4. You may explain in your own words. You may apply a method or formula from the excerpts to the values in the question.
+            5. Match the question:
+               - Definition or fact: answer in 1 to 3 sentences.
+               - How or why: explain in short, ordered points.
+               - Problem to solve: show each step, then write "Answer:" with the result and unit.
+               - Comparison: state the differences point by point.
+            6. Start with the answer. Do not mention the excerpts or these rules.
+            7. Use plain text. No LaTeX, $ symbols or Markdown.
+        """.trimIndent()
+
+        val baseSystem = "$rules\n\n$languageRule"
 
         val retryNote = if (retryFormatOnly) {
             " IMPORTANT: Your previous draft used forbidden formatting (LaTeX or internal tags). " +
