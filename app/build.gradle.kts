@@ -26,6 +26,12 @@ android {
         noCompress += listOf("onnx", "gguf", "sqlite")
     }
 
+    sourceSets {
+        getByName("debug") {
+            assets.srcDirs(file("../golden_set"))
+        }
+    }
+
     packaging {
         jniLibs {
             pickFirsts += "**/libc++_shared.so"

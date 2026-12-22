@@ -29,10 +29,13 @@ interface LlamaNativeBackend {
         messageRoles: Array<String>,
         messageContents: Array<String>,
         enableThinking: Boolean,
+        grammar: String?,
         callback: TokenCallback
     ): Int
 
     fun cancel(handle: Long)
+    fun lastStopReason(handle: Long): Int = 0
+    fun lastGeneratedTokens(handle: Long): Int = 0
 }
 
 /**
@@ -63,6 +66,7 @@ object LlamaCppNative : LlamaNativeBackend {
         messageRoles: Array<String>,
         messageContents: Array<String>,
         enableThinking: Boolean,
+        grammar: String?,
         callback: TokenCallback
     ): Int = nativeGenerate(
         handle = handle,
@@ -75,14 +79,19 @@ object LlamaCppNative : LlamaNativeBackend {
         messageRoles = messageRoles,
         messageContents = messageContents,
         enableThinking = enableThinking,
+        grammar = grammar,
         callback = callback
     )
 
     override fun cancel(handle: Long) = nativeCancel(handle)
+    override fun lastStopReason(handle: Long): Int = nativeLastStopReason(handle)
+    override fun lastGeneratedTokens(handle: Long): Int = nativeLastGeneratedTokens(handle)
 
     private external fun nativeLoadModel(modelPath: String, contextSize: Int, threads: Int): Long
     private external fun nativeUnloadModel(handle: Long)
     private external fun nativeCountTokens(handle: Long, text: String): Int
+    private external fun nativeLastStopReason(handle: Long): Int
+    private external fun nativeLastGeneratedTokens(handle: Long): Int
     private external fun nativeGenerate(
         handle: Long,
         prompt: String,
@@ -94,6 +103,7 @@ object LlamaCppNative : LlamaNativeBackend {
         messageRoles: Array<String>,
         messageContents: Array<String>,
         enableThinking: Boolean,
+        grammar: String?,
         callback: TokenCallback
     ): Int
 

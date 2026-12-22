@@ -1,3 +1,62 @@
 <resources>
     <string name="app_name">OfflineEducationSLM</string>
+    <string name="app_title">Offline Study Helper</string>
+    <string name="status_ready">Active resource: %1$s</string>
+    <string name="input_placeholder">Ask your question…</string>
+    <string name="action_send">Send</string>
+    <string name="action_try_anyway">Try anyway</string>
+    <string name="action_show_debug">Debug</string>
+    <string name="action_hide_debug">Hide debug</string>
+    <string name="steps_heading">Steps</string>
+    <string name="from_the_book_heading">From the book</string>
+    <string name="action_show_more">Show more</string>
+    <string name="action_show_less">Show less</string>
+    <string name="citations_heading">Sources</string>
+    <string name="debug_panel_title">Debug Trace</string>
+    <string name="debug_empty">Ask a question to inspect intent, route, timings, and trace JSON.</string>
+    <string name="debug_intent">Intent: %1$s</string>
+    <string name="debug_route">Route: %1$s</string>
+    <string name="debug_fallback">Fallback code: %1$s</string>
+    <string name="debug_resource_check">Resource check: %1$s</string>
+    <string name="debug_subjects">Subject hints: %1$s</string>
+    <string name="debug_timings">Timings (ms): pre=%1$.2f  greet=%2$.2f  guard=%3$.2f  analyze=%4$.2f  res=%5$.2f  route=%6$.2f  total=%7$.2f</string>
+    <string name="debug_math_task">Math task: %1$s  steps=%2$s  engine=%3$s ms</string>
+    <string name="debug_math_verify">Math verify: %1$s  passed=%2$s  approx=%3$s</string>
+    <string name="debug_route_chain">Route chain: %1$s</string>
+    <string name="debug_lookup">Lookup: lane=%1$s  ms=%2$s  budgetExceeded=%3$s  keys=%4$s</string>
+    <string name="debug_pack_status">Packs:</string>
+    <string name="debug_concept_gate">Concept gate: %1$s (%2$s)  mode=%3$s  chunks=%4$s</string>
+    <string name="debug_concept_scores">Concept scores: rrf=%1$s  gap=%2$s  vec=%3$s  bm25=%4$s  both=%5$s  crossLang=%6$s</string>
+    <string name="debug_concept_slm">Concept SLM: tok=%1$s  first=%2$s ms  slm=%3$s ms  embed=%4$s ms  bm25=%5$s ms</string>
+    <string name="debug_concept_checks">Concept checks: %1$s</string>
+    <string name="debug_word_problem">Word problem: verdict=%1$s  subcode=%2$s  parse=%3$s  slm=%4$s ms  tok=%5$s</string>
+    <string name="debug_run_golden_set">Run golden set</string>
+    <string name="debug_golden_include_slm">Include SLM</string>
+    <string name="similar_examples_heading">Similar solved examples from your textbook</string>
+    <string name="invalid_pack_notice">One of your study packs couldn\'t be loaded because it is incomplete or damaged.</string>
+    <string name="no_packs_available">No valid study packs are currently loaded.</string>
+    <string name="badge_approximate">Approximate</string>
+    <string name="status_loading_model">Loading language model…</string>
+    <string name="status_preparing_answer">Preparing answer…</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="status_cancelled">Answer generation cancelled.</string>
+
+    <!-- Student-facing canned and refusal messages (no internal codes) -->
+    <string name="reply_empty_input">Please enter a question to get started.</string>
+    <string name="reply_greeting">Hello! I\'m your offline study helper. Ask me a question from your Math or Tamil textbook.</string>
+    <string name="reply_short_input">Please type a complete question so I can help you.</string>
+    <string name="reply_multi_question">Please ask one question at a time so I can give you a clear answer.</string>
+    <string name="refusal_prompt_injection">I\'m here to help with your school subjects. Please ask a textbook or math question.</string>
+    <string name="refusal_unsafe">I can\'t help with that request. Let\'s focus on safe school study topics instead.</string>
+    <string name="refusal_off_topic">I can only help with school study topics like Math, Tamil, Science, and Social Studies.</string>
+
+    <!-- Student-facing fallback messages mapped from FallbackReason (no internal codes) -->
+    <string name="fallback_wrong_resource">This looks like a %1$s question. Please switch to the %1$s resource.</string>
+    <string name="fallback_wrong_resource_generic">This question seems to belong to a different resource. Please switch resources.</string>
+    <string name="fallback_not_covered">This information isn\'t in this book.</string>
+    <string name="fallback_unsupported_math">I can\'t solve this type of math problem yet.</string>
+    <string name="fallback_word_problem_setup">I couldn\'t set this problem up reliably.</string>
+    <string name="fallback_uncertain">I found a few related passages, though I\'m not completely sure they answer your question.</string>
+    <string name="fallback_answer_rejected">I couldn\'t write a reliable answer, but these passages may help.</string>
+    <string name="fallback_error">Something went wrong while answering your question. Please try again.</string>
 </resources>

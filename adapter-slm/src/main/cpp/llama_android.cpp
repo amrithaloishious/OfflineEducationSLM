@@ -26,6 +26,8 @@ struct LlamaInstance {
     const llama_vocab* vocab = nullptr;
     common_chat_templates_ptr chatTemplates;
     std::atomic<bool> cancelRequested{false};
+    int lastStopReason = 0; // 0=EOS, 1=MAX_TOKENS, 2=STOP_STRING, 3=CANCEL, 4=ERROR
+    int lastGeneratedTokens = 0;
 
     ~LlamaInstance() {
         chatTemplates.reset();
@@ -214,6 +216,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     jobjectArray jMsgRoles,
     jobjectArray jMsgContents,
     jboolean enableThinking,
+    jstring jGrammar,
     jobject callback
 ) {
     auto* instance = reinterpret_cast<LlamaInstance*>(handle);
@@ -304,6 +307,17 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     }
 
     llama_sampler* sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
+    if (jGrammar) {
+        const std::string grammarStr = jstringToStdString(env, jGrammar);
+        if (!grammarStr.empty()) {
+            llama_sampler* grm = llama_sampler_init_grammar(instance->vocab, grammarStr.c_str(), "root");
+            if (grm) {
+                llama_sampler_chain_add(sampler, grm);
+            } else {
+                LOGW("Failed to parse GBNF grammar; proceeding unconstrained.");
+            }
+        }
+    }
     if (topK > 0) {
         llama_sampler_chain_add(sampler, llama_sampler_init_top_k(topK));
     }
@@ -361,12 +375,14 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     char pieceBuf[512];
     int generatedCount = 0;
     int status = 0;
+    int stopReason = 1; // default MAX_TOKENS if loop finishes
 
     auto emitChunk = [&](const std::string& chunk) -> bool {
         if (chunk.empty()) return true;
         jstring jPiece = utf8BytesToJString(env, chunk.data(), chunk.size(), stringClass, stringCtor, utf8Name);
         if (!jPiece) {
             status = -5;
+            stopReason = 4;
             return false;
         }
         jboolean keepGoing = env->CallBooleanMethod(callback, onTokenMethod, jPiece);
@@ -374,16 +390,23 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         if (env->ExceptionCheck()) {
             env->ExceptionClear();
             status = -5;
+            stopReason = 4;
             return false;
         }
         return keepGoing == JNI_TRUE;
     };
 
     for (int i = 0; i < effectiveMaxNewTokens; ++i) {
-        if (instance->cancelRequested.load()) break;
+        if (instance->cancelRequested.load()) {
+            stopReason = 3;
+            break;
+        }
 
         llama_token nextToken = llama_sampler_sample(sampler, instance->ctx, -1);
-        if (llama_vocab_is_eog(instance->vocab, nextToken)) break;
+        if (llama_vocab_is_eog(instance->vocab, nextToken)) {
+            stopReason = 0;
+            break;
+        }
 
         int n = llama_token_to_piece(instance->vocab, nextToken, pieceBuf, sizeof(pieceBuf), 0, true);
         if (n > 0) {
@@ -393,6 +416,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             size_t stopPos = findEarliestStop(pending, stopTokens);
             if (stopPos != std::string::npos) {
                 pending.resize(stopPos);
+                stopReason = 2;
                 break;
             }
 
@@ -400,7 +424,10 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
             const size_t candidateLen = pending.size() > holdback ? pending.size() - holdback : 0;
             const size_t safeLen = utf8SafePrefixLength(pending, candidateLen);
             if (safeLen > 0) {
-                if (!emitChunk(pending.substr(0, safeLen))) break;
+                if (!emitChunk(pending.substr(0, safeLen))) {
+                    if (instance->cancelRequested.load()) stopReason = 3;
+                    break;
+                }
                 pending.erase(0, safeLen);
             }
         }
@@ -409,9 +436,13 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
         if (llama_decode(instance->ctx, batch) != 0) {
             LOGE("llama_decode failed during token generation at step %d", i);
             status = -4;
+            stopReason = 4;
             break;
         }
     }
+
+    instance->lastStopReason = stopReason;
+    instance->lastGeneratedTokens = generatedCount;
 
     if (status == 0 && !instance->cancelRequested.load() && !pending.empty()) {
         size_t stopPos = findEarliestStop(pending, stopTokens);
@@ -433,6 +464,26 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     env->DeleteLocalRef(stringClass);
     env->DeleteLocalRef(cbClass);
     return status;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeLastStopReason(
+    JNIEnv* /* env */,
+    jobject /* thiz */,
+    jlong handle
+) {
+    auto* instance = reinterpret_cast<LlamaInstance*>(handle);
+    return instance ? static_cast<jint>(instance->lastStopReason) : 0;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeLastGeneratedTokens(
+    JNIEnv* /* env */,
+    jobject /* thiz */,
+    jlong handle
+) {
+    auto* instance = reinterpret_cast<LlamaInstance*>(handle);
+    return instance ? static_cast<jint>(instance->lastGeneratedTokens) : 0;
 }
 
 } // extern "C"

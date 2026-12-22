@@ -27,11 +27,24 @@ data class GenerationParams(
     val topK: Int = 20,
     val stopTokens: List<String> = emptyList(),
     val chatMessages: List<ChatMessage> = emptyList(),
-    val enableThinking: Boolean = false
+    val enableThinking: Boolean = false,
+    val grammar: String? = null
 )
 
+enum class StopReason {
+    EOS,
+    MAX_TOKENS,
+    STOP_STRING,
+    GRAMMAR,
+    CANCEL,
+    ERROR,
+}
+
 data class Token(
-    val text: String
+    val text: String,
+    val isFinal: Boolean = false,
+    val stopReason: StopReason? = null,
+    val generatedTokens: Int? = null,
 )
 
 class GenerationOutOfMemoryException(

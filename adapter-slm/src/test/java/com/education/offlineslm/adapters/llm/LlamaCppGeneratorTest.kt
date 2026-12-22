@@ -51,6 +51,7 @@ class LlamaCppGeneratorTest {
             messageRoles: Array<String>,
             messageContents: Array<String>,
             enableThinking: Boolean,
+            grammar: String?,
             callback: TokenCallback
         ): Int {
             lastMaxNewTokens = maxNewTokens
@@ -136,6 +137,16 @@ class LlamaCppGeneratorTest {
         val modelFile = tempFolder.newFile("Qwen3-0.6B-Q5_K_M.gguf").apply { writeText("stub") }
         val backend = FakeBackend(handleToReturn = 0L)
         val generator = LlamaCppGenerator(modelFile, backendProvider = { backend })
+        generator.ensureLoaded()
+    }
+
+    @Test(expected = ModelInitializationException::class)
+    fun ensureLoaded_whenBackendThrowsNoClassDefFoundError_throwsModelInitializationException() {
+        val modelFile = tempFolder.newFile("Qwen3-0.6B-Q5_K_M.gguf").apply { writeText("stub") }
+        val generator = LlamaCppGenerator(
+            modelFile,
+            backendProvider = { throw NoClassDefFoundError("LlamaCppNative") }
+        )
         generator.ensureLoaded()
     }
 
