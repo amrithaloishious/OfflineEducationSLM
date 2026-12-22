@@ -51,6 +51,7 @@ class LlamaCppGeneratorTest {
             messageRoles: Array<String>,
             messageContents: Array<String>,
             enableThinking: Boolean,
+            grammar: String?,
             callback: TokenCallback
         ): Int {
             lastMaxNewTokens = maxNewTokens

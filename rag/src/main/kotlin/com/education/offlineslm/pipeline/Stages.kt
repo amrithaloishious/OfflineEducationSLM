@@ -36,9 +36,23 @@ interface MathEngineStage {
     fun solveWithTrace(request: RouteRequest): MathStageOutput = MathStageOutput(answerCard = solve(request))
 }
 
+/** Output from [WordProblemStage] carrying optional internal word-problem trace metadata. */
+data class WordProblemStageOutput(
+    val answerCard: AnswerCard,
+    val trace: WordProblemTrace? = null,
+)
+
 /** Page 2 Path B: Word-problem setup (SLM grammar) + exact solver. */
 interface WordProblemStage {
     fun solve(request: RouteRequest): AnswerCard
+
+    fun solveWithTrace(request: RouteRequest): WordProblemStageOutput =
+        WordProblemStageOutput(answerCard = solve(request))
+
+    suspend fun solveWithTraceSuspend(
+        request: RouteRequest,
+        onLoadingChanged: (Boolean) -> Unit = {},
+    ): WordProblemStageOutput = solveWithTrace(request)
 }
 
 /** Output from [TamilLookupStage] carrying internal lookup trace metadata and fall-through signal. */

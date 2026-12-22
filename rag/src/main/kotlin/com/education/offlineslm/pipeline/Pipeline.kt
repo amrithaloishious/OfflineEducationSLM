@@ -207,6 +207,7 @@ class Pipeline(
             analysis = analysis,
         )
         var mathOutput: MathStageOutput? = null
+        var wordProblemOutput: WordProblemStageOutput? = null
         var tamilOutput: TamilLookupOutput? = null
         var conceptOutput: ConceptStageOutput? = null
         val card = when (targetRoute) {
@@ -215,7 +216,14 @@ class Pipeline(
                 mathOutput = output
                 output.answerCard
             }
-            Route.WORD_PROBLEM -> wordProblemStage.solve(request)
+            Route.WORD_PROBLEM -> {
+                val output = wordProblemStage.solveWithTraceSuspend(
+                    request = request,
+                    onLoadingChanged = onLoadingChanged,
+                )
+                wordProblemOutput = output
+                output.answerCard
+            }
             Route.TAMIL_LOOKUP -> {
                 val output = tamilLookup.lookupWithTrace(request)
                 tamilOutput = output
@@ -284,6 +292,7 @@ class Pipeline(
             mathVerificationPassed = mathOutput?.verificationPassed,
             mathIsApproximate = mathOutput?.isApproximate,
             mathEngineMs = mathOutput?.engineMs,
+            wordProblemTrace = wordProblemOutput?.trace,
             conceptTrace = conceptOutput?.trace,
             timings = StageTimings(
                 preprocessMs = preMs,

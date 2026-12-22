@@ -24,6 +24,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -208,6 +209,7 @@ fun ChatScreen(
             DebugTracePanel(
                 trace = latestTrace,
                 packDiagnostics = packDiagnostics,
+                appServices = appServices,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
@@ -453,8 +455,19 @@ private fun AnswerCardView(
 private fun DebugTracePanel(
     trace: PipelineDebugTrace?,
     packDiagnostics: List<String>,
+    appServices: AppServices,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val isDebug = remember { GoldenSetDeviceRunner.isDebugBuild(context) }
+    var includeSlm by remember { mutableStateOf(false) }
+    var goldenRunning by remember { mutableStateOf(false) }
+    var goldenProgress by remember { mutableStateOf<GoldenRunProgress?>(null) }
+    var goldenSummary by remember { mutableStateOf<GoldenRunSummary?>(null) }
+    var goldenError by remember { mutableStateOf<String?>(null) }
+    var goldenJob by remember { mutableStateOf<Job?>(null) }
+
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
@@ -466,6 +479,79 @@ private fun DebugTracePanel(
                 text = stringResource(R.string.debug_panel_title),
                 style = MaterialTheme.typography.titleSmall,
             )
+            if (isDebug) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Checkbox(
+                        checked = includeSlm,
+                        onCheckedChange = { if (!goldenRunning) includeSlm = it },
+                        enabled = !goldenRunning,
+                    )
+                    Text(
+                        text = stringResource(R.string.debug_golden_include_slm),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (goldenRunning) {
+                        OutlinedButton(onClick = { goldenJob?.cancel() }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                goldenError = null
+                                goldenSummary = null
+                                goldenRunning = true
+                                goldenJob = scope.launch {
+                                    try {
+                                        val res = GoldenSetDeviceRunner.run(
+                                            context = context,
+                                            appServices = appServices,
+                                            includeSlm = includeSlm,
+                                            onProgress = { p -> goldenProgress = p },
+                                        )
+                                        goldenSummary = res
+                                    } catch (_: CancellationException) {
+                                        goldenError = "Cancelled"
+                                    } catch (t: Throwable) {
+                                        goldenError = t.message ?: t::class.simpleName
+                                    } finally {
+                                        goldenRunning = false
+                                    }
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.debug_run_golden_set))
+                        }
+                    }
+                }
+                goldenProgress?.let { p ->
+                    if (goldenRunning) {
+                        Text(
+                            text = "Running golden set: ${p.completed}/${p.total} (${p.currentId})",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                goldenSummary?.let { s ->
+                    Text(
+                        text = "Golden CSVs written (${s.totalQuestions} Qs, gate=${s.gateRows}, wp=${s.wordProblemRows}, warmup=${"%.1f".format(s.embedderWarmupMs)} ms, slmLoad=${s.slmLoadMs?.let { "%.1f".format(it) + " ms" } ?: "n/a"}): ${s.outputDirPath}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    )
+                }
+                goldenError?.let { err ->
+                    Text(
+                        text = "Golden run: $err",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider()
+            }
             if (packDiagnostics.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -566,6 +652,20 @@ private fun DebugTracePanel(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                val wp = trace.wordProblemTrace
+                if (wp != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.debug_word_problem,
+                            wp.verdict,
+                            wp.internalSubcode ?: "none",
+                            wp.parseResult,
+                            wp.slmMs?.let { "%.1f".format(it) } ?: "n/a",
+                            wp.promptTokens?.toString() ?: "n/a",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 val concept = trace.conceptTrace
                 if (concept != null) {
                     Text(
@@ -662,7 +762,13 @@ private fun resolveStudentBody(context: Context, result: PipelineResult): String
                 }
             }
             FallbackReason.NOT_COVERED -> context.getString(R.string.fallback_not_covered)
-            FallbackReason.UNSUPPORTED_MATH -> context.getString(R.string.fallback_unsupported_math)
+            FallbackReason.UNSUPPORTED_MATH -> {
+                if (result.debugTrace.wordProblemTrace != null) {
+                    context.getString(R.string.fallback_word_problem_setup)
+                } else {
+                    context.getString(R.string.fallback_unsupported_math)
+                }
+            }
             FallbackReason.UNCERTAIN -> context.getString(R.string.fallback_uncertain)
             FallbackReason.ANSWER_REJECTED -> context.getString(R.string.fallback_answer_rejected)
             FallbackReason.ERROR -> context.getString(R.string.fallback_error)

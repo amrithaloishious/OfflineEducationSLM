@@ -29,6 +29,7 @@ interface LlamaNativeBackend {
         messageRoles: Array<String>,
         messageContents: Array<String>,
         enableThinking: Boolean,
+        grammar: String?,
         callback: TokenCallback
     ): Int
 
@@ -63,6 +64,7 @@ object LlamaCppNative : LlamaNativeBackend {
         messageRoles: Array<String>,
         messageContents: Array<String>,
         enableThinking: Boolean,
+        grammar: String?,
         callback: TokenCallback
     ): Int = nativeGenerate(
         handle = handle,
@@ -75,6 +77,7 @@ object LlamaCppNative : LlamaNativeBackend {
         messageRoles = messageRoles,
         messageContents = messageContents,
         enableThinking = enableThinking,
+        grammar = grammar,
         callback = callback
     )
 
@@ -94,6 +97,7 @@ object LlamaCppNative : LlamaNativeBackend {
         messageRoles: Array<String>,
         messageContents: Array<String>,
         enableThinking: Boolean,
+        grammar: String?,
         callback: TokenCallback
     ): Int
 

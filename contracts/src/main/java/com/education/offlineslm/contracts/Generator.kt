@@ -27,7 +27,8 @@ data class GenerationParams(
     val topK: Int = 20,
     val stopTokens: List<String> = emptyList(),
     val chatMessages: List<ChatMessage> = emptyList(),
-    val enableThinking: Boolean = false
+    val enableThinking: Boolean = false,
+    val grammar: String? = null
 )
 
 data class Token(

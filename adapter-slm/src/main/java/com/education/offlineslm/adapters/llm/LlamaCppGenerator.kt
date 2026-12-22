@@ -108,6 +108,7 @@ class LlamaCppGenerator(
                     messageRoles = roles,
                     messageContents = contents,
                     enableThinking = params.enableThinking,
+                    grammar = params.grammar,
                     callback = TokenCallback { piece ->
                         if (cancelled.get()) return@TokenCallback false
                         if (piece.isNotEmpty()) {

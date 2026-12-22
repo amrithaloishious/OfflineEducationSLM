@@ -214,6 +214,7 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     jobjectArray jMsgRoles,
     jobjectArray jMsgContents,
     jboolean enableThinking,
+    jstring jGrammar,
     jobject callback
 ) {
     auto* instance = reinterpret_cast<LlamaInstance*>(handle);
@@ -304,6 +305,17 @@ Java_com_education_offlineslm_adapters_llm_LlamaCppNative_nativeGenerate(
     }
 
     llama_sampler* sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
+    if (jGrammar) {
+        const std::string grammarStr = jstringToStdString(env, jGrammar);
+        if (!grammarStr.empty()) {
+            llama_sampler* grm = llama_sampler_init_grammar(instance->vocab, grammarStr.c_str(), "root");
+            if (grm) {
+                llama_sampler_chain_add(sampler, grm);
+            } else {
+                LOGW("Failed to parse GBNF grammar; proceeding unconstrained.");
+            }
+        }
+    }
     if (topK > 0) {
         llama_sampler_chain_add(sampler, llama_sampler_init_top_k(topK));
     }

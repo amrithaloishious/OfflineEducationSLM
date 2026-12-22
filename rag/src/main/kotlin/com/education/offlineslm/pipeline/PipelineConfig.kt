@@ -43,6 +43,9 @@ data class PipelineConfig(
     // Phase 3 + 4: Tamil deterministic lookup, keyword search, and similar examples config
     val tamilLookup: TamilLookupConfig = TamilLookupConfig(),
 
+    // Phase 7: Word-problem setup (SLM call 1) + sanity checks
+    val wordProblem: WordProblemConfig = WordProblemConfig(),
+
     // Stage 1b: greeting and short input rules
     val greetingWords: Set<String> = DEFAULT_GREETING_WORDS,
     val greetingPatterns: List<String> = DEFAULT_GREETING_PATTERNS,
@@ -169,6 +172,28 @@ data class PipelineConfig(
         val formatLeakPatterns: List<String> = DEFAULT_FORMAT_LEAK_PATTERNS,
         val notFoundTokens: Set<String> = setOf("NOT_FOUND", "NOT FOUND"),
         val checkStopWordsEn: Set<String> = DEFAULT_SEARCH_STOP_WORDS_EN,
+    )
+
+    data class WordProblemConfig(
+        val allowTamilWordProblems: Boolean = false,
+        val temperature: Float = 0.1f,
+        val topP: Float = 0.8f,
+        val topK: Int = 20,
+        val maxNewTokens: Int = 120,
+        val timeoutMs: Long = 15_000L,
+        val maxFormatRetries: Int = 1,
+        val checkUnknownsMatch: Boolean = true,
+        val checkNumbersInQuestion: Boolean = true,
+        val checkResultFinite: Boolean = true,
+        val checkHowManyNonNegativeInt: Boolean = true,
+        val checkKeepUnitWord: Boolean = true,
+        val impliedConstantsByKeyword: Map<String, Set<String>> = DEFAULT_WORD_PROBLEM_IMPLIED_CONSTANTS,
+        val howManyPhrases: List<String> = listOf("how many", "number of"),
+        val setupCheckPromptLine: String = "Please check that this setup matches your question.",
+        val setupRejectedMessage: String = "I couldn't set this problem up reliably.",
+        val systemPrompt: String = DEFAULT_WORD_PROBLEM_SYSTEM_PROMPT,
+        val userPromptTemplate: String = DEFAULT_WORD_PROBLEM_USER_TEMPLATE,
+        val gbnfGrammar: String = DEFAULT_WORD_PROBLEM_GBNF_GRAMMAR,
     )
 
     data class TamilLookupConfig(
@@ -574,6 +599,73 @@ data class PipelineConfig(
             "<\\|endoftext\\|>",
             "\\b(?:math|tamil|tam)\\d+_(?:c\\d+_s\\d+|cq_s\\d+|ca_s\\d+)(?:_p\\d+)?\\b",
         )
+
+        val DEFAULT_WORD_PROBLEM_IMPLIED_CONSTANTS: Map<String, Set<String>> = mapOf(
+            "twice" to setOf("2"),
+            "double" to setOf("2"),
+            "pair" to setOf("2"),
+            "both" to setOf("2"),
+            "thrice" to setOf("3"),
+            "triple" to setOf("3"),
+            "half" to setOf("1", "2", "0.5"),
+            "quarter" to setOf("1", "4", "0.25"),
+            "dozen" to setOf("12"),
+            "score" to setOf("20"),
+            "percent" to setOf("100"),
+            "percentage" to setOf("100"),
+            "%" to setOf("100"),
+            "century" to setOf("100"),
+            "week" to setOf("7"),
+            "days in a week" to setOf("7"),
+            "months in a year" to setOf("12"),
+            "right angle" to setOf("90"),
+            "straight angle" to setOf("180"),
+            "triangle" to setOf("180"),
+        )
+
+        val DEFAULT_WORD_PROBLEM_SYSTEM_PROMPT: String = """
+            Convert the math word problem into equations only. Do not solve or compute the answer.
+            Use single-letter lowercase unknowns (e.g. x, y, p).
+            Output strictly in this exact format:
+            unknowns: x, y
+            equations:
+            <one equation per line>
+            ask: <unknown name>
+        """.trimIndent()
+
+        val DEFAULT_WORD_PROBLEM_USER_TEMPLATE: String = """
+            Example 1:
+            Question: Twice a number plus 3 is 11. Find the number.
+            unknowns: x
+            equations:
+            2x + 3 = 11
+            ask: x
+
+            Example 2:
+            Question: The sum of two numbers is 10 and their difference is 2. Find the first number.
+            unknowns: x, y
+            equations:
+            x + y = 10
+            x - y = 2
+            ask: x
+
+            Example 3:
+            Question: A shirt costs 400 rupees and is sold at a 20% profit. Find the selling price.
+            unknowns: p
+            equations:
+            p = 400 + 400 * 20 / 100
+            ask: p
+
+            Question: {{QUESTION}}
+        """.trimIndent()
+
+        val DEFAULT_WORD_PROBLEM_GBNF_GRAMMAR: String = """
+            root ::= "unknowns: " varlist "\nequations:\n" eqline ("\n" eqline)? "\nask: " var "\n"?
+            varlist ::= var (", " var)?
+            var ::= [a-z]
+            eqline ::= expr "=" expr
+            expr ::= [a-z0-9 +\-*/().]+
+        """.trimIndent()
 
         // MUST be declared after all DEFAULT_* constants to avoid companion <clinit> nulls.
         val DEFAULT = PipelineConfig()

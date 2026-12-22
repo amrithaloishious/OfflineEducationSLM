@@ -26,6 +26,9 @@
     <string name="debug_concept_scores">Concept scores: rrf=%1$s  gap=%2$s  vec=%3$s  bm25=%4$s  both=%5$s  crossLang=%6$s</string>
     <string name="debug_concept_slm">Concept SLM: tok=%1$s  first=%2$s ms  slm=%3$s ms  embed=%4$s ms  bm25=%5$s ms</string>
     <string name="debug_concept_checks">Concept checks: %1$s</string>
+    <string name="debug_word_problem">Word problem: verdict=%1$s  subcode=%2$s  parse=%3$s  slm=%4$s ms  tok=%5$s</string>
+    <string name="debug_run_golden_set">Run golden set</string>
+    <string name="debug_golden_include_slm">Include SLM</string>
     <string name="similar_examples_heading">Similar solved examples from your textbook</string>
     <string name="invalid_pack_notice">One of your study packs couldn\'t be loaded because it is incomplete or damaged.</string>
     <string name="no_packs_available">No valid study packs are currently loaded.</string>
@@ -49,6 +52,7 @@
     <string name="fallback_wrong_resource_generic">This question seems to belong to a different resource. Please switch resources.</string>
     <string name="fallback_not_covered">This information isn\'t in this book.</string>
     <string name="fallback_unsupported_math">I can\'t solve this type of math problem yet.</string>
+    <string name="fallback_word_problem_setup">I couldn\'t set this problem up reliably.</string>
     <string name="fallback_uncertain">I found a few related passages, though I\'m not completely sure they answer your question.</string>
     <string name="fallback_answer_rejected">I couldn\'t verify an answer, so here are the relevant textbook passages instead.</string>
     <string name="fallback_error">Something went wrong while answering your question. Please try again.</string>

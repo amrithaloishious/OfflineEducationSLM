@@ -47,6 +47,7 @@ data class SlmGenerationRequest(
     val topK: Int,
     val stopTokens: List<String>,
     val enableThinking: Boolean = false,
+    val grammar: String? = null,
 )
 
 data class SlmGenerationResult(

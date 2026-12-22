@@ -17,6 +17,7 @@ data class GoldenEvalEntry(
     val rawType: String,
     val reference: String = "",
     val note: String? = null,
+    val languageMode: String = "same",
 )
 
 /**
@@ -44,20 +45,40 @@ object GoldenSetLoader {
 
     fun loadJsonl(path: Path, defaultPackId: String = PipelineConfig.DEFAULT_MATH_PACK.id): List<GoldenEvalEntry> {
         val fileName = path.fileName.toString()
-        return GoldenSet.load(path).map { q ->
+        return loadJsonlLines(Files.readAllLines(path, Charsets.UTF_8), fileName, defaultPackId)
+    }
+
+    fun loadJsonlLines(
+        lines: List<String>,
+        fileName: String,
+        defaultPackId: String = PipelineConfig.DEFAULT_MATH_PACK.id,
+    ): List<GoldenEvalEntry> {
+        val langModeRegex = Regex("\"language_mode\"\\s*:\\s*\"([^\"]+)\"")
+        return lines.mapNotNull { raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return@mapNotNull null
+            val q = GoldenSet.parseLine(trimmed) ?: return@mapNotNull null
+            val langMode = langModeRegex.find(trimmed)?.groupValues?.get(1) ?: "same"
+            val isCrossTaToEn = langMode.equals("ta_to_en", ignoreCase = true) ||
+                langMode.equals("cross_ta_en", ignoreCase = true)
+            val isCrossEnToTa = langMode.equals("en_to_ta", ignoreCase = true) ||
+                langMode.equals("cross_en_ta", ignoreCase = true)
+            val packId = when {
+                isCrossEnToTa -> PipelineConfig.DEFAULT_TAMIL_PACK.id
+                isCrossTaToEn -> defaultPackId
+                q.language.lowercase() in setOf("ta", "tamil") -> PipelineConfig.DEFAULT_TAMIL_PACK.id
+                else -> defaultPackId
+            }
             GoldenEvalEntry(
                 id = q.id,
                 question = q.question,
                 language = q.language,
-                packId = if (q.language.lowercase() in setOf("ta", "tamil")) {
-                    PipelineConfig.DEFAULT_TAMIL_PACK.id
-                } else {
-                    defaultPackId
-                },
+                packId = packId,
                 sourceFile = fileName,
                 rawType = q.type,
                 reference = q.reference,
                 note = q.note,
+                languageMode = langMode,
             )
         }
     }
@@ -71,6 +92,16 @@ object GoldenSetLoader {
         require(Files.exists(path)) { "Golden markdown file not found: $path" }
         val fileName = path.fileName.toString()
         val lines = Files.readAllLines(path, Charsets.UTF_8)
+        return loadMarkdownLines(lines, fileName, language, packId, idPrefix)
+    }
+
+    fun loadMarkdownLines(
+        lines: List<String>,
+        fileName: String,
+        language: String,
+        packId: String,
+        idPrefix: String,
+    ): List<GoldenEvalEntry> {
 
         val entries = mutableListOf<GoldenEvalEntry>()
         var currentPart = 0
@@ -192,6 +223,10 @@ object GoldenSetLoader {
         if (Files.exists(jsonl)) {
             result += loadJsonl(jsonl)
         }
+        val crossJsonl = goldenSetDir.resolve("golden_cross_language.jsonl")
+        if (Files.exists(crossJsonl)) {
+            result += loadJsonl(crossJsonl)
+        }
         val mathMd = goldenSetDir.resolve("math_eval_100_questions_and_answers.md")
         if (Files.exists(mathMd)) {
             result += loadMarkdown(
@@ -219,7 +254,10 @@ object GoldenSetLoader {
      */
     fun loadRouteLabels(path: Path): Map<String, GoldenRouteLabel> {
         require(Files.exists(path)) { "Golden route labels file not found: $path" }
-        val text = Files.readString(path, Charsets.UTF_8)
+        return loadRouteLabelsText(Files.readString(path, Charsets.UTF_8), path.toString())
+    }
+
+    fun loadRouteLabelsText(text: String, sourceLabel: String = "golden_route_labels.json"): Map<String, GoldenRouteLabel> {
         val entryRegex = Regex(
             "\"([^\"]+)\"\\s*:\\s*\\{\\s*\"route\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"expectedOutcome\"\\s*:\\s*\"([^\"]+)\"\\s*\\}"
         )
@@ -231,7 +269,7 @@ object GoldenSetLoader {
             )
         }
         require(parsed.isNotEmpty()) {
-            "No valid {route, expectedOutcome} entries parsed from $path"
+            "No valid {route, expectedOutcome} entries parsed from $sourceLabel"
         }
         return parsed
     }

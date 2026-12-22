@@ -27,7 +27,6 @@ class ParserCalculator(private val maxLength: Int = 200) : Calculator {
         if (expr.isEmpty()) return CalcResult.Failure(CalcErrorKind.SYNTAX, "Empty expression")
         if (expr.length > maxLength) return CalcResult.Failure(CalcErrorKind.SYNTAX, "Expression is too long")
         UnitConverter.tryConvert(expr)?.let { return it }
-        NaturalMathQuery.tryExecute(expr, this)?.let { return it }
         if (expr.startsWith("fraction(") && expr.endsWith(")")) {
             val inner = expr.removePrefix("fraction(").removeSuffix(")").trim()
             return evaluateFraction(inner)

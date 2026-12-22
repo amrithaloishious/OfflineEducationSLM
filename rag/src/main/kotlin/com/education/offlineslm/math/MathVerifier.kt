@@ -12,10 +12,10 @@ package com.education.offlineslm.math
  * - Polynomial factorise: expand factored form and compare every coefficient
  * - Polynomial roots/zeroes: exact substitution P(r) == 0, or Vieta's sum & product for surds
  */
-class MathVerifier(
+open class MathVerifier(
     private val limits: MathLimits = MathLimits(),
 ) {
-    fun verify(task: Task, value: SolvedValue): VerificationResult {
+    open fun verify(task: Task, value: SolvedValue): VerificationResult {
         return try {
             when (task) {
                 is Task.Arithmetic -> verifyArithmetic(task, value)

@@ -144,6 +144,36 @@ data class ConceptRetrievalTrace(
     private fun fmtD(v: Double): String = String.format(Locale.US, "%.4f", v)
 }
 
+data class WordProblemTrace(
+    val promptTokens: Int? = null,
+    val rawOutput: String? = null,
+    val parseResult: String = "NOT_RUN",
+    val sanityChecks: Map<String, Boolean> = emptyMap(),
+    val verdict: String = "NONE",
+    val internalSubcode: String? = null,
+    val engineResult: String? = null,
+    val slmMs: Double? = null,
+    val retried: Boolean = false,
+) {
+    fun toJson(): String = buildString {
+        append('{')
+        append("\"promptTokens\":").append(promptTokens?.toString() ?: "null").append(',')
+        append("\"rawOutput\":").append(rawOutput?.let { PipelineDebugTrace.jsonString(it) } ?: "null").append(',')
+        append("\"parseResult\":").append(PipelineDebugTrace.jsonString(parseResult)).append(',')
+        append("\"sanityChecks\":{").append(
+            sanityChecks.entries.joinToString(",") { (k, v) ->
+                "${PipelineDebugTrace.jsonString(k)}:$v"
+            }
+        ).append("},")
+        append("\"verdict\":").append(PipelineDebugTrace.jsonString(verdict)).append(',')
+        append("\"internalSubcode\":").append(internalSubcode?.let { PipelineDebugTrace.jsonString(it) } ?: "null").append(',')
+        append("\"engineResult\":").append(engineResult?.let { PipelineDebugTrace.jsonString(it) } ?: "null").append(',')
+        append("\"slmMs\":").append(slmMs?.let { String.format(Locale.US, "%.3f", it) } ?: "null").append(',')
+        append("\"retried\":").append(retried)
+        append('}')
+    }
+}
+
 /**
  * Complete internal debug trace recorded per question across the front pipeline.
  * Contains internal codes and pack IDs; MUST ONLY be shown in the debug panel or logs.
@@ -176,6 +206,7 @@ data class PipelineDebugTrace(
     val mathVerificationPassed: Boolean? = null,
     val mathIsApproximate: Boolean? = null,
     val mathEngineMs: Double? = null,
+    val wordProblemTrace: WordProblemTrace? = null,
     val conceptTrace: ConceptRetrievalTrace? = null,
     val timings: StageTimings = StageTimings(),
     val stageNotes: List<String> = emptyList(),
@@ -217,6 +248,7 @@ data class PipelineDebugTrace(
             append(ind).append("\"mathVerificationPassed\":").append(sp).append(mathVerificationPassed?.toString() ?: "null").append(',').append(nl)
             append(ind).append("\"mathIsApproximate\":").append(sp).append(mathIsApproximate?.toString() ?: "null").append(',').append(nl)
             append(ind).append("\"mathEngineMs\":").append(sp).append(mathEngineMs?.let { String.format(Locale.US, "%.3f", it) } ?: "null").append(',').append(nl)
+            append(ind).append("\"wordProblemTrace\":").append(sp).append(wordProblemTrace?.toJson() ?: "null").append(',').append(nl)
             append(ind).append("\"conceptTrace\":").append(sp).append(conceptTrace?.toJson() ?: "null").append(',').append(nl)
             append(ind).append("\"timings\":").append(sp).append(timings.toJson()).append(',').append(nl)
             append(ind).append("\"stageNotes\":").append(sp).append(jsonStringArray(stageNotes)).append(nl)
