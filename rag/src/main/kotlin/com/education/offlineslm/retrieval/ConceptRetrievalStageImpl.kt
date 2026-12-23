@@ -324,6 +324,7 @@ class ConceptRetrievalStageImpl(
                 answerCard = extractive,
                 trace = makeTrace(
                     chosenIds = chosenIds,
+                    chosenTokens = chosenTokens,
                     mode = AnswerMode.EXTRACTIVE_TA_TA,
                     contextMs = contextMs,
                     checks = listOf("EXTRACTIVE_NO_SLM"),
